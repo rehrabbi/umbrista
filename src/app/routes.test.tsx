@@ -23,7 +23,7 @@ const ROUTES: ReadonlyArray<readonly [path: string, h1: string, title: string]> 
   ['/story', 'Story', 'Story · Umbrista'],
   ['/visit', 'Visit', 'Visit · Umbrista'],
   ['/journal', 'Journal', 'Journal · Umbrista'],
-  ['/journal/first-night', 'Journal', 'Journal · Umbrista'],
+  ['/journal/first-night', 'Before the first night', 'Journal · Umbrista'],
   ['/reserve', 'Reserve a table', 'Reserve a table · Umbrista'],
   ['/order', 'Order ahead', 'Order ahead · Umbrista'],
   ['/join', 'Join the list', 'Join the list · Umbrista'],
