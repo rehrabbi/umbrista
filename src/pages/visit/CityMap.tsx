@@ -82,10 +82,11 @@ export function CityMap() {
         </p>
         <p id={descriptionId}>
           North is up. The harbour runs along the bottom, with the ferry quay reaching into it. Rua das Lanternas
-          crosses the hill above the waterfront. Umbrista, marked with a lamp, is on it, beside the Lanternas stop of the
-          Night Line tram, which climbs from the ferry quay to the top of the hill. From the quay, the Escadinhas do
-          Farol steps lead straight up to Rua das Lanternas. Largo da Maré, where you can park, is on the waterfront to
-          the west.
+          crosses the hill above the waterfront. Umbrista, marked with a lamp, is on it, a little east of the Lanternas
+          stop of the Night Line tram, which climbs from the ferry quay to the top of the hill. On foot from the quay,
+          the Escadinhas do Farol steps lead straight up to Rua das Lanternas; at the top of the steps, turn east
+          (right) along Rua das Lanternas and walk a short way to the café under the lamp. Largo da Maré, where you
+          can park, is on the waterfront to the west.
         </p>
       </figcaption>
     </figure>

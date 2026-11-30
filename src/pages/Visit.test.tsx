@@ -65,6 +65,9 @@ describe('Visit', () => {
     expect(map).toHaveAccessibleDescription(/Rua das Lanternas/)
     expect(map).toHaveAccessibleDescription(/Night Line/)
     expect(map).toHaveAccessibleDescription(/ferry quay/)
+    // The description finishes the walk: from the top of the steps to the café.
+    expect(map).toHaveAccessibleDescription(/turn east \(right\) along Rua das Lanternas/)
+    expect(map).toHaveAccessibleDescription(/to the café under the lamp/)
     // No tiles and no requests: nothing in the drawing points anywhere else.
     expect(container.querySelectorAll('svg image, svg [href], svg [xlink\\:href]')).toHaveLength(0)
   })

@@ -77,7 +77,7 @@ export default function Visit() {
           </li>
           <li>
             On foot from the ferry quay: climb the Escadinhas do Farol, the lighthouse steps, then turn right along Rua
-            das Lanternas. About eight minutes, nearly all of it uphill.
+            das Lanternas a short way, to the lamp. About eight minutes, nearly all of it uphill.
           </li>
           <li>
             By car: Rua das Lanternas is too narrow to stop in. Park on Largo da Maré, by the water, walk along to the
