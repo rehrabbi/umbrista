@@ -1,0 +1,118 @@
+/*
+ * The map of Calvessa. Drawn straight on the page, with no frame: the water fades into the night.
+ * Every colour is a token, so the map follows the night and day themes.
+ */
+
+.city-map {
+  margin: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.city-map-drawing {
+  width: 100%;
+  height: auto;
+  max-width: 56rem;
+  overflow: visible;
+}
+
+.map-water {
+  fill: color-mix(in srgb, var(--color-shadow) 28%, transparent);
+}
+
+.map-quay {
+  fill: var(--color-bg);
+  stroke: var(--color-shadow);
+  stroke-width: 1.5;
+}
+
+.map-streets path,
+.map-street-main {
+  fill: none;
+  stroke: var(--color-text-quiet);
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.map-streets path {
+  stroke-width: 3;
+}
+
+.map-street-main {
+  stroke-width: 7;
+  opacity: 0.6;
+}
+
+.map-steps {
+  fill: none;
+  stroke: var(--color-text-quiet);
+  stroke-width: 3;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+
+.map-tram {
+  fill: none;
+  stroke: var(--color-crema);
+  stroke-width: 2.5;
+  stroke-dasharray: 10 6;
+}
+
+.map-stop circle {
+  fill: var(--color-bg);
+  stroke: var(--color-crema);
+  stroke-width: 2.5;
+}
+
+.map-glow {
+  fill: color-mix(in srgb, var(--color-signal) 22%, transparent);
+}
+
+.map-cafe {
+  fill: var(--color-signal);
+}
+
+.map-label text,
+.map-north text {
+  fill: var(--color-text-quiet);
+  font-family: var(--font-text);
+  font-size: 15px;
+}
+
+.map-label .map-label-cafe {
+  fill: var(--color-text);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.map-label .map-label-tram {
+  fill: var(--color-crema);
+}
+
+.map-label .map-label-water {
+  letter-spacing: 0.4em;
+}
+
+.map-north path {
+  fill: var(--color-text-quiet);
+}
+
+.map-north text {
+  text-anchor: middle;
+  font-size: 13px;
+}
+
+.city-map-caption {
+  max-width: 44rem;
+  color: var(--color-text-quiet);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.city-map-name {
+  color: var(--color-text);
+  font-weight: 700;
+}

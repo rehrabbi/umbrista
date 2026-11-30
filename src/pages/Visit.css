@@ -1,0 +1,59 @@
+/* Visit: the address and tonight's hours side by side on a wide screen, then the map, then the ways there. */
+
+.visit-facts {
+  display: grid;
+  gap: var(--space-6);
+  margin-top: var(--space-4);
+}
+
+@media (min-width: 48rem) {
+  .visit-facts {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.visit-part {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  max-width: 40rem;
+}
+
+.visit-heading {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  letter-spacing: 0.02em;
+}
+
+.visit-address {
+  font-style: normal;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.visit-hours {
+  font-size: 1.25rem;
+}
+
+.visit-hours time {
+  font-variant-numeric: tabular-nums;
+}
+
+.visit-now {
+  color: var(--color-signal);
+  font-weight: 700;
+}
+
+.visit-note {
+  color: var(--color-text-quiet);
+}
+
+.visit-ways {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-3);
+}
+
+.visit-ways li::marker {
+  color: var(--color-signal);
+}
