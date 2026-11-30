@@ -1,13 +1,15 @@
 import { Link, useParams } from 'react-router'
+import { useRouteTitle } from '../app/routeTitle'
 import { findPost, postDate } from '../content/journal'
 import { PageHeading } from '../ui/PageHeading'
-import NotFound from './NotFound'
+import NotFound, { NOT_FOUND_TITLE } from './NotFound'
 import './Journal.css'
 
 /** One journal post, by the slug in its address. A slug that is no post is the not-found page. */
 export default function JournalPost() {
   const { slug } = useParams()
   const post = findPost(slug)
+  useRouteTitle(post ? `${post.title} · Journal · Umbrista` : NOT_FOUND_TITLE)
   if (!post) return <NotFound />
   const { Body } = post
   return (

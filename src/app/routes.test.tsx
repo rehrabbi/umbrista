@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { useEffect } from 'react'
+import { MemoryRouter, useNavigate, type NavigateFunction } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 
@@ -23,7 +24,7 @@ const ROUTES: ReadonlyArray<readonly [path: string, h1: string, title: string]> 
   ['/story', 'Story', 'Story · Umbrista'],
   ['/visit', 'Visit', 'Visit · Umbrista'],
   ['/journal', 'Journal', 'Journal · Umbrista'],
-  ['/journal/first-night', 'Before the first night', 'Journal · Umbrista'],
+  ['/journal/first-night', 'Before the first night', 'Before the first night · Journal · Umbrista'],
   ['/reserve', 'Reserve a table', 'Reserve a table · Umbrista'],
   ['/order', 'Order ahead', 'Order ahead · Umbrista'],
   ['/join', 'Join the list', 'Join the list · Umbrista'],
@@ -98,4 +99,50 @@ describe('route focus', () => {
     const heading = await screen.findByRole('heading', { level: 1, name: 'Umbrista We open when the light goes.' })
     await waitFor(() => expect(heading).toHaveFocus())
   })
+})
+
+/** Lets a test navigate in the app the way a link would, to an address no link points at. */
+let go: NavigateFunction | undefined
+function Navigator() {
+  const navigate = useNavigate()
+  useEffect(() => {
+    go = navigate
+  }, [navigate])
+  return null
+}
+
+function renderWithNavigator(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Navigator />
+      <App />
+    </MemoryRouter>,
+  )
+}
+
+describe('route-owned titles', () => {
+
+  it('names a journal address that is no post "Not found", on a direct load', async () => {
+    renderAt('/journal/no-such-night')
+    await screen.findByRole('heading', { level: 1, name: 'Nothing down here but the dark.' }, LAZY)
+    await waitFor(() => expect(document.title).toBe('Not found · Umbrista'))
+  })
+
+  it('follows in-app navigation: a post, an unknown slug, and back to the journal', async () => {
+    renderWithNavigator('/journal')
+    await screen.findByRole('heading', { level: 1, name: 'Journal' }, LAZY)
+    await waitFor(() => expect(document.title).toBe('Journal · Umbrista'))
+
+    await userEvent.click(screen.getByRole('link', { name: 'Before the first night' }))
+    await screen.findByRole('heading', { level: 1, name: 'Before the first night' }, LAZY)
+    await waitFor(() => expect(document.title).toBe('Before the first night · Journal · Umbrista'))
+
+    await act(async () => go?.('/journal/no-such-night'))
+    await screen.findByRole('heading', { level: 1, name: 'Nothing down here but the dark.' }, LAZY)
+    await waitFor(() => expect(document.title).toBe('Not found · Umbrista'))
+
+    await act(async () => go?.('/journal'))
+    await screen.findByRole('heading', { level: 1, name: 'Journal' }, LAZY)
+    await waitFor(() => expect(document.title).toBe('Journal · Umbrista'))
+  }, 15_000)
 })
