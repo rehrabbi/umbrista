@@ -1,6 +1,11 @@
 /*
  * The map of Calvessa. Drawn straight on the page, with no frame: the water fades into the night.
- * Every colour is a token, so the map follows the night and day themes.
+ * Every colour is a token, so the map follows the night and day themes. Streets are drawn at full
+ * strength in the quiet text colour (7.17:1 on Ink, 6.00:1 on Overcast), never thinned.
+ *
+ * Label sizes are in the drawing's units (600 across). On a 375 px phone the drawing is 343 px wide,
+ * so 20 units is about 11.4 px; from 40rem up the drawing is at least 608 px wide and the labels
+ * step down to 15 units (at least 15 px), with the minor labels shown.
  */
 
 .city-map {
@@ -22,25 +27,22 @@
 
 .map-quay {
   fill: var(--color-bg);
-  stroke: var(--color-shadow);
+  stroke: var(--color-text-quiet);
   stroke-width: 1.5;
 }
 
-.map-streets path,
+.map-streets path {
+  fill: none;
+  stroke: var(--color-text-quiet);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
 .map-street-main {
   fill: none;
   stroke: var(--color-text-quiet);
-  stroke-linecap: round;
-  opacity: 0.5;
-}
-
-.map-streets path {
-  stroke-width: 3;
-}
-
-.map-street-main {
   stroke-width: 7;
-  opacity: 0.6;
+  stroke-linecap: round;
 }
 
 .map-steps {
@@ -76,14 +78,14 @@
 .map-north text {
   fill: var(--color-text-quiet);
   font-family: var(--font-text);
-  font-size: 15px;
+  font-size: 20px;
 }
 
 .map-label .map-label-cafe {
   fill: var(--color-text);
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 22px;
+  font-size: 26px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -92,8 +94,13 @@
   fill: var(--color-crema);
 }
 
-.map-label .map-label-water {
-  letter-spacing: 0.4em;
+/* The day crema is 4.47:1 on Overcast, just under 4.5: by day the label takes Slate (6.00:1). */
+:root[data-time="day"] .map-label .map-label-tram {
+  fill: var(--color-text-quiet);
+}
+
+.map-label .map-label-minor {
+  display: none;
 }
 
 .map-north path {
@@ -102,7 +109,26 @@
 
 .map-north text {
   text-anchor: middle;
-  font-size: 13px;
+}
+
+@media (min-width: 40rem) {
+  .map-label text,
+  .map-north text {
+    font-size: 15px;
+  }
+
+  .map-label .map-label-cafe {
+    font-size: 22px;
+  }
+
+  .map-label .map-label-minor {
+    display: inline;
+    font-size: 13px;
+  }
+
+  .map-label .map-label-water {
+    letter-spacing: 0.4em;
+  }
 }
 
 .city-map-caption {

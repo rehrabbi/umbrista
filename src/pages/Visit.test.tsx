@@ -78,6 +78,37 @@ describe('Visit', () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,6}\b/i)
   })
 
+  it('keeps every label readable on a phone, and drops only the minor ones there', () => {
+    vi.setSystemTime(new Date('2026-01-15T12:00:00Z'))
+    const { container } = renderVisit()
+    const minor = [...container.querySelectorAll('svg text.map-label-minor')].map((text) => text.textContent)
+    expect(minor.toSorted()).toEqual(['Escadinhas', 'HARBOUR', 'Largo da Maré', 'do Farol'].toSorted())
+    const major = [...container.querySelectorAll('svg .map-label text:not(.map-label-minor)')].map((text) => text.textContent)
+    expect(major.toSorted()).toEqual(['Ferry quay', 'Lanternas', 'Night Line', 'Rua das Lanternas', 'Umbrista'].toSorted())
+
+    const css = readFileSync('src/pages/visit/CityMap.css', 'utf8')
+    // At 375 px the drawing is 343 px wide, 0.572 of its 600 units: 20 units is about 11.4 px.
+    const base = css.slice(0, css.indexOf('@media'))
+    const sizes = [...base.matchAll(/font-size:\s*(\d+)px/g)].map((match) => Number(match[1]))
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(20)
+    expect(base).toMatch(/\.map-label \.map-label-minor \{\s*display: none;/)
+  })
+
+  it('draws the streets and the day tram label strong enough to see', () => {
+    const css = readFileSync('src/pages/visit/CityMap.css', 'utf8')
+    const rule = (selector: string) => {
+      const start = css.indexOf(`${selector} {`)
+      expect(start).toBeGreaterThan(-1)
+      return css.slice(start, css.indexOf('}', start))
+    }
+    // Rain on Ink is 7.17:1 and Slate on Overcast 6.00:1; nothing may thin them.
+    expect(rule('.map-streets path')).toMatch(/stroke: var\(--color-text-quiet\)/)
+    expect(rule('.map-street-main')).toMatch(/stroke: var\(--color-text-quiet\)/)
+    expect(css).not.toMatch(/opacity/)
+    // The day crema is 4.47:1 on Overcast, under 4.5: the day label takes Slate.
+    expect(rule(':root[data-time="day"] .map-label .map-label-tram')).toMatch(/fill: var\(--color-text-quiet\)/)
+  })
+
   it('says how to get there', () => {
     vi.setSystemTime(new Date('2026-01-15T12:00:00Z'))
     renderVisit()

@@ -1,11 +1,16 @@
 import { useId } from 'react'
 import './CityMap.css'
 
-/**
+/*
  * Lower Calvessa around the café, drawn in the page: the harbour, the streets up the hill, the Night
  * Line tram and the café under its lamp. No tiles and no requests; every colour is a theme token, so
  * it follows night and day. The drawing is one image to assistive technology, named and described
  * by its caption, which says everything the drawing does.
+ *
+ * Every label sits beside what it names, clear of the other labels and of every line, at the size
+ * it has on a 375 px phone (20 units, about 11.4 px there; widths taken as 0.58 em a letter).
+ * Rua das Lanternas is y = 280 - 0.2x; its label runs parallel to it, 10 units above. The minor
+ * labels are hidden on a phone, where the caption carries them.
  */
 export function CityMap() {
   const nameId = useId()
@@ -19,52 +24,54 @@ export function CityMap() {
         aria-describedby={descriptionId}
         className="city-map-drawing"
       >
-        <path className="map-water" d="M0 312C90 300 170 322 260 314S450 336 600 318V400H0Z" />
-        <path className="map-quay" d="M184 310h24v52h-24Z" />
+        <path className="map-water" d="M0 346C120 340 220 352 320 348S500 354 600 344V400H0Z" />
+        <path className="map-quay" d="M150 324h26v62h-26Z" />
         <g className="map-streets">
-          <path d="M60 210C140 200 220 150 280 96" />
-          <path d="M280 96C360 80 460 70 600 54" />
-          <path d="M440 298C450 240 470 190 486 140" />
-          <path d="M120 262C90 240 70 226 60 210" />
+          <path d="M120 70C250 50 400 40 600 30" />
+          <path d="M520 176L560 34" />
+          <path d="M40 316L54 269" />
         </g>
-        <path className="map-street-main" d="M0 296C120 284 260 300 380 298S520 300 600 292" />
-        <path className="map-street-main" d="M120 262C200 222 300 186 400 168S520 132 600 118" />
-        <path className="map-steps" d="M196 304L250 216" />
-        <path className="map-tram" d="M196 306C240 262 290 214 330 194S470 110 560 58" />
+        <path className="map-street-main" d="M0 318C150 312 300 322 600 314" />
+        <path className="map-street-main" d="M0 280L600 160" />
+        <path className="map-steps" d="M163 318L200 240" />
+        <path className="map-tram" d="M182 318C260 300 320 250 360 208C370 170 420 110 520 60" />
         <g className="map-stop">
-          <circle cx="196" cy="306" r="5" />
-          <circle cx="330" cy="194" r="5" />
-          <circle cx="560" cy="58" r="5" />
+          <circle cx="182" cy="318" r="5" />
+          <circle cx="360" cy="208" r="5" />
+          <circle cx="520" cy="60" r="5" />
         </g>
-        <circle className="map-glow" cx="372" cy="174" r="28" />
-        <circle className="map-cafe" cx="372" cy="174" r="7" />
+        <circle className="map-glow" cx="440" cy="192" r="22" />
+        <circle className="map-cafe" cx="440" cy="192" r="7" />
         <g className="map-label">
-          <text x="386" y="156" className="map-label-cafe">
+          <text x="420" y="244" className="map-label-cafe">
             Umbrista
           </text>
-          <text x="286" y="222">
+          <text x="232" y="198">
             Lanternas
           </text>
-          <text x="448" y="130" transform="rotate(-12 448 130)">
-            Rua das Lanternas
-          </text>
-          <text x="470" y="100" transform="rotate(-28 470 100)" className="map-label-tram">
+          <text transform="translate(14 268) rotate(-11.3)">Rua das Lanternas</text>
+          <text x="278" y="132" className="map-label-tram">
             Night Line
           </text>
-          <text x="214" y="352">Ferry quay</text>
-          <text x="258" y="270" transform="rotate(-58 258 270)">
-            Escadinhas do Farol
+          <text x="186" y="372">
+            Ferry quay
           </text>
-          <text x="12" y="282">
+          <text x="156" y="292" textAnchor="end" className="map-label-minor">
+            Escadinhas
+          </text>
+          <text x="156" y="306" textAnchor="end" className="map-label-minor">
+            do Farol
+          </text>
+          <text x="8" y="338" className="map-label-minor">
             Largo da Maré
           </text>
-          <text x="40" y="372" className="map-label-water">
+          <text x="400" y="385" className="map-label-minor map-label-water">
             HARBOUR
           </text>
         </g>
-        <g className="map-north" transform="translate(40 48)">
+        <g className="map-north" transform="translate(36 52)">
           <path d="M0-18L7 6L0 1L-7 6Z" />
-          <text x="0" y="26">
+          <text x="0" y="28">
             N
           </text>
         </g>
