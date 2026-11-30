@@ -18,13 +18,16 @@ describe('Privacy', () => {
   it('says plainly that this is a portfolio project for an invented café, with nothing for sale', () => {
     renderPrivacy()
     expect(screen.getByRole('heading', { level: 1, name: 'Privacy' })).toBeInTheDocument()
-    expect(screen.getByText(/portfolio project for an invented café/)).toHaveTextContent('Nothing here is for sale.')
+    const lede = screen.getByText(/portfolio project for an invented café/)
+    expect(lede).toHaveTextContent('Nothing here is for sale.')
+    // Nothing is saved yet: the notice speaks of the forms in the future.
+    expect(lede).toHaveTextContent('Once the forms are live, they will save what you type')
   })
 
-  it('lists what is stored: reservations, orders, sign-ups, staff sessions and the cart', () => {
+  it('lists what is stored: reservations, orders, sign-ups, sessions, rate limits and the cart', () => {
     renderPrivacy()
     const stored = screen.getByRole('region', { name: 'What is stored' })
-    for (const what of ['Reservations', 'Orders', 'Sign-ups', 'Staff sessions', 'Your cart']) {
+    for (const what of ['Reservations', 'Orders', 'Sign-ups', 'Staff and demo sessions', 'Rate limits', 'Your cart']) {
       expect(within(stored).getByText(what, { selector: 'dt' })).toBeInTheDocument()
     }
     expect(stored).toHaveTextContent('session storage')
@@ -32,12 +35,46 @@ describe('Privacy', () => {
     expect(stored).toHaveTextContent('once those features are live')
   })
 
+  it('asks for a phone number, never an email, for reservations and orders', () => {
+    renderPrivacy()
+    const stored = screen.getByRole('region', { name: 'What is stored' })
+    for (const what of ['Reservations', 'Orders']) {
+      const details = within(stored).getByText(what, { selector: 'dt' }).nextElementSibling
+      expect(details).toHaveTextContent('your phone number')
+      expect(details).not.toHaveTextContent(/email/i)
+    }
+  })
+
+  it('says a session code identifies the session to the server and carries no personal data', () => {
+    renderPrivacy()
+    const stored = screen.getByRole('region', { name: 'What is stored' })
+    const sessions = within(stored).getByText('Staff and demo sessions', { selector: 'dt' }).nextElementSibling
+    expect(sessions).toHaveTextContent('a cookie that scripts cannot read')
+    expect(sessions).toHaveTextContent('which staff member signed in')
+    expect(sessions).toHaveTextContent('The code itself carries no personal data.')
+  })
+
+  it('says rate limits keep a keyed hash of the network address, never the address', () => {
+    renderPrivacy()
+    const stored = screen.getByRole('region', { name: 'What is stored' })
+    const limits = within(stored).getByText('Rate limits', { selector: 'dt' }).nextElementSibling
+    expect(limits).toHaveTextContent('never stores your IP address')
+    expect(limits).toHaveTextContent('HMAC-SHA-256')
+    expect(limits).toHaveTextContent('/64')
+  })
+
   it('says where: Neon and Vercel, and nowhere else', () => {
     renderPrivacy()
     const where = screen.getByRole('region', { name: 'Where it is kept' })
     expect(where).toHaveTextContent('Neon (the database)')
     expect(where).toHaveTextContent('Vercel (hosting and serverless functions)')
-    expect(where).toHaveTextContent('Nothing is sent to third parties.')
+    expect(where).not.toHaveTextContent('In two places only')
+    expect(where).toHaveTextContent('short-lived request logs under its own policy')
+    expect(within(where).getByRole('link', { name: 'Vercel’s privacy policy' })).toHaveAttribute(
+      'href',
+      'https://vercel.com/legal/privacy-policy',
+    )
+    expect(where).toHaveTextContent('Nothing is sent to any other third party.')
   })
 
   it('gives the retention values exactly', () => {
@@ -49,6 +86,7 @@ describe('Privacy', () => {
       ['Sign-ups', 'Kept until you ask for them to be deleted.'],
       ['Staff sessions', '7 days.'],
       ['Demo sessions', '2 hours.'],
+      ['Rate limits', 'Deleted after 24 hours.'],
       ['Your cart', 'Until you close the tab.'],
     ])
   })

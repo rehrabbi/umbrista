@@ -4,6 +4,7 @@ import { PageHeading } from '../ui/PageHeading'
 import './Privacy.css'
 
 const ISSUES = 'https://github.com/rehrabbi/umbrista/issues'
+const VERCEL_PRIVACY = 'https://vercel.com/legal/privacy-policy'
 
 /** A titled part of the notice: a region named by its heading, so it can be found by name. */
 function Part({ title, children }: { title: string; children: ReactNode }) {
@@ -27,26 +28,33 @@ export default function Privacy() {
     <div className="page privacy">
       <PageHeading>Privacy</PageHeading>
       <p className="page-lede">
-        Umbrista is a portfolio project for an invented café. Nothing here is for sale. The forms still save what
-        you type, so this page says exactly what is kept, where, and for how long.
+        Umbrista is a portfolio project for an invented café. Nothing here is for sale. Once the forms are live, they
+        will save what you type, so this page says exactly what will be kept, where, and for how long.
       </p>
 
       <Part title="What is stored">
         <p>
-          Reservations, orders and sign-ups are stored as described below once those features are live. Until then,
-          nothing you do on this site is stored anywhere but your own browser.
+          Reservations, orders, sign-ups, sessions and rate limits are stored as described below once those features
+          are live. Until then, nothing you do on this site is stored anywhere but your own browser.
         </p>
         <dl className="privacy-list">
           <dt>Reservations</dt>
-          <dd>The night, the time, the party size, your name, and the phone number or email you give.</dd>
+          <dd>The night, the time, the party size, your name and your phone number.</dd>
           <dt>Orders</dt>
           <dd>What you ordered, the pickup time, your name, your phone number, and the order code.</dd>
           <dt>Sign-ups</dt>
           <dd>The email address you give to join the list, and nothing else.</dd>
-          <dt>Staff sessions</dt>
+          <dt>Staff and demo sessions</dt>
           <dd>
             When someone signs in to the staff page, or tries its demo, a random session code in a cookie that scripts
-            cannot read. It identifies the session, not you.
+            cannot read. It tells the server which session it is, and for a staff session which staff member signed
+            in. The code itself carries no personal data.
+          </dd>
+          <dt>Rate limits</dt>
+          <dd>
+            To keep the forms from being flooded, the server counts requests from each network. It never stores your
+            IP address. It keeps a one-way keyed hash of it instead (HMAC-SHA-256, with a secret kept on the server;
+            for IPv6, of your /64 network), which cannot be turned back into the address.
           </dd>
           <dt>Your cart</dt>
           <dd>
@@ -59,8 +67,13 @@ export default function Privacy() {
 
       <Part title="Where it is kept">
         <p>
-          In two places only: Neon (the database) and Vercel (hosting and serverless functions). Your browser talks to
-          the site’s own functions, never to the database. Nothing is sent to third parties.
+          In Neon (the database) and Vercel (hosting and serverless functions). Your browser talks to the site’s own
+          functions, never to the database. Vercel, as the host, also keeps short-lived request logs under its own
+          policy; see{' '}
+          <a href={VERCEL_PRIVACY} rel="noreferrer">
+            Vercel’s privacy policy
+          </a>
+          . Nothing is sent to any other third party.
         </p>
       </Part>
 
@@ -74,6 +87,8 @@ export default function Privacy() {
           <dd>7 days.</dd>
           <dt>Demo sessions</dt>
           <dd>2 hours.</dd>
+          <dt>Rate limits</dt>
+          <dd>Deleted after 24 hours.</dd>
           <dt>Your cart</dt>
           <dd>Until you close the tab.</dd>
         </dl>
@@ -81,8 +96,8 @@ export default function Privacy() {
 
       <Part title="No analytics, no trackers">
         <p>
-          No analytics, no trackers and no advertising. No pixels, no fingerprinting, and no cookies but the staff
-          session above. The fonts and every image are served from this site.
+          No analytics, no trackers and no advertising. No pixels, no fingerprinting, and no cookies but the session
+          cookie above. The fonts and every image are served from this site.
         </p>
       </Part>
 
