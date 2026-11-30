@@ -481,3 +481,44 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
 - **One announcement is one batch.** With the total on its own line, a change edits two text
   nodes. A mutation observer is called once for everything changed in one task, so the test counts
   its calls, not its records.
+
+## 2026-11-30: Story, Visit, Journal and Privacy (Task 12)
+
+**Decisions and why.**
+
+- **Posts are code, not a CMS.** Each journal post is a `.tsx` file exporting its slug, title,
+  ISO date, summary and a `Body` component (spec, non-goals: copy lives in the repository). A body
+  can hold a real `Link`, and the type checker sees every post. `POSTS` sorts itself newest first,
+  so adding a post never depends on where it is written in the list.
+- **A post that does not exist is the 404, not an empty post.** The post page looks its slug up
+  and renders the not-found page itself when there is none, so a mistyped address says plainly
+  that nothing is there, with the way home.
+- **Dates are calendar days.** A post's date is a day, not an instant, so it is read and shown in
+  UTC: `new Date('2026-11-07')` shown in a visitor's own zone west of Greenwich would be the 6th.
+- **One café clock.** Visit's hours use the same `cafeNight`, `openingWindow` and the landing's own
+  formatter (`cafeClock`, now exported) as `OpeningTime`, so the two can never disagree, and after
+  midnight "tonight" is still the night that began the day before.
+- **The map is part of the page.** An inline SVG in the brand's tokens, so it follows night and
+  day with no second drawing, costs about 3.5 KB, and makes no request (no tiles, no fonts but the
+  page's own). To assistive technology it is one image, named and described by its visible
+  caption, which says everything the drawing shows.
+- **Never boxed, on a plain page too.** Story's photographs run the full width with their top and
+  bottom faded by a mask, the way Brew's cup is masked: no frame, corner or shadow. The band holds
+  its aspect ratio before the image arrives, so nothing shifts.
+- **The privacy notice is tested word for word where it matters.** The retention values, where the
+  data lives, the issue link and the warning are each asserted, so a later edit cannot quietly
+  change a promise.
+
+**What to remember.**
+
+- A `<section>` is a `region` landmark only when it has an accessible name; `aria-labelledby` its
+  heading gives it one, and lets a test find each part by its title.
+- `toHaveAccessibleDescription` checks what `aria-describedby` actually resolves to, which is the
+  sure way to test that a drawing is described, not only labelled.
+
+**Questions to revisit.**
+
+- The map's labels are small on a phone. The caption carries everything they say, but a narrow
+  layout of the drawing (or fewer, larger labels) could be worth it after a look in a browser.
+- The document title of a post is "Journal · Umbrista", not the post's own title: `titles.ts`
+  knows paths, not posts, and teaching it the posts would pull the journal into the first bundle.
