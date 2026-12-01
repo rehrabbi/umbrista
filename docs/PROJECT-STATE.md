@@ -381,11 +381,19 @@ demo entrance, on `server/action.ts`'s patterns, `pool('demo')` for demo session
 server included, a client can send any `x-real-ip` it likes and so pick its own rate-limit key.
 The e2e tests do so on purpose; nothing off Vercel may rely on it as a limit.
 
-**Note for Task 17** (the deploy): `package.json` is `"type": "module"`, and the functions import
-`../server/...` and `../shared/...` without file extensions (the bundler resolution the rest of the
-code uses). Check on the first preview deploy that Vercel bundles them; if Node's ESM loader is
-asked to resolve them unbundled, they need `.js` extensions. The functions need `DATABASE_URL`
-and `RATE_LIMIT_SECRET` in Vercel's environment.
+**Task 17 gates** (the Task 14 review): each must be done before the first deploy.
+
+- (a) **ESM imports.** The relative imports in `api/`, `server/` and `shared/` have no file
+  extensions, in an ESM package (`"type": "module"`). Vercel's Node runtime will fail with
+  `ERR_MODULE_NOT_FOUND`. Add `.js` extensions and `moduleResolution: "nodenext"` for that code,
+  and prove it with `vercel build` or a preview deploy. The functions also need `DATABASE_URL` and
+  `RATE_LIMIT_SECRET` in Vercel's environment.
+- (b) **The nightly job first.** The Task 16 nightly job must exist before the site goes live:
+  without it, deleting idempotency keys and rate-limit rows after 24 hours (as the privacy notice
+  promises) depends on traffic, since only each request's sweep does it.
+- (c) **The privacy lede.** At deploy, update the privacy notice's lede ("Once the forms are
+  live…") and the sentence "once those features are live", with their test, to say the forms are
+  live.
 
 **Note for Task 16** (the nightly job): besides the retention in section 3, delete
 `public.rate_limits` rows whose `window_start` is more than 24 hours old (each `hit` sweeps at most
