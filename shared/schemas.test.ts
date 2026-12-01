@@ -53,7 +53,7 @@ describe('ReservationInput', () => {
   })
 
   it('refuses invisible format characters in a name: bidi overrides and zero-width ones', () => {
-    for (const name of ['Ines‮etraud', 'In​es', '⁦Ines⁩', 'Ines﻿']) {
+    for (const name of ['Ines‮etraud', 'In​es', '⁦Ines⁩', 'In﻿es']) {
       expect(ReservationInput.safeParse({ ...RESERVATION, name }).success, JSON.stringify(name)).toBe(false)
     }
     const brew = { beans: 'harbour', roast: 'dark', method: 'espresso', milk: 'none', name: 'Small‮hours' }
