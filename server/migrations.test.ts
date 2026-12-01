@@ -4,7 +4,7 @@ import { migrate } from '../scripts/migrate'
 import { SKIP_MESSAGE, createTestDatabase, sqlState, suiteName, testDatabaseUrl, type TestDatabase, type TestRole } from './test-db'
 
 const PERMISSION_DENIED = '42501'
-const MIGRATIONS = ['0001_init.sql', '0002_demo.sql']
+const MIGRATIONS = ['0001_init.sql', '0002_demo.sql', '0003_harden.sql']
 const PUBLIC_TABLES = ['idempotency_keys', 'order_lines', 'orders', 'rate_limits', 'reservations', 'sessions', 'staff', 'subscribers']
 const DEMO_TABLES = ['order_lines', 'orders', 'reservations', 'subscribers']
 
@@ -128,5 +128,38 @@ describe.skipIf(!url)(suiteName('migrations', url), () => {
     const demo = await as('umbrista_demo')
     const { rows } = await demo.query('select * from demo.subscribers')
     expect(rows).toEqual([])
+  })
+
+  it('give the app and demo roles no superuser, database, role or row-security rights', async () => {
+    const { rows } = await db.owner.query(
+      `select rolname, rolsuper, rolcreatedb, rolcreaterole, rolbypassrls from pg_roles
+       where rolname in ('umbrista_app', 'umbrista_demo') order by rolname`,
+    )
+    expect(rows).toEqual(
+      ['umbrista_app', 'umbrista_demo'].map((rolname) => ({
+        rolname,
+        rolsuper: false,
+        rolcreatedb: false,
+        rolcreaterole: false,
+        rolbypassrls: false,
+      })),
+    )
+  })
+
+  it('let no one but the owner create objects in public', async () => {
+    const { rows } = await db.owner.query<{ app: boolean; demo: boolean }>(
+      `select has_schema_privilege('umbrista_app', 'public', 'CREATE') as app,
+              has_schema_privilege('umbrista_demo', 'public', 'CREATE') as demo`,
+    )
+    expect(rows[0]).toEqual({ app: false, demo: false })
+  })
+
+  it("leave the owner's later functions unexecutable until granted", async () => {
+    await db.owner.query(`create function public.probe() returns int language sql as 'select 1'`)
+    const { rows } = await db.owner.query<{ app: boolean; demo: boolean }>(
+      `select has_function_privilege('umbrista_app', 'public.probe()', 'EXECUTE') as app,
+              has_function_privilege('umbrista_demo', 'public.probe()', 'EXECUTE') as demo`,
+    )
+    expect(rows[0]).toEqual({ app: false, demo: false })
   })
 })
