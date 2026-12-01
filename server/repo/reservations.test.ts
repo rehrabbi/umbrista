@@ -1,7 +1,7 @@
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { isCode } from '../../shared/codes'
-import { createTestDatabase, suiteName, testDatabaseUrl, type TestDatabase } from '../test-db'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../test-db'
 import { insertReservation } from './reservations'
 
 const url = testDatabaseUrl()
@@ -12,7 +12,7 @@ describe.skipIf(!url)(suiteName('insertReservation', url), () => {
 
   beforeAll(async () => {
     db = await createTestDatabase()
-    app = new pg.Pool({ connectionString: db.url('umbrista_app'), max: 2 })
+    app = testPool(db, 'umbrista_app', 2)
   }, 60_000)
 
   afterAll(async () => {

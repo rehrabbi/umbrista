@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { BOOKING_MESSAGES } from '../shared/booking'
 import { isCode } from '../shared/codes'
 import { MESSAGES } from '../server/http'
-import { createTestDatabase, suiteName, testDatabaseUrl, type TestDatabase } from '../server/test-db'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../server/test-db'
 import { call } from '../server/test-http'
 import { reservations } from './reservations'
 
@@ -101,7 +101,7 @@ describe.skipIf(!url)(suiteName('POST /api/reservations', url), () => {
 
   beforeAll(async () => {
     db = await createTestDatabase()
-    app = new pg.Pool({ connectionString: db.url('umbrista_app'), max: 10 })
+    app = testPool(db, 'umbrista_app', 10)
   }, 60_000)
 
   afterAll(async () => {

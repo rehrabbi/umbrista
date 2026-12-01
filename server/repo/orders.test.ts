@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { isCode } from '../../shared/codes'
 import { MENU } from '../../shared/menu'
 import { OrderInput } from '../../shared/schemas'
-import { createTestDatabase, suiteName, testDatabaseUrl, type TestDatabase } from '../test-db'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../test-db'
 import { insertOrder, priceOrder } from './orders'
 
 const lines = (value: unknown) => OrderInput.shape.lines.parse(value)
@@ -55,7 +55,7 @@ describe.skipIf(!url)(suiteName('insertOrder', url), () => {
 
   beforeAll(async () => {
     db = await createTestDatabase()
-    app = new pg.Pool({ connectionString: db.url('umbrista_app'), max: 2 })
+    app = testPool(db, 'umbrista_app', 2)
   }, 60_000)
 
   afterAll(async () => {

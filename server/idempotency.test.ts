@@ -2,7 +2,7 @@ import pg from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fingerprint, idempotencyKey, once, storedReply } from './idempotency'
 import { RateLimitUnavailable } from './ratelimit'
-import { createTestDatabase, suiteName, testDatabaseUrl, type TestDatabase } from './test-db'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from './test-db'
 
 /** A secret for these tests only. */
 const TEST_SECRET = 'test-only-'.padEnd(48, 'x')
@@ -63,7 +63,7 @@ describe.skipIf(!url)(suiteName('once and storedReply', url), () => {
 
   beforeAll(async () => {
     db = await createTestDatabase()
-    app = new pg.Pool({ connectionString: db.url('umbrista_app'), max: 10 })
+    app = testPool(db, 'umbrista_app', 10)
   }, 60_000)
 
   afterAll(async () => {

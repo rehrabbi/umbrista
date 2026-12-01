@@ -1,7 +1,7 @@
 import pg from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MESSAGES } from '../server/http'
-import { createTestDatabase, suiteName, testDatabaseUrl, type TestDatabase } from '../server/test-db'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../server/test-db'
 import { call } from '../server/test-http'
 import { subscribers } from './subscribers'
 
@@ -43,7 +43,7 @@ describe.skipIf(!url)(suiteName('POST /api/subscribers', url), () => {
 
   beforeAll(async () => {
     db = await createTestDatabase()
-    app = new pg.Pool({ connectionString: db.url('umbrista_app'), max: 5 })
+    app = testPool(db, 'umbrista_app', 5)
   }, 60_000)
 
   afterAll(async () => {
