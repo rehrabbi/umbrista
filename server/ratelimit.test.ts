@@ -97,6 +97,26 @@ describe('hit, before it reaches the database', () => {
   })
 })
 
+describe("hit's sweep of old rows", () => {
+  it('never turns an allowed call into an error when it fails', async () => {
+    const db = {
+      query: vi
+        .fn()
+        .mockResolvedValueOnce({ rows: [{ count: 1, retry_after: 3600 }] })
+        .mockRejectedValueOnce(new Error('canceling statement due to lock timeout')),
+    }
+    await expect(hit('a'.repeat(64), 'reservations', 5, 3600, db)).resolves.toEqual({ ok: true, retryAfter: 0 })
+    expect(db.query).toHaveBeenCalledTimes(2)
+  })
+
+  it('checks the age of each row it deletes, not only of the rows it picked', async () => {
+    const db = { query: vi.fn().mockResolvedValue({ rows: [{ count: 1, retry_after: 3600 }] }) }
+    await hit('a'.repeat(64), 'reservations', 5, 3600, db)
+    const sweep = String(db.query.mock.calls[1]?.[0])
+    expect(sweep.match(/window_start < now\(\) - interval '24 hours'/g)).toHaveLength(2)
+  })
+})
+
 const url = testDatabaseUrl()
 
 describe.skipIf(!url)(suiteName('hit', url), () => {
