@@ -27,8 +27,12 @@ const ids = (options: readonly { id: string }[]): [string, ...string[]] => {
   return [first, ...rest]
 }
 
-/** No control characters (a null byte, a line break, an escape) in a name. */
-const PRINTABLE = /^[^\p{Cc}]*$/u
+/**
+ * No control characters (a null byte, a line break, an escape) and no invisible format characters
+ * (bidi overrides and isolates, zero-width spaces and joiners, a byte-order mark) in a name, so a
+ * name shown on the staff page reads as what is stored.
+ */
+const PRINTABLE = /^[^\p{Cc}\p{Cf}]*$/u
 
 /** Digits, spaces, +, -, ( and ), 7 to 20 characters, at least 7 of them digits. */
 const PHONE = /^[0-9 +\-()]{7,20}$/
