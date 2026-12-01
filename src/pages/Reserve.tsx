@@ -41,7 +41,12 @@ export default function Reserve() {
   const times = arrivalSlots(form.night, now)
 
   const set = (field: keyof typeof form) => (value: string) => {
-    setForm((current) => ({ ...current, [field]: value }))
+    setForm((current) => {
+      const next = { ...current, [field]: value }
+      // A time that the newly chosen night does not offer is cleared, not sent unseen.
+      if (field === 'night' && !arrivalSlots(value, new Date()).includes(next.time)) next.time = ''
+      return next
+    })
     setFields((current) => without(current, field))
     changed()
   }

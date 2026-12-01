@@ -59,6 +59,16 @@ describe('Reserve', () => {
     expect(times).not.toContain('12:00')
   })
 
+  it('clears a chosen time that the newly chosen night does not offer', () => {
+    renderReserve()
+    fireEvent.change(screen.getByLabelText('Night'), { target: { value: '2026-12-03' } })
+    fireEvent.change(screen.getByLabelText(/^Time/), { target: { value: '18:00' } })
+    fireEvent.change(screen.getByLabelText('Night'), { target: { value: '2026-12-01' } })
+    expect(screen.getByLabelText(/^Time/)).toHaveValue('')
+    fireEvent.change(screen.getByLabelText('Night'), { target: { value: '2026-12-03' } })
+    expect(screen.getByLabelText(/^Time/)).toHaveValue('')
+  })
+
   it('books the table and shows the code and the honesty note', async () => {
     const fetch = vi.fn().mockResolvedValue(created({ code: 'UMB-7KQ2XD' }))
     vi.stubGlobal('fetch', fetch)
