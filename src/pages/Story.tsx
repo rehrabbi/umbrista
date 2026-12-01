@@ -89,8 +89,9 @@ export default function Story() {
 
       <Part title="The craft">
         <p>
-          Every espresso is a double, pulled slowly, in about twenty-eight seconds. The milk is steamed to drinking heat
-          and no further, so it stays sweet. The water comes soft from the hill.
+          The house espresso is a double, pulled slowly, in about twenty-eight seconds. A ristretto stops short of it,
+          a lungo runs long through the same coffee. The milk is steamed to drinking heat and no further, so it stays
+          sweet. The water comes soft from the hill.
         </p>
         <p>
           We weigh everything. We taste the first cup of every night, and pour it away if it is not right. Nobody sees

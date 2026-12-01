@@ -40,6 +40,15 @@ describe('Story', () => {
     expect(css).toMatch(/mask-image:/)
   })
 
+  it('is true to the menu and Brew about the pulls: not every shot is a double espresso', () => {
+    renderStory()
+    const craft = screen.getByRole('heading', { level: 2, name: 'The craft' }).parentElement!
+    expect(craft).not.toHaveTextContent('Every espresso is a double')
+    expect(craft).toHaveTextContent('The house espresso is a double')
+    expect(craft).toHaveTextContent('ristretto')
+    expect(craft).toHaveTextContent('lungo')
+  })
+
   it('has no exclamation marks', () => {
     const { container } = renderStory()
     expect(container.textContent).not.toContain('!')
