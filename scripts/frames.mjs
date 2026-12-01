@@ -221,6 +221,8 @@ export type SequenceTier = keyof SequenceEntry['tiers']
 
 const onlyAt = process.argv.indexOf('--only')
 const only = onlyAt === -1 ? null : process.argv[onlyAt + 1]
+// Without a value, --only must not fall through to cutting every sequence: that is the heavy run.
+if (onlyAt !== -1 && (!only || only.startsWith('-'))) fail('--only needs a sequence id')
 const chosen = only ? SEQUENCES.filter((s) => s.id === only) : SEQUENCES
 if (chosen.length === 0) fail(`--only needs one of: ${SEQUENCES.map((s) => s.id).join(', ')}`)
 
