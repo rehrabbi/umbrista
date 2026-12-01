@@ -46,7 +46,7 @@ test.beforeEach(async ({ page }) => {
 test('reserves a table, once however often Book is pressed', async ({ page }) => {
   const name = `Ines ${Date.now()}`
   await page.goto('/reserve')
-  await page.getByLabel('Night').selectOption('2026-12-03')
+  await page.getByLabel('Night', { exact: true }).selectOption('2026-12-03')
   await page.getByLabel(/^Time/).selectOption('01:30')
   await page.getByLabel('How many of you').selectOption('3')
   await page.getByLabel('Name', { exact: true }).fill(name)
