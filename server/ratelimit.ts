@@ -66,9 +66,13 @@ function network(raw: string | undefined): string {
   const version = isIP(address)
   if (version === 4) return address
   if (version !== 6) return UNKNOWN
-  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(address)
-  if (mapped?.[1] && isIP(mapped[1]) === 4) return mapped[1]
-  const prefix = ipv6Groups(address)
+  const groups = ipv6Groups(address)
+  // An IPv4-mapped address (::ffff:a.b.c.d, however it is spelled) is that IPv4 address.
+  const [g0, g1, g2, g3, g4, g5, g6 = 0, g7 = 0] = groups
+  if (g0 === 0 && g1 === 0 && g2 === 0 && g3 === 0 && g4 === 0 && g5 === 0xffff) {
+    return `${g6 >> 8}.${g6 & 0xff}.${g7 >> 8}.${g7 & 0xff}`
+  }
+  const prefix = groups
     .slice(0, 4)
     .map((group) => group.toString(16))
     .join(':')
