@@ -62,7 +62,8 @@ export default function Order() {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const element = event.currentTarget
+    // The order's list stands outside the form, so the whole page is searched for what to fix.
+    const element = event.currentTarget.closest<HTMLElement>('.form-page') ?? event.currentTarget
     const parsed = OrderInput.safeParse({ ...form, lines: lines.map(orderLine) })
     if (!parsed.success) {
       setFields(fieldErrors(parsed.error))
@@ -118,8 +119,16 @@ export default function Order() {
       </p>
 
       <section aria-labelledby="order-lines-heading" className="form">
-        <h2 id="order-lines-heading">Your order</h2>
-        <ul className="order-lines" aria-labelledby="order-lines-heading">
+        <h2 id="order-lines-heading" tabIndex={-1}>
+          Your order
+        </h2>
+        <ul
+          id="order-lines"
+          className="order-lines"
+          aria-labelledby="order-lines-heading"
+          aria-invalid={fields.lines ? true : undefined}
+          aria-describedby={fields.lines ? 'order-lines-error' : undefined}
+        >
           {lines.map((line) => (
             <li key={line.id} className="order-line">
               <span>
@@ -135,7 +144,9 @@ export default function Order() {
         <p className="order-total">Total: {formatTotal(cartTotal(lines))}</p>
         <p className="form-note">The bar prices the order again when it is placed; the confirmation shows its total.</p>
         {fields.lines ? (
-          <p className="field-error">{fields.lines}</p>
+          <p className="field-error" id="order-lines-error">
+            {fields.lines}
+          </p>
         ) : null}
         <p className="form-note">
           Add more from <Link to="/menu">the menu</Link> or <Link to="/brew">brew your own</Link>.

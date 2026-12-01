@@ -18,9 +18,18 @@ export function without(fields: Record<string, string>, field: string): Record<s
   return rest
 }
 
-/** Once the page has drawn the messages, moves focus to the first field marked invalid in `form`. */
-export function focusFirstError(form: HTMLFormElement): void {
+const FOCUSABLE = 'input, select, textarea, button, [tabindex]'
+
+/**
+ * Once the page has drawn the messages, moves focus to the first field marked invalid inside
+ * `root`. A marked element that cannot take focus itself (the order's list) sends focus to the
+ * heading that names it, through its aria-labelledby.
+ */
+export function focusFirstError(root: HTMLElement): void {
   setTimeout(() => {
-    form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    const invalid = root.querySelector<HTMLElement>('[aria-invalid="true"]')
+    if (!invalid) return
+    const target = invalid.matches(FOCUSABLE) ? invalid : document.getElementById(invalid.getAttribute('aria-labelledby') ?? '')
+    target?.focus()
   }, 0)
 }

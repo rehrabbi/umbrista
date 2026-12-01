@@ -151,6 +151,20 @@ describe('Order ahead', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('ties a problem with the order’s lines to the list, and takes focus to the order', async () => {
+    const refusal = { error: 'Some details need another look.', fields: { lines: 'That is not on the menu.' } }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(refusal, 422)))
+    renderOrder()
+    fill()
+    place()
+    const list = screen.getByRole('list', { name: 'Your order' })
+    await waitFor(() => expect(list).toHaveAttribute('aria-invalid', 'true'))
+    expect(list).toHaveAccessibleDescription('That is not on the menu.')
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Your order' })).toHaveFocus())
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Fog Line' }))
+    expect(list).not.toHaveAttribute('aria-invalid')
+  })
+
   it('takes a line out of the order', () => {
     renderOrder()
     fireEvent.click(screen.getByRole('button', { name: 'Remove Fog Line' }))
