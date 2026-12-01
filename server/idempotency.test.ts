@@ -6,7 +6,7 @@ import { createTestDatabase, suiteName, testDatabaseUrl, type TestDatabase } fro
 
 /** A secret for these tests only. */
 const TEST_SECRET = 'test-only-'.padEnd(48, 'x')
-const KEY = '3f1c2a9e-8b7d-4c6e-9f0a-1b2c3d4e5f60'
+const KEY = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 
 beforeEach(() => {
   vi.stubEnv('RATE_LIMIT_SECRET', TEST_SECRET)
