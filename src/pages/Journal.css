@@ -1,0 +1,61 @@
+/* The journal list and a journal post: text on the night, nothing boxed. */
+
+.journal-list {
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-7);
+  max-width: 44rem;
+}
+
+.journal-date {
+  display: block;
+  color: var(--color-text-quiet);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.journal-title {
+  margin-top: var(--space-2);
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  letter-spacing: 0.02em;
+}
+
+.journal-title a {
+  text-decoration: none;
+}
+
+.journal-title a:hover,
+.journal-title a:focus-visible {
+  color: var(--color-signal);
+}
+
+.journal-summary {
+  margin-top: var(--space-3);
+  max-width: 40rem;
+  color: var(--color-text-quiet);
+}
+
+/* A post: the date over the title, then the words at a reading measure. */
+.journal-post-title {
+  font-size: clamp(2.25rem, 8vw, 4.25rem);
+}
+
+.journal-body {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 38rem;
+  font-size: 1.125rem;
+}
+
+.journal-body a,
+.journal-back {
+  color: var(--color-signal);
+  text-underline-offset: 0.2em;
+}
+
+.journal-back {
+  display: inline-block;
+  margin-top: var(--space-5);
+}

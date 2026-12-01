@@ -1,7 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { RefObject } from 'react'
 import { useLocation } from 'react-router'
-import { titleFor } from './titles'
 
 /** Remembers which path the page is settled on, so focus moves only when the path really changes. */
 export class RouteFocusTracker {
@@ -24,19 +23,13 @@ const RouteFocusContext = createContext<RouteFocusTracker | null>(null)
 export const RouteFocusProvider = RouteFocusContext.Provider
 
 /**
- * Sets the document title for the current route and prepares focus management: after an in-app
- * navigation, the new page's heading (see PageHeading) takes focus, so keyboard and screen reader
- * users land at the top of the new page. Nothing is focused on the first load.
+ * Prepares focus management: after an in-app navigation, the new page's heading (see PageHeading)
+ * takes focus, so keyboard and screen reader users land at the top of the new page. Nothing is focused on the first load.
  * Provide the returned tracker with `RouteFocusProvider`.
  */
 export function useRouteFocus(): RouteFocusTracker {
   const { pathname } = useLocation()
   const [tracker] = useState(() => new RouteFocusTracker(pathname))
-
-  useEffect(() => {
-    document.title = titleFor(pathname)
-  }, [pathname])
-
   return tracker
 }
 

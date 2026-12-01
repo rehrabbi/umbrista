@@ -25,8 +25,11 @@ lamp that follows the pointer, a night grade). The landing's scroll journey is b
 crema film as a full-screen hero with the promise rising letter by letter, then the 3D hero cup,
 which stays on screen through the cup, street, window and last-cup chapters while its coffee turns
 from espresso to latte art to the last cup. The eight menu drinks are compressed as web 3D models,
-a full and a light version each (Task 9b, in review). Pages other than the landing are mostly
-stubs: there is no live site yet. Next is the 3D menu (Task 10).
+a full and a light version each (Task 9b). The 3D menu with the order-ahead cart (Task 10) and
+Brew-your-own (Task 11) are built, and Story, Visit (with an illustrated map of Calvessa and
+tonight's hours), the Journal and the full privacy notice are in review (Task 12). Reserve, Order
+ahead, Join the list and Staff wait on the backend: there is no live site yet. Next is the backend
+foundation (Task 13).
 
 ## Running it
 

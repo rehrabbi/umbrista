@@ -1,7 +1,8 @@
 import { CAFE, cafeNight, openingWindow } from '../../shared/hours'
 import { useNow } from './useNow'
 
-function cafeClock(at: Date): string {
+/** A moment on the café's clock: 24-hour, Calvessa time. */
+export function cafeClock(at: Date): string {
   return new Intl.DateTimeFormat('en-GB', {
     timeZone: CAFE.timeZone,
     hour: '2-digit',

@@ -2,13 +2,13 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-11-28.
+Last updated: 2026-11-30.
 
 ## 1. Current stage
 
-**Task 11, Brew-your-own**, built on `task/11-brew`, draft pull request #15 into `develop`, with
-CI verifying. Tasks 0 to 10 are merged into `develop` (Task 10, the menu and the cart, is pull
-request #14). Both `main` and `develop` are protected. The owner approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the
+**Task 12, Story, Visit, Journal and Privacy**, built on `task/12-pages`, draft pull request #16
+into `develop`, with CI verifying. Tasks 0 to 11 are merged into `develop` (Task 11,
+Brew-your-own, is pull request #15). Both `main` and `develop` are protected. The owner approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the
 landing's order and hero (section 2).
 
 ## 2. Locked decisions
@@ -243,15 +243,56 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
   - Not done here: the cup's tilt and spin controls on this page (optional in the rulings), and a
     look at the brewed colours on a GPU (the owner's PC cannot render them).
 
-Not yet: any real page content beyond the landing, the menu and Brew-your-own.
+- Task 12, on `task/12-pages` (pull request #16): Story, Visit, Journal and Privacy.
+  - **Journal** (`src/content/journal/`): one `.tsx` per post exporting a `JournalPost`
+    (`{ slug, title, date, summary, Body }`, the type in `types.ts`); `index.ts` holds `POSTS`
+    (newest first), `findPost(slug)` and `postDate(iso)` ("7 November 2026", read as a UTC calendar
+    day). Four posts, 7 to 28 November 2026. `Journal.tsx` lists them with `<time dateTime>`;
+    `JournalPost.tsx` renders `NotFound` for a slug that is no post.
+  - **Route-owned titles** (`src/app/routeTitle.ts`): the shell's `useDocumentTitle` sets the title
+    from `titleFor(pathname)` unless the page on that path has claimed one with
+    `useRouteTitle(title)`. A post is "<title> · Journal · Umbrista"; `NotFound` always claims
+    "Not found · Umbrista". The title effect moved out of `useRouteFocus`.
+  - **Visit** (`src/pages/Visit.tsx`): the address in `<address>`; tonight's opening and closing
+    from `openingWindow(cafeNight(now))`, formatted by `cafeClock`, now exported from
+    `src/time/OpeningTime.tsx` (the landing's own formatter, so the clock is not re-derived): before
+    opening "Tonight we open at … and close at 03:00 café time.", once open "Open tonight since …,
+    until 03:00 café time." The map's labels are placed by arithmetic at the phone size (20 units,
+    about 11.4 px at 375 px), the minor ones hidden below 40rem; streets are drawn in the quiet text
+    colour at full strength, and the day tram label takes Slate (the day crema is 4.47:1). `src/pages/visit/CityMap.tsx` is the map: an inline
+    SVG (about 3.5 KB) in a `<figure>`, `role="img"` named and described by its caption, every
+    colour a token in `CityMap.css`. `/visit` is in `lighthouserc.json` (ruling 1).
+  - **Story**: the street at dusk and the crema macro as full-width bands masked top and bottom
+    (lazy, held at their aspect ratio); the people, Teo Vale, Lia Brandão and Amaro Lins, are
+    invented and the page says so.
+  - **Privacy**: the full notice, with the retention values verbatim from the plan's Global
+    Constraints, and the cart sentence (`CART_KEY`) inside it. Data requests go to
+    `https://github.com/rehrabbi/umbrista/issues`, with the warning to leave personal details out.
+  - Not done here: a look at the redrawn map in a browser in both themes (the owner's PC cannot
+    render); its label placement is checked by arithmetic, not by eye.
+  - **Binding on Task 13 and 14** (controller rulings, fix round 1, so the privacy notice stays
+    true):
+    - **R1, rate limits:** never store a raw IP. Store a one-way keyed hash, HMAC-SHA-256 with a
+      server-side secret, of the visitor's network address (the IPv4 address, or the IPv6 /64),
+      and delete rate-limit rows after **24 hours**.
+    - **R2, contact:** reservations and orders take a **phone number**, as the spec says, not
+      "phone or email".
+    - And the retention the notice states: reservations and orders deleted 30 days after their
+      night, sign-ups kept until a deletion request, staff sessions 7 days, demo sessions 2 hours;
+      the session cookie `HttpOnly` and carrying only a random code.
+
+Not yet: the backend and the pages it serves (Reserve, Order ahead, Join the list, Staff).
 
 ## 4. Exact next step
 
-**Review Task 11**: pull request #15 into `develop`; on green, a look at `/brew` in a browser
-with a GPU (a light, a medium and a dark roast, with and without milk, to judge the grade tint's
-strength), then merge and archive the branch as `merged/task-11-brew`. Then **Task 12, Story, Visit,
-Journal and Privacy** (plan Task 12). The menu's frame times on a GPU (Task 10) are still to look
-at. "Lighthouse budget" is a required check on `main` and `develop` (the owner, 2026-11-27). Still open for the Content Security Policy when `vercel.json`
+**Review Task 12**: pull request #16 into `develop`; on green, a look at `/story`, `/visit`,
+`/journal` and `/privacy` in a browser, night and day (the map's colours and labels especially),
+then merge and archive the branch as `merged/task-12-pages`. Then **Task 13, the backend
+foundation** (plan Task 13: migrations, the database and HTTP helpers, rate limiting, the shared
+schemas, a local Postgres 17 for development and CI), keeping to the binding rulings R1 and R2 in
+section 3 (rate limits as a keyed hash deleted after 24 hours; a phone number for reservations and
+orders). The menu's frame times on a GPU (Task 10)
+and the brewed colours on a GPU (Task 11) are still to look at. "Lighthouse budget" is a required check on `main` and `develop` (the owner, 2026-11-27). Still open for the Content Security Policy when `vercel.json`
 arrives: `'wasm-unsafe-eval'` in `script-src` for the meshopt decoder, and the sha256 of the one
 inline script in `index.html` (the hero poster's preload on `/`, added at build by
 `vite.config.ts`). Also the 16 px favicon in a real browser tab.

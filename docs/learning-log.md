@@ -481,3 +481,62 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
 - **One announcement is one batch.** With the total on its own line, a change edits two text
   nodes. A mutation observer is called once for everything changed in one task, so the test counts
   its calls, not its records.
+
+## 2026-11-30: Story, Visit, Journal and Privacy (Task 12)
+
+**Decisions and why.**
+
+- **Posts are code, not a CMS.** Each journal post is a `.tsx` file exporting its slug, title,
+  ISO date, summary and a `Body` component (spec, non-goals: copy lives in the repository). A body
+  can hold a real `Link`, and the type checker sees every post. `POSTS` sorts itself newest first,
+  so adding a post never depends on where it is written in the list.
+- **A post that does not exist is the 404, not an empty post.** The post page looks its slug up
+  and renders the not-found page itself when there is none, so a mistyped address says plainly
+  that nothing is there, with the way home.
+- **Dates are calendar days.** A post's date is a day, not an instant, so it is read and shown in
+  UTC: `new Date('2026-11-07')` shown in a visitor's own zone west of Greenwich would be the 6th.
+- **One café clock.** Visit's hours use the same `cafeNight`, `openingWindow` and the landing's own
+  formatter (`cafeClock`, now exported) as `OpeningTime`, so the two can never disagree, and after
+  midnight "tonight" is still the night that began the day before.
+- **The map is part of the page.** An inline SVG in the brand's tokens, so it follows night and
+  day with no second drawing, costs about 3.5 KB, and makes no request (no tiles, no fonts but the
+  page's own). To assistive technology it is one image, named and described by its visible
+  caption, which says everything the drawing shows.
+- **Never boxed, on a plain page too.** Story's photographs run the full width with their top and
+  bottom faded by a mask, the way Brew's cup is masked: no frame, corner or shadow. The band holds
+  its aspect ratio before the image arrives, so nothing shifts.
+- **The privacy notice is tested word for word where it matters.** The retention values, where the
+  data lives, the issue link and the warning are each asserted, so a later edit cannot quietly
+  change a promise.
+
+**What to remember.**
+
+- A `<section>` is a `region` landmark only when it has an accessible name; `aria-labelledby` its
+  heading gives it one, and lets a test find each part by its title.
+- `toHaveAccessibleDescription` checks what `aria-describedby` actually resolves to, which is the
+  sure way to test that a drawing is described, not only labelled.
+
+**Questions to revisit.**
+
+- The map's labels are small on a phone. The caption carries everything they say, but a narrow
+  layout of the drawing (or fewer, larger labels) could be worth it after a look in a browser.
+- The document title of a post is "Journal · Umbrista", not the post's own title: `titles.ts`
+  knows paths, not posts, and teaching it the posts would pull the journal into the first bundle.
+
+**Fix round 1** (the task review and the controller's look in a browser).
+
+- **A page can own its title.** A plain effect in a page loses to the shell's, which runs after
+  its children's. The shell now keeps a claimed title with the path it was claimed on and uses it
+  only on that path, so a leaving page never names the next one. The journal's 404 is "Not found",
+  and each post carries its own name. (This settles the question above about post titles.)
+- **Place labels by arithmetic when you cannot look.** Each label's box was worked out at the size
+  it has on a 375 px phone (0.58 em a letter, cap height about 0.72 em) and kept clear of every
+  other box and of every line's stroke; minor labels hide below 40rem and the caption carries them.
+- **Opacity is a contrast setting.** Streets at half opacity fell under 3:1 by day; drawn at full
+  strength in the quiet text colour they are 6:1 or more. The day crema (4.47:1) is too faint for
+  text, so the day tram label takes Slate.
+- **A notice has to be true about the plumbing too.** Rate limiting needs the visitor's network
+  address, so the notice now says what is kept (a keyed hash, never the address) and for how long
+  (24 hours), and names Vercel's own request logs. Both are binding on the backend.
+- **Copy must follow the clock.** "Tonight we open at 17:16" reads wrong at 22:00; the line now says
+  "Open tonight since 17:16" once the café has opened.
