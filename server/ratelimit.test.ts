@@ -1,7 +1,7 @@
 import pg from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RateLimitUnavailable, hit, visitorKey } from './ratelimit'
-import { createTestDatabase, suiteName, testDatabaseUrl, type TestDatabase } from './test-db'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from './test-db'
 
 /** A secret for these tests only; production's lives in Vercel's environment. */
 const TEST_SECRET = 'test-only-'.padEnd(48, 'x')
@@ -130,7 +130,7 @@ describe.skipIf(!url)(suiteName('hit', url), () => {
   beforeAll(async () => {
     db = await createTestDatabase()
     // As the app's own role, with room for twenty callers at once.
-    app = new pg.Pool({ connectionString: db.url('umbrista_app'), max: 20 })
+    app = testPool(db, 'umbrista_app', 20)
   }, 60_000)
 
   afterAll(async () => {

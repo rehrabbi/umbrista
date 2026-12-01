@@ -1,0 +1,35 @@
+/*
+ * A form's confirmation: no box, a crema rule on the left like the field errors' signal rule, the
+ * code large in the display face so it can be read across a counter.
+ */
+.confirmation {
+  display: grid;
+  gap: var(--space-3);
+  padding-left: var(--space-4);
+  border-left: 4px solid var(--color-crema);
+}
+
+.confirmation-title {
+  font-size: 1.5rem;
+}
+
+.confirmation-title:focus {
+  outline: none;
+}
+
+.confirmation-title:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 4px;
+}
+
+.confirmation-code {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+}
+
+.confirmation-honesty {
+  color: var(--color-text-quiet);
+  font-size: 0.9375rem;
+}

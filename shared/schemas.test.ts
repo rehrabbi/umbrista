@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OrderInput, ReservationInput, SubscriberInput } from './schemas'
+import { OrderInput, ReservationInput, SubscriberInput, fieldErrors } from './schemas'
 
 const RESERVATION = { night: '2026-12-04', time: '21:30', party: 2, name: 'Ines Duarte', phone: '+351 912 345 678' }
 const ORDER = {
@@ -134,5 +134,30 @@ describe('SubscriberInput', () => {
 
   it('refuses unknown fields', () => {
     expect(SubscriberInput.safeParse({ email: 'ines@example.com', name: 'Ines' }).success).toBe(false)
+  })
+})
+
+describe('fieldErrors', () => {
+  it('gives each field its first fixed message', () => {
+    const result = ReservationInput.safeParse({ ...RESERVATION, party: 9, name: ' ', phone: '12' })
+    expect(result.success).toBe(false)
+    expect(fieldErrors(result.error!)).toEqual({
+      party: 'Tables seat up to 8.',
+      name: 'Tell us a name to put it under.',
+      phone: 'That phone number does not look right: digits, spaces and + - ( ) only, 7 to 20 of them.',
+    })
+  })
+
+  it('puts a problem inside an order line under lines', () => {
+    const result = OrderInput.safeParse({ ...ORDER, lines: [{ kind: 'item', id: 'fog-line', qty: 21 }] })
+    expect(fieldErrors(result.error!)).toEqual({ lines: 'At most 20 of one thing.' })
+  })
+
+  it('never names a field the visitor made up', () => {
+    const result = SubscriberInput.safeParse({ email: 'ines@example.com', '<script>': 1 })
+    expect(result.success).toBe(false)
+    const fields = fieldErrors(result.error!)
+    expect(fields).toEqual({})
+    expect(JSON.stringify(fields)).not.toContain('script')
   })
 })
