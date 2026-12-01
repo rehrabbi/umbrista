@@ -29,7 +29,11 @@ export function suiteName(name: string, url: string | null): string {
   return url ? name : `${name} (skipped: ${SKIP_MESSAGE})`
 }
 
-/** One lock for the whole cluster's setup, so two test files never create roles or set passwords at once. */
+/**
+ * The setup's advisory lock, so two test files never create roles or set passwords at once. An
+ * advisory lock belongs to one database, so it is taken on TEST_DATABASE_URL's own database, the
+ * one every test file's admin connection shares (never on the per-file databases).
+ */
 const SETUP_LOCK = 1_312_013
 
 export type TestRole = 'owner' | 'umbrista_app' | 'umbrista_demo'
