@@ -297,7 +297,11 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
     `orders`, `order_lines` and `subscribers` shaped like the real ones. `umbrista_app` has the
     `public` tables (staff read-only) and nothing in `demo`; `umbrista_demo` has only the `demo`
     tables and `public.demo_session(token_hash)`, a `SECURITY DEFINER` function that answers
-    whether a hash is a live demo session.
+    whether a hash is a live demo session. `0003_harden.sql` (fix round 1): the owner's later
+    functions are not executable by `PUBLIC` by default (the global form of `ALTER DEFAULT
+    PRIVILEGES`; the `IN SCHEMA` form cannot remove a global default), nobody but the owner may
+    create in `public`, and both roles lose any superuser, createdb, createrole or bypassrls
+    attribute they hold (cleared only if set, because Neon's owner is not a superuser).
   - **Server** (`server/`): `db.ts` (`pool('app' | 'demo')` from `DATABASE_URL` or
     `DEMO_DATABASE_URL`, never one for the other; `closePools`), `http.ts` (`json`, and `fail`,
     which sends only one of the fixed `MESSAGES`, and a generic one for anything else or any 5xx),
@@ -305,9 +309,11 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
     network, IPv6 by /64, failing closed with `RateLimitUnavailable` without a secret of at least
     32 characters; `hit(key, bucket, limit, windowSec, db?)`, one atomic upsert in a fixed window,
     refusing any key that is not such a hash, and deleting up to 100 rows older than 24 hours on
-    each call).
+    each call; the delete re-checks each row's age, and a failed sweep is ignored, never failing
+    the request). Every spelling of an IPv4-mapped IPv6 address keys as the IPv4 address.
   - **Shared** (`shared/`): `schemas.ts` (`ReservationInput`, `OrderInput`, `SubscriberInput`,
-    zod, strict, trimmed and capped, with fixed field messages; reservations and orders take a
+    zod, strict, trimmed and capped, with fixed field messages; names refuse control and
+    invisible format characters (`\p{Cc}`, `\p{Cf}`); reservations and orders take a
     phone number, digits, spaces and `+ - ( )`, 7 to 20 characters with at least 7 digits, and no
     email; orders name menu ids or a brew's options, never a price) and `codes.ts` (`newCode`,
     `UMB-` and six unbiased random characters from `23456789ABCDEFGHJKMNPQRSTVWXYZ`; `isCode`).
@@ -329,6 +335,11 @@ on the pieces above: `ReservationInput`, `OrderInput` and `SubscriberInput` (a `
 field messages), `hit` with `visitorKey` (`RateLimitUnavailable` becomes a `500` through `fail`),
 `pool('app')`, `newCode`, and `json` and `fail`. Its Node test server needs `RATE_LIMIT_SECRET`,
 and its e2e job a database, as the unit-test job has.
+
+`x-real-ip` can be trusted only behind Vercel, whose edge sets it. Anywhere else, Task 14's Node
+test server included, a client can send any `x-real-ip` it likes and so pick its own rate-limit
+key. That is fine for tests, which may set it on purpose, but nothing off Vercel may rely on it as
+a limit.
 
 **Note for Task 16** (the nightly job): besides the retention in section 3, delete
 `public.rate_limits` rows whose `window_start` is more than 24 hours old (each `hit` sweeps at most
@@ -357,6 +368,13 @@ The database, on a machine that can run Docker (never the owner's PC, which cras
 4. For the database tests, set `TEST_DATABASE_URL` in the shell (Vitest does not read `.env`) to
    the `postgres` role on localhost, then run `npm test`. Each test file makes and drops its own
    database.
+
+   **The tests reset the roles' passwords.** Roles belong to the whole Postgres server, and the
+   harness (`server/test-db.ts`, in `createTestDatabase`) sets `umbrista_app`'s and
+   `umbrista_demo`'s passwords to throwaway values of its own. Run the tests against a separate
+   Postgres instance (another container on another port), or expect `DATABASE_URL` and
+   `DEMO_DATABASE_URL` to stop working after `npm test` until the passwords are set again as in
+   step 3.
 
 Staff accounts are created from the command line from Task 15.
 
