@@ -59,7 +59,11 @@ const SEQUENCES = [
 const BITEXACT = ['-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact']
 const ONE_THREAD = ['-threads', '1', '-filter_threads', '1', '-filter_complex_threads', '1']
 
+// The temporary `.<tier>-cut` folders on disk right now, so a failure anywhere removes them all.
+const tempDirs = new Set()
+
 function fail(message) {
+  for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true })
   console.error(`frames: ${message}`)
   process.exit(1)
 }
@@ -149,6 +153,7 @@ function cut(sequence) {
     const graph = `${joinStep}${crop ? `crop=${crop.width}:${crop.height},` : ''}${select},` +
       `scale=${width}:${height}:flags=lanczos[v]`
     const tmp = join(OUT, sequence.id, `.${tier}-cut`)
+    tempDirs.add(tmp)
     let quality = QUALITY_START
     for (;;) {
       rmSync(tmp, { recursive: true, force: true })
@@ -169,7 +174,6 @@ function cut(sequence) {
         break
       }
       if (quality - QUALITY_STEP < QUALITY_FLOOR) {
-        rmSync(tmp, { recursive: true, force: true })
         fail(`${sequence.id}/${tier} is ${mb(bytes)} at quality ${quality}, over its ${mb(budget)} budget, and ` +
           `quality will not go below ${QUALITY_FLOOR}. Shorten the sequence or narrow the tier instead.`)
       }
@@ -178,7 +182,6 @@ function cut(sequence) {
   }
   return tiers
 }
-
 
 /** Every committed frame byte outside the given sequence. */
 function totalExcept(id) {
@@ -230,7 +233,6 @@ for (const sequence of chosen) {
   const bytes = Object.values(tiers).reduce((sum, t) => sum + t.bytes, 0)
   const total = totalExcept(sequence.id) + bytes
   if (total > TOTAL_BUDGET) {
-    for (const t of Object.values(tiers)) rmSync(t.tmp, { recursive: true, force: true })
     fail(`all committed frames would be ${mb(total)}, over the ${mb(TOTAL_BUDGET)} budget`)
   }
   // A re-cut replaces the sequence's frames rather than adding to them.
@@ -238,6 +240,7 @@ for (const sequence of chosen) {
     const dir = join(OUT, sequence.id, tier)
     rmSync(dir, { recursive: true, force: true })
     renameSync(t.tmp, dir)
+    tempDirs.delete(t.tmp)
   }
   console.log(`  ${sequence.id}: ${mb(bytes)}; all committed frames ${mb(total)}`)
 }
