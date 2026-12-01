@@ -22,6 +22,11 @@ export const SKIP_MESSAGE =
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1'])
 
+/** A database suite's name, saying when and why it is skipped, so a skip is never mistaken for a pass. */
+export function suiteName(name: string, url: string | null): string {
+  return url ? name : `${name} (skipped: ${SKIP_MESSAGE})`
+}
+
 /** One lock for the whole cluster's setup, so two test files never create roles or set passwords at once. */
 const SETUP_LOCK = 1_312_013
 

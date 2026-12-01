@@ -1,12 +1,15 @@
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { migrate } from '../scripts/migrate'
-import { SKIP_MESSAGE, createTestDatabase, sqlState, testDatabaseUrl, type TestDatabase, type TestRole } from './test-db'
+import { SKIP_MESSAGE, createTestDatabase, sqlState, suiteName, testDatabaseUrl, type TestDatabase, type TestRole } from './test-db'
 
 const PERMISSION_DENIED = '42501'
 const MIGRATIONS = ['0001_init.sql', '0002_demo.sql']
 const PUBLIC_TABLES = ['idempotency_keys', 'order_lines', 'orders', 'rate_limits', 'reservations', 'sessions', 'staff', 'subscribers']
 const DEMO_TABLES = ['order_lines', 'orders', 'reservations', 'subscribers']
+
+/** A made-up token hash: 64 hex digits. */
+const hash = (n: number): string => n.toString(16).padStart(64, '0')
 
 describe('the test database harness', () => {
   it('refuses any database that is not on this machine', () => {
@@ -23,7 +26,7 @@ describe('the test database harness', () => {
 const url = testDatabaseUrl()
 if (!url) console.warn(SKIP_MESSAGE)
 
-describe.skipIf(!url)('migrations', () => {
+describe.skipIf(!url)(suiteName('migrations', url), () => {
   let db: TestDatabase
   const clients: pg.Client[] = []
 
@@ -89,7 +92,6 @@ describe.skipIf(!url)('migrations', () => {
   })
 
   it('let umbrista_demo look up only a live demo session, through demo_session', async () => {
-    const hash = (n: number) => n.toString(16).padStart(64, '0')
     const { rows } = await db.owner.query<{ id: string }>(
       `insert into public.staff (email, name, password_hash) values ('teo@example.com', 'Teo', 'x') returning id`,
     )
