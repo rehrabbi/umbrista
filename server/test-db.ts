@@ -15,6 +15,8 @@ import { migrate } from '../scripts/migrate'
  * production Neon gets theirs out of band, plan Task 17). Here the harness gives them a throwaway
  * one, derived from TEST_DATABASE_URL so every test file in a run agrees on it, and never written
  * anywhere.
+ *
+ * In CI (CI=true) the variable is required: a missing service fails the run instead of skipping.
  */
 
 export const SKIP_MESSAGE =
@@ -35,6 +37,8 @@ export type TestRole = 'owner' | 'umbrista_app' | 'umbrista_demo'
 /** TEST_DATABASE_URL, or null if it is not set. Throws for any host but this machine. */
 export function testDatabaseUrl(): string | null {
   const raw = process.env.TEST_DATABASE_URL
+  // CI must run the database tests, never skip them into a pass.
+  if (!raw && process.env.CI === 'true') throw new Error('TEST_DATABASE_URL must be set in CI.')
   if (!raw) return null
   let host: string
   try {
