@@ -594,3 +594,21 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
   digits; it does not try to validate numbers per country.
 - The Postgres image in CI and in `docker-compose.yml` is `postgres:17`, a moving tag, where the
   actions are pinned by commit SHA. A digest pin would be stricter.
+
+**Fix round 1** (the task review).
+
+- **`now()` is the transaction's start, not the statement's moment.** Under twenty concurrent
+  callers, one could see a window that started "after" its own `now()`, and report a wait of 3601
+  seconds on a 3600-second window; the wait is now capped at the window.
+- **Default privileges cannot be taken away per schema.** `EXECUTE` for `PUBLIC` on new functions
+  is a global default, and `ALTER DEFAULT PRIVILEGES IN SCHEMA` only adds to the global defaults,
+  so revoking it needs the global form.
+- **Clear a role attribute only when it is set.** On Postgres 16, changing `SUPERUSER` or
+  `BYPASSRLS` needs the attribute yourself, even to write "no"; Neon's owner is not a superuser.
+- **A housekeeping step must not fail the request it rides on.** The sweep's failure is ignored,
+  and it re-checks the age of what it deletes.
+- **A URL's host is not the only host.** pg reads `host` and `hostaddr` parameters over it, so the
+  test harness refuses them.
+- **Invisible characters are characters.** Names now refuse format characters (`\p{Cf}`, bidi
+  overrides, zero-width ones) as well as control characters; `trim()` already strips a leading or
+  trailing byte-order mark.
