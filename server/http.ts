@@ -17,6 +17,7 @@ export const MESSAGES = {
   method: 'That is not allowed here.',
   tooLarge: 'That request is too large.',
   invalid: 'Some details need another look.',
+  keyReused: 'Those details changed after they were first sent. Please send them again.',
   tooMany: 'Too many tries for now. Please wait a little and try again.',
   server: 'Something went wrong on our side. Please try again in a moment.',
 } as const
