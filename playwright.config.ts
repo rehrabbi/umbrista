@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { API_PORT } from './e2e/forms-env'
 
 const port = 4173
 
@@ -21,10 +22,20 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: `npm run build && npm run preview -- --port ${port} --strictPort`,
-    url: `http://localhost:${port}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: `npm run build && npm run preview -- --port ${port} --strictPort`,
+      url: `http://localhost:${port}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+    {
+      // The forms' server (e2e/forms.spec.ts): the same build, with the api/ functions mounted.
+      // It answers once the build above has written dist/.
+      command: 'npx tsx e2e/api-server.ts',
+      url: `http://localhost:${API_PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+    },
+  ],
 })
