@@ -36,15 +36,28 @@ async function codeIn(page: Page, region: string): Promise<string> {
   return (await code.textContent()) ?? ''
 }
 
-test.beforeEach(async ({ page }) => {
+/**
+ * Sets the browser to the functions' fixed moment (forms-env.ts), for the pages that offer times.
+ * Only those: the menu and Brew-your-own measure their frames against the clock.
+ */
+async function atCafeTime(page: Page): Promise<void> {
   await page.clock.setFixedTime(new Date(E2E_NOW))
+}
+
+test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   // Test-only: off Vercel anyone can set x-real-ip; here it gives each test its own visitor.
   await page.setExtraHTTPHeaders({ 'x-real-ip': visitorAddress() })
+  // A page that fails to draw says why in the test's output.
+  page.on('pageerror', (error) => console.log(`pageerror: ${error.message}`))
+  page.on('console', (message) => {
+    if (message.type() === 'error') console.log(`console: ${message.text()}`)
+  })
 })
 
 test('reserves a table, once however often Book is pressed', async ({ page }) => {
   const name = `Ines ${Date.now()}`
+  await atCafeTime(page)
   await page.goto('/reserve')
   await page.getByLabel('Night', { exact: true }).selectOption('2026-12-03')
   await page.getByLabel(/^Time/).selectOption('01:30')
@@ -69,6 +82,7 @@ test('reserves a table, once however often Book is pressed', async ({ page }) =>
 test('orders from the menu and from Brew-your-own, priced by the server, and empties the cart', async ({ page }) => {
   const name = `Teo ${Date.now()}`
   await page.goto('/menu')
+  await expect(page.getByRole('heading', { level: 1, name: 'Menu' })).toBeVisible()
   await page.getByRole('button', { name: 'Add to order: Fog Line' }).click()
   await page.getByRole('button', { name: 'Add to order: Burnt custard tart' }).click()
 
@@ -80,6 +94,7 @@ test('orders from the menu and from Brew-your-own, priced by the server, and emp
   await page.getByLabel('Name the drink (optional)').fill('Small hours')
   await page.getByRole('button', { name: 'Add to order', exact: true }).click()
 
+  await atCafeTime(page)
   await page.goto('/order')
   await expect(page.getByRole('list', { name: 'Your order' }).getByRole('listitem')).toHaveCount(3)
   await page.getByLabel(/^Pickup time/).selectOption('22:00')
