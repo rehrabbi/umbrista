@@ -42,7 +42,11 @@ describe('visitorKey', () => {
   })
 
   it('treats an IPv4-mapped IPv6 address as the IPv4 address', () => {
-    expect(visitorKey(from('::ffff:203.0.113.7'))).toBe(visitorKey(from('203.0.113.7')))
+    const ipv4 = visitorKey(from('203.0.113.7'))
+    for (const spelling of ['::ffff:203.0.113.7', '::FFFF:203.0.113.7', '::ffff:cb00:7107', '0:0:0:0:0:ffff:203.0.113.7', '0::ffff:cb00:7107']) {
+      expect(visitorKey(from(spelling)), spelling).toBe(ipv4)
+    }
+    expect(visitorKey(from('::fffe:cb00:7107'))).not.toBe(ipv4)
   })
 
   it("reads Vercel's x-real-ip, and the socket only when there is none", () => {
