@@ -124,8 +124,11 @@ export async function hit(
      on conflict (key, bucket) do update set
        window_start = case when r.window_start <= now() - make_interval(secs => $3) then now() else r.window_start end,
        count = case when r.window_start <= now() - make_interval(secs => $3) then 1 else r.count + 1 end
-     returning count, ceil(extract(epoch from (window_start + make_interval(secs => $3) - now())))::int as retry_after`,
-    [key, bucket, windowSec],
+     returning count,
+       -- now() is each transaction's start, so a caller that began just before another opened the
+       -- window can see that window start a moment in its future; the wait never exceeds the window.
+       least($4::int, greatest(1, ceil(extract(epoch from (window_start + make_interval(secs => $3) - now())))))::int as retry_after`,
+    [key, bucket, windowSec, windowSec],
   )
 
   await db.query(
