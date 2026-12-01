@@ -9,6 +9,15 @@ once the whole site is built.
 
 ### Added
 
+- The backend's foundation, not yet serving any page: the database's tables for reservations,
+  orders, sign-ups, staff, sessions and rate limits, and a separate demo dataset that the staff
+  demo's database role is confined to (the real data's role cannot see it either); versioned
+  schema changes applied in order, once each; checks on what the forms will send (a phone number
+  for reservations and orders, an email address for the list, nothing unknown, nothing too long);
+  order and reservation codes such as `UMB-7KQ2XD`, without look-alike characters; error replies
+  that never show anything from inside the server; and per-visitor rate limits that store only a
+  keyed hash of the network address, deleted after 24 hours. A local Postgres 17 for development,
+  and one in CI, where the database tests run.
 - Story: why a coffee bar in Calvessa opens at dusk and closes at three, the three people behind
   the counter (invented, like the café, and the page says so), and the craft, between the street
   at dusk and the crema running the full width, their edges fading into the night.

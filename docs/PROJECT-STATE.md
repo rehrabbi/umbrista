@@ -2,13 +2,13 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-01.
 
 ## 1. Current stage
 
-**Task 12, Story, Visit, Journal and Privacy**, built on `task/12-pages`, draft pull request #16
-into `develop`, with CI verifying. Tasks 0 to 11 are merged into `develop` (Task 11,
-Brew-your-own, is pull request #15). Both `main` and `develop` are protected. The owner approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the
+**Task 13, the backend foundation**, built on `task/13-backend`, draft pull request #18 into
+`develop`, with CI verifying (its Postgres 17 service runs the database tests). Tasks 0 to 12 are
+merged into `develop` (Task 12, Story, Visit, Journal and Privacy, is pull request #16). Both `main` and `develop` are protected. The owner approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the
 landing's order and hero (section 2).
 
 ## 2. Locked decisions
@@ -243,7 +243,7 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
   - Not done here: the cup's tilt and spin controls on this page (optional in the rulings), and a
     look at the brewed colours on a GPU (the owner's PC cannot render them).
 
-- Task 12, on `task/12-pages` (pull request #16): Story, Visit, Journal and Privacy.
+- Task 12, merged into `develop` (pull request #16): Story, Visit, Journal and Privacy.
   - **Journal** (`src/content/journal/`): one `.tsx` per post exporting a `JournalPost`
     (`{ slug, title, date, summary, Body }`, the type in `types.ts`); `index.ts` holds `POSTS`
     (newest first), `findPost(slug)` and `postDate(iso)` ("7 November 2026", read as a UTC calendar
@@ -281,28 +281,102 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
       night, sign-ups kept until a deletion request, staff sessions 7 days, demo sessions 2 hours;
       the session cookie `HttpOnly` and carrying only a random code.
 
-Not yet: the backend and the pages it serves (Reserve, Order ahead, Join the list, Staff).
+- Task 13, on `task/13-backend` (pull request #18): the backend foundation. No function serves
+  anything yet; Task 14 adds the first.
+  - **Schema** (`db/migrations/`, plain SQL, applied in name order, each once, by
+    `scripts/migrate.ts` as the owner role through `MIGRATE_DATABASE_URL`, each file in its own
+    transaction with its row in `public.schema_migrations`, under an advisory lock).
+    `0001_init.sql`: in `public`, `staff`, `reservations` (`night`, `arrives_at`, `party` 1 to 8,
+    `name`, `phone`, `status` booked or seated), `orders` (`night`, `pickup_at`, `total` in
+    hundredths of a crown, `status` placed, ready or collected), `order_lines` (`item_id` or
+    `custom` with `options`, `qty`, `unit_price`), `subscribers` (unique on `lower(email)`),
+    `sessions` (`token_hash`, a staff member or demo, `expires_at`), `rate_limits` and
+    `idempotency_keys`, with checks on codes, lengths and ranges; the roles `umbrista_app` and
+    `umbrista_demo`, created without passwords (Neon gets them out of band in Task 17; the test
+    harness sets throwaway ones). `0002_demo.sql`: the schema `demo` with `reservations`,
+    `orders`, `order_lines` and `subscribers` shaped like the real ones. `umbrista_app` has the
+    `public` tables (staff read-only) and nothing in `demo`; `umbrista_demo` has only the `demo`
+    tables and `public.demo_session(token_hash)`, a `SECURITY DEFINER` function that answers
+    whether a hash is a live demo session. `0003_harden.sql` (fix round 1): the owner's later
+    functions are not executable by `PUBLIC` by default (the global form of `ALTER DEFAULT
+    PRIVILEGES`; the `IN SCHEMA` form cannot remove a global default), nobody but the owner may
+    create in `public`, and both roles lose any superuser, createdb, createrole or bypassrls
+    attribute they hold (cleared only if set, because Neon's owner is not a superuser).
+  - **Server** (`server/`): `db.ts` (`pool('app' | 'demo')` from `DATABASE_URL` or
+    `DEMO_DATABASE_URL`, never one for the other; `closePools`), `http.ts` (`json`, and `fail`,
+    which sends only one of the fixed `MESSAGES`, and a generic one for anything else or any 5xx),
+    `ratelimit.ts` (`visitorKey(req)`, an HMAC-SHA-256 under `RATE_LIMIT_SECRET` of `x-real-ip`'s
+    network, IPv6 by /64, failing closed with `RateLimitUnavailable` without a secret of at least
+    32 characters; `hit(key, bucket, limit, windowSec, db?)`, one atomic upsert in a fixed window,
+    refusing any key that is not such a hash, and deleting up to 100 rows older than 24 hours on
+    each call; the delete re-checks each row's age, and a failed sweep is ignored, never failing
+    the request). Every spelling of an IPv4-mapped IPv6 address keys as the IPv4 address.
+  - **Shared** (`shared/`): `schemas.ts` (`ReservationInput`, `OrderInput`, `SubscriberInput`,
+    zod, strict, trimmed and capped, with fixed field messages; names refuse control and
+    invisible format characters (`\p{Cc}`, `\p{Cf}`); reservations and orders take a
+    phone number, digits, spaces and `+ - ( )`, 7 to 20 characters with at least 7 digits, and no
+    email; orders name menu ids or a brew's options, never a price) and `codes.ts` (`newCode`,
+    `UMB-` and six unbiased random characters from `23456789ABCDEFGHJKMNPQRSTVWXYZ`; `isCode`).
+  - **Tests**: Vitest has two projects, `web` (jsdom) and `server` (Node). The database tests
+    (`server/migrations.test.ts`, the second half of `server/ratelimit.test.ts`) each create, migrate
+    and drop a database of their own on `TEST_DATABASE_URL`, which must be `localhost` or
+    `127.0.0.1`; unset, they skip and say so in the suite's name, and under `CI=true` they fail
+    instead. CI's "Unit tests" job has a Postgres 17 service for them.
+  - **Local database**: `docker-compose.yml` (Postgres 17 on 127.0.0.1, its password from `.env`)
+    and `.env.example` (every server variable, placeholders only). Never run on the owner's PC.
+
+Not yet: the functions and the pages they serve (Reserve, Order ahead, Join the list, Staff).
 
 ## 4. Exact next step
 
-**Review Task 12**: pull request #16 into `develop`; on green, a look at `/story`, `/visit`,
-`/journal` and `/privacy` in a browser, night and day (the map's colours and labels especially),
-then merge and archive the branch as `merged/task-12-pages`. Then **Task 13, the backend
-foundation** (plan Task 13: migrations, the database and HTTP helpers, rate limiting, the shared
-schemas, a local Postgres 17 for development and CI), keeping to the binding rulings R1 and R2 in
-section 3 (rate limits as a keyed hash deleted after 24 hours; a phone number for reservations and
-orders). The menu's frame times on a GPU (Task 10)
-and the brewed colours on a GPU (Task 11) are still to look at. "Lighthouse budget" is a required check on `main` and `develop` (the owner, 2026-11-27). Still open for the Content Security Policy when `vercel.json`
+**Review Task 13**: pull request #18 into `develop`; on green, merge and archive the branch as
+`merged/task-13-backend`. Then **Task 14, Reserve, order ahead and join the list** (plan Task 14),
+on the pieces above: `ReservationInput`, `OrderInput` and `SubscriberInput` (a `422` with their
+field messages), `hit` with `visitorKey` (`RateLimitUnavailable` becomes a `500` through `fail`),
+`pool('app')`, `newCode`, and `json` and `fail`. Its Node test server needs `RATE_LIMIT_SECRET`,
+and its e2e job a database, as the unit-test job has.
+
+`x-real-ip` can be trusted only behind Vercel, whose edge sets it. Anywhere else, Task 14's Node
+test server included, a client can send any `x-real-ip` it likes and so pick its own rate-limit
+key. That is fine for tests, which may set it on purpose, but nothing off Vercel may rely on it as
+a limit.
+
+**Note for Task 16** (the nightly job): besides the retention in section 3, delete
+`public.rate_limits` rows whose `window_start` is more than 24 hours old (each `hit` sweeps at most
+100 of them) and old `public.idempotency_keys` rows; the indexes on `window_start`, `created_at`,
+`night` and `expires_at` are there for it.
+
+The menu's frame times on a GPU (Task 10) and the brewed colours on a GPU (Task 11) are still to look at. "Lighthouse budget" is a required check on `main` and `develop` (the owner, 2026-11-27). Still open for the Content Security Policy when `vercel.json`
 arrives: `'wasm-unsafe-eval'` in `script-src` for the meshopt decoder, and the sha256 of the one
 inline script in `index.html` (the hero poster's preload on `/`, added at build by
 `vite.config.ts`). Also the 16 px favicon in a real browser tab.
 
 ## 5. Bring-up on a new machine
 
-`npm ci`, then the scripts in the README. Nothing else to run yet, except that `npm run media` needs
-the masters in `media-src/` and `ffmpeg`; the committed derivatives are enough to run the site. When the backend exists (plan
-Tasks 4 onward) this section will explain the local database, environment variables and how staff
-accounts are created from the command line.
+`npm ci`, then the scripts in the README. `npm run media` needs the masters in `media-src/` and
+`ffmpeg`; the committed derivatives are enough to run the site.
+
+The database, on a machine that can run Docker (never the owner's PC, which crashes under load):
+
+1. Copy `.env.example` to `.env`; fill in `POSTGRES_PASSWORD`, `MIGRATE_DATABASE_URL` (the
+   `postgres` role with that password) and a random `RATE_LIMIT_SECRET`.
+2. `docker compose up -d` starts Postgres 17 on 127.0.0.1:5432 with an empty `umbrista` database.
+   The `pgdata` volume never travels, so a new machine always starts empty.
+3. `npm run migrate` creates the tables and the roles `umbrista_app` and `umbrista_demo`, with no
+   passwords. As `postgres`, give each one (`ALTER ROLE umbrista_app PASSWORD '…'`) and put them in
+   `DATABASE_URL` and `DEMO_DATABASE_URL`.
+4. For the database tests, set `TEST_DATABASE_URL` in the shell (Vitest does not read `.env`) to
+   the `postgres` role on localhost, then run `npm test`. Each test file makes and drops its own
+   database.
+
+   **The tests reset the roles' passwords.** Roles belong to the whole Postgres server, and the
+   harness (`server/test-db.ts`, in `createTestDatabase`) sets `umbrista_app`'s and
+   `umbrista_demo`'s passwords to throwaway values of its own. Run the tests against a separate
+   Postgres instance (another container on another port), or expect `DATABASE_URL` and
+   `DEMO_DATABASE_URL` to stop working after `npm test` until the passwords are set again as in
+   step 3.
+
+Staff accounts are created from the command line from Task 15.
 
 ## 6. Owner checkpoints still ahead
 
