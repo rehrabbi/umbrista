@@ -540,3 +540,57 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
   (24 hours), and names Vercel's own request logs. Both are binding on the backend.
 - **Copy must follow the clock.** "Tonight we open at 17:16" reads wrong at 22:00; the line now says
   "Open tonight since 17:16" once the café has opened.
+
+## 2026-12-01: The backend foundation (Task 13)
+
+**Decisions and why.**
+
+- **The demo is kept apart by the database, not by the code.** Two roles: `umbrista_app` has the
+  real tables in `public` and no privilege at all on the schema `demo`; `umbrista_demo` has only
+  the `demo` tables. A staff function that picks the wrong table in a demo session gets
+  "permission denied", not real data. The demo role still needs to know whether its own session is
+  live, and sessions are real data, so it asks through `demo_session(token_hash)`, a
+  `SECURITY DEFINER` function that runs with the owner's rights but answers only yes or no, only
+  for demo sessions, with its `search_path` fixed so it cannot be pointed at other objects.
+- **Roles have no password in the migrations.** A password in a migration would be in a public
+  repository. The owner sets them out of band (Neon, Task 17); the test harness sets throwaway
+  ones derived from `TEST_DATABASE_URL`, so every test file in a run agrees without writing one
+  down.
+- **The rate limiter cannot store an address.** `visitorKey` returns an HMAC-SHA-256 of the
+  network (an IPv4 address, or the IPv6 /64, which is what one household or phone holds) under a
+  server-only secret; without the secret it throws, and nothing is counted or stored. `hit` then
+  refuses any key that is not 64 hex digits, and the table's own check does too, so a raw address
+  passed by mistake fails three times over. A plain SHA-256 would not do: there are only four
+  billion IPv4 addresses, and hashing them all takes minutes.
+- **One statement counts a call.** `insert ... on conflict do update` takes the row's lock, so
+  twenty callers at once are counted one after another and exactly `limit` are allowed. A read
+  and then a write would let several callers read the same count. Each hit also deletes up to a
+  hundred rows older than 24 hours, which keeps the promise in the privacy notice without a
+  long delete on a visitor's request; the nightly job (Task 16) sweeps the rest.
+- **Error replies are a closed list.** `fail` takes one of the fixed `MESSAGES` (the type says so)
+  and replaces anything else, at run time, with the generic message for the status; every 5xx says
+  only that something went wrong. An error's text can then never reach the page by accident.
+- **Strict schemas, and no prices from the page.** Unknown fields are refused rather than dropped,
+  so a typo in the page or a probe is visible. An order names menu ids and a brew's options; the
+  server prices them from `shared/menu.ts` and `brewPrice`.
+- **Each database test file has a database of its own,** created empty, migrated, and dropped,
+  so "applies to an empty database" is true every run and two files never see each other's rows.
+  Roles are shared by the whole server, so creating them and setting passwords happens under one
+  advisory lock.
+
+**What to remember.**
+
+- Vitest's `projects` let the page code run under jsdom with its browser stubs and the server code
+  under plain Node, in one `npm test`.
+- A skipped test must not look like a passing one: the database suites carry the reason in their
+  names when `TEST_DATABASE_URL` is unset, and under `CI=true` the harness fails instead of
+  skipping.
+- `CREATE TABLE ... (LIKE ... INCLUDING ALL)` copies columns, defaults, checks and indexes, but not
+  foreign keys, which the demo's `order_lines` adds itself.
+
+**Questions to revisit.**
+
+- The phone check allows digits, spaces and `+ - ( )`, 7 to 20 characters, and asks for at least 7
+  digits; it does not try to validate numbers per country.
+- The Postgres image in CI and in `docker-compose.yml` is `postgres:17`, a moving tag, where the
+  actions are pinned by commit SHA. A digest pin would be stricter.
