@@ -18,6 +18,7 @@
     "wordmark": "node scripts/outline-wordmark.mjs",
     "icons": "tsx scripts/render-icons.mjs",
     "media": "node scripts/media.mjs",
+    "frames": "node scripts/frames.mjs",
     "models": "node scripts/models.mjs",
     "cup-still": "node scripts/cup-still/render.mjs"
   },
