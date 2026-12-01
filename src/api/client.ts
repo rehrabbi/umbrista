@@ -58,7 +58,7 @@ export function newKey(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
-/** POSTs `body` as JSON to `path` with `key` as its Idempotency-Key. Throws an ApiError on any failure. */
+/** POSTs `body` as JSON to `path` with `key` as its Idempotency-Key. Returns a 201's reply; throws an ApiError otherwise. */
 export async function post<T>(path: string, body: unknown, key: string): Promise<T> {
   let response: Response
   try {
@@ -78,7 +78,9 @@ export async function post<T>(path: string, body: unknown, key: string): Promise
     // Not JSON: treated below as a failure on our side.
   }
 
-  if (response.ok && data !== null && typeof data === 'object') return data as T
+  // Every action answers 201 when it is done. Anything else, a 200 included, is not taken as done,
+  // so a form never clears (the order's cart least of all) on a reply it did not expect.
+  if (response.status === 201 && data !== null && typeof data === 'object') return data as T
 
   const { status } = response
   if (status === 429) {

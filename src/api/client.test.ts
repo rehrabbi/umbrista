@@ -74,6 +74,15 @@ describe('post', () => {
     expect((await failure(post('/api/orders', {}, KEY))).kind).toBe('server')
   })
 
+  it('takes only a 201 as done, so nothing is cleared on any other success', async () => {
+    for (const status of [200, 202, 204]) {
+      const body = status === 204 ? null : JSON.stringify({ code: 'UMB-7KQ2XD' })
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body, { status, headers: { 'Content-Type': 'application/json' } })))
+      const error = await failure(post('/api/orders', {}, KEY))
+      expect(error.kind, String(status)).toBe('server')
+    }
+  })
+
   it('shows a refusal in the server’s own fixed words', async () => {
     const words = 'Those details changed after they were first sent. Please send them again.'
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(422, { error: words })))
