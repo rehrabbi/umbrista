@@ -522,3 +522,21 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
   layout of the drawing (or fewer, larger labels) could be worth it after a look in a browser.
 - The document title of a post is "Journal · Umbrista", not the post's own title: `titles.ts`
   knows paths, not posts, and teaching it the posts would pull the journal into the first bundle.
+
+**Fix round 1** (the task review and the controller's look in a browser).
+
+- **A page can own its title.** A plain effect in a page loses to the shell's, which runs after
+  its children's. The shell now keeps a claimed title with the path it was claimed on and uses it
+  only on that path, so a leaving page never names the next one. The journal's 404 is "Not found",
+  and each post carries its own name. (This settles the question above about post titles.)
+- **Place labels by arithmetic when you cannot look.** Each label's box was worked out at the size
+  it has on a 375 px phone (0.58 em a letter, cap height about 0.72 em) and kept clear of every
+  other box and of every line's stroke; minor labels hide below 40rem and the caption carries them.
+- **Opacity is a contrast setting.** Streets at half opacity fell under 3:1 by day; drawn at full
+  strength in the quiet text colour they are 6:1 or more. The day crema (4.47:1) is too faint for
+  text, so the day tram label takes Slate.
+- **A notice has to be true about the plumbing too.** Rate limiting needs the visitor's network
+  address, so the notice now says what is kept (a keyed hash, never the address) and for how long
+  (24 hours), and names Vercel's own request logs. Both are binding on the backend.
+- **Copy must follow the clock.** "Tonight we open at 17:16" reads wrong at 22:00; the line now says
+  "Open tonight since 17:16" once the café has opened.

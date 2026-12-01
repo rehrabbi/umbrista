@@ -12,19 +12,23 @@ once the whole site is built.
 - Story: why a coffee bar in Calvessa opens at dusk and closes at three, the three people behind
   the counter (invented, like the café, and the page says so), and the craft, between the street
   at dusk and the crema running the full width, their edges fading into the night.
-- Visit: the address as text; tonight's hours from opening to closing in café time, on the café's
-  own clock, with the landing's open-now line; a map of the streets around the café (the harbour,
+- Visit: the address as text; tonight's hours in café time, on the café's own clock (when it opens
+  and closes, or, once open, since when and until when); a map of the streets around the café (the harbour,
   the ferry quay, the steps, the Night Line tram and the café under its lamp), drawn in the page in
-  the theme's colours with no tiles or requests, and described in text; and how to get there by
+  the theme's colours with no tiles or requests, every label clear of the others and readable on a
+  phone, and described in text down to the last turn to the door; and how to get there by
   tram, on foot, by car and step-free. The Lighthouse budget now holds `/visit` to the same limits
   as `/` and `/menu`.
 - Journal: four short posts from the weeks before opening, newest first, each with its date and a
-  page of its own. An address that is no post shows the not-found page.
+  page of its own, titled with the post's name. An address that is no post shows the not-found
+  page, titled "Not found".
 - Privacy: the full notice. It says first that this is a portfolio project for an invented café
-  with nothing for sale, then what is stored (reservations, orders and sign-ups once those are live,
-  staff sessions, and the cart in session storage), where (Neon and Vercel, nothing to third
-  parties), for how long (reservations and orders 30 days after their night, sign-ups until a
-  deletion request, staff sessions 7 days, demo sessions 2 hours), that there are no analytics or
+  with nothing for sale, then what will be stored once the forms are live (reservations and orders
+  with a phone number, sign-ups, staff and demo sessions, and rate limits as a keyed hash of the
+  network address, never the address), the cart in session storage, where (Neon and Vercel, with
+  Vercel's own short-lived request logs, nothing to any other third party), for how long
+  (reservations and orders 30 days after their night, sign-ups until a deletion request, staff
+  sessions 7 days, demo sessions 2 hours, rate limits 24 hours), that there are no analytics or
   trackers, and how to ask for data through a GitHub issue without putting personal details in it.
 - Brew your own: a plain form to choose the beans (Harbour, Sidamo, Decaf), the roast (light,
   medium, dark), how it is pulled (ristretto, espresso, lungo, long black) and the milk (none, a
