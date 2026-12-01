@@ -126,7 +126,8 @@ function zoneOffset(ms: number, timeZone: string): number {
 function zonedToInstant(year: number, month: number, day: number, hour: number, minute: number, timeZone: string): Date {
   const wall = Date.UTC(year, month - 1, day, hour, minute)
   // The offset in force depends on the answer, so look it up at the guess and check it again once.
-  // 03:00 is never inside a repeated or skipped hour in Lisbon (changes happen at 01:00 UTC).
+  // 03:00 is never inside a repeated or skipped hour in Lisbon (changes happen at 01:00 UTC). A
+  // wall time inside one (01:00 to 02:00 on a change morning) settles on one of the nearby instants.
   let instant = wall - zoneOffset(wall, timeZone)
   const corrected = wall - zoneOffset(instant, timeZone)
   if (corrected !== instant) instant = corrected
@@ -165,6 +166,25 @@ export function openingWindow(night: string): { opens: Date; closes: Date } {
     CAFE.timeZone,
   )
   return { opens, closes }
+}
+
+/** The café night `count` nights after `night` (both YYYY-MM-DD). */
+export function addNights(night: string, count: number): string {
+  const [year = 0, month = 1, day = 1] = night.split('-').map(Number)
+  return isoDate(Date.UTC(year, month - 1, day) + count * DAY)
+}
+
+/**
+ * The moment the café's clock reads `time` (HH:MM, 24-hour) during café night `night`. A time
+ * before 03:00 is the next morning, as the night runs past midnight: 01:30 on the night of 1
+ * December is 01:30 on 2 December. 03:00 and later is on the night's own date, so a time between
+ * 03:00 and sunset falls before the night opens.
+ */
+export function cafeTime(night: string, time: string): Date {
+  const [hour = 0, minute = 0] = time.split(':').map(Number)
+  const date = hour < CLOSE_HOUR ? addNights(night, 1) : night
+  const [year = 0, month = 1, day = 1] = date.split('-').map(Number)
+  return zonedToInstant(year, month, day, hour, minute, CAFE.timeZone)
 }
 
 /** Open from sunset (inclusive) until 03:00 café time (exclusive). */

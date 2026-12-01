@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { CAFE, cafeNight, isOpen, openingWindow, sunset } from './hours'
+import { CAFE, addNights, cafeNight, cafeTime, isOpen, openingWindow, sunset } from './hours'
 
 const MIN = 60_000
 
@@ -130,6 +130,43 @@ describe('openingWindow and isOpen', () => {
       expect(cafeNight(new Date('2026-10-25T00:30:00Z'))).toBe('2026-10-24') // 01:30 WEST
       expect(cafeNight(new Date('2026-10-25T01:30:00Z'))).toBe('2026-10-24') // 01:30 WET
     })
+  })
+})
+
+describe('cafeTime', () => {
+  it('puts an evening time on the night itself', () => {
+    expect(cafeTime('2026-12-01', '21:00').toISOString()).toBe('2026-12-01T21:00:00.000Z') // WET, UTC+0
+    expect(cafeTime('2026-07-01', '21:00').toISOString()).toBe('2026-07-01T20:00:00.000Z') // WEST, UTC+1
+  })
+
+  it('puts a time before 03:00 on the next morning, still the same café night', () => {
+    const late = cafeTime('2026-12-01', '01:30')
+    expect(late.toISOString()).toBe('2026-12-02T01:30:00.000Z')
+    expect(cafeNight(late)).toBe('2026-12-01')
+    expect(cafeTime('2026-12-31', '00:15').toISOString()).toBe('2027-01-01T00:15:00.000Z')
+  })
+
+  it('puts 03:00 and later on the night’s own date, before it opens', () => {
+    const early = cafeTime('2026-12-01', '03:10')
+    expect(early.toISOString()).toBe('2026-12-01T03:10:00.000Z')
+    expect(early.getTime()).toBeLessThan(openingWindow('2026-12-01').opens.getTime())
+  })
+
+  it('reads the clock across a daylight-saving change', () => {
+    // Clocks go forward at 01:00 UTC on 29 March 2026: 02:30 on the 29th is WEST.
+    expect(cafeTime('2026-03-28', '02:30').toISOString()).toBe('2026-03-29T01:30:00.000Z')
+    // Clocks go back at 01:00 UTC on 25 October 2026: 02:30 on the 25th is WET.
+    expect(cafeTime('2026-10-24', '02:30').toISOString()).toBe('2026-10-25T02:30:00.000Z')
+  })
+})
+
+describe('addNights', () => {
+  it('counts calendar nights, across months and years', () => {
+    expect(addNights('2026-12-01', 0)).toBe('2026-12-01')
+    expect(addNights('2026-12-01', 1)).toBe('2026-12-02')
+    expect(addNights('2026-12-31', 1)).toBe('2027-01-01')
+    expect(addNights('2027-02-28', 1)).toBe('2027-03-01')
+    expect(addNights('2026-12-01', 30)).toBe('2026-12-31')
   })
 })
 
