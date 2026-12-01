@@ -83,8 +83,9 @@ test('orders from the menu and from Brew-your-own, priced by the server, and emp
   const name = `Teo ${Date.now()}`
   await page.goto('/menu')
   await expect(page.getByRole('heading', { level: 1, name: 'Menu' })).toBeVisible()
-  await page.getByRole('button', { name: 'Add to order: Fog Line' }).click()
-  await page.getByRole('button', { name: 'Add to order: Burnt custard tart' }).click()
+  // The drink's name is in a visually hidden span; Chromium names the button "Add to order : Fog Line".
+  await page.getByRole('button', { name: /^Add to order\s*:\s*Fog Line$/ }).click()
+  await page.getByRole('button', { name: /^Add to order\s*:\s*Burnt custard tart$/ }).click()
 
   await page.goto('/brew')
   await page.getByRole('radio', { name: 'Sidamo', exact: true }).check({ force: true })
