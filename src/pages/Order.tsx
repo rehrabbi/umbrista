@@ -43,6 +43,11 @@ export default function Order() {
 
   const times = pickupSlots(now)
 
+  // A chosen time that is no longer offered (the clock moved on) is cleared, not sent unseen. Set
+  // while rendering, as React advises for state that follows other state; choosing another time
+  // gives the request a new key.
+  if (form.pickup !== '' && !times.includes(form.pickup)) setForm((current) => ({ ...current, pickup: '' }))
+
   const set = (field: keyof typeof form) => (value: string) => {
     setForm((current) => ({ ...current, [field]: value }))
     setFields((current) => without(current, field))
@@ -147,7 +152,7 @@ export default function Order() {
           <SelectField
             label="Pickup time, tonight"
             hint="We close at 03:00."
-            value={times.includes(form.pickup) ? form.pickup : ''}
+            value={form.pickup}
             onChange={(event) => set('pickup')(event.target.value)}
             placeholder="Choose a time"
             options={times.map((time) => ({ value: time, label: time }))}

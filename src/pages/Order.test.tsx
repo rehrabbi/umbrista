@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { formatTotal } from '../../shared/money'
@@ -133,6 +133,22 @@ describe('Order ahead', () => {
     place()
     expect(await screen.findByText(refusal.fields.pickup)).toBeInTheDocument()
     expect(JSON.parse(storedCart() ?? '[]')).toHaveLength(2)
+  })
+
+  it('clears a chosen pickup time once it is no longer offered, instead of sending it unseen', () => {
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    renderOrder()
+    fill({ pickup: '21:30' })
+    expect(screen.getByLabelText(/^Pickup time/)).toHaveValue('21:30')
+    // A quarter of an hour later 21:30 is too soon to be offered.
+    act(() => {
+      vi.advanceTimersByTime(15 * 60_000)
+    })
+    expect(screen.getByLabelText(/^Pickup time/)).toHaveValue('')
+    place()
+    expect(screen.getByLabelText(/^Pickup time/)).toHaveAccessibleDescription(/Choose a pickup time/)
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   it('takes a line out of the order', () => {
