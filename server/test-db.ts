@@ -131,3 +131,24 @@ export async function sqlState(query: Promise<unknown>): Promise<string | undefi
     return (error as { code?: string }).code
   }
 }
+
+/** Postgres's code for a connection ended by the server, as `drop database ... with (force)` does. */
+const ADMIN_SHUTDOWN = '57P01'
+
+/** A connection's error: the server ending it as the database is dropped is expected, anything else is not. */
+function expected(error: Error & { code?: string }): void {
+  if (error.code !== ADMIN_SHUTDOWN) throw error
+}
+
+/**
+ * A pool on the test database as `role`. pg's `end()` lets go of its connections before they have
+ * finished closing, so dropping the database straight after can reach one as it closes; that one
+ * error is expected, and ignored here rather than left uncaught. Any other connection error still
+ * fails the run.
+ */
+export function testPool(db: TestDatabase, role: TestRole, max: number): pg.Pool {
+  const pool = new pg.Pool({ connectionString: db.url(role), max })
+  pool.on('error', expected)
+  pool.on('connect', (client) => client.on('error', expected))
+  return pool
+}

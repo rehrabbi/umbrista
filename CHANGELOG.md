@@ -9,6 +9,19 @@ once the whole site is built.
 
 ### Added
 
+- Reserve, Order ahead and Join the list now work, through the site's own functions. Reserve takes
+  a night (tonight or up to 30 nights ahead), an arrival time while the café is open that night, the
+  party (up to 8), a name and a phone number, and confirms with a code such as `UMB-7KQ2XD`. Order
+  ahead sends the cart from the menu and Brew-your-own with a pickup time tonight, a name and a phone
+  number; the server prices every line itself and confirms with a code, the pickup time and its own
+  total, and only then is the cart emptied. Join the list takes an email address only and answers
+  the same for a new address and a known one; no email is ever sent. Every time is café time, and
+  01:30 still belongs to the night before. Sending twice, or again after a lost reply, makes one
+  booking or one order; a failure keeps everything typed, marks what to fix and shows an error that
+  stays until it is closed. Each confirmation says the café is invented and nothing will happen.
+  Rate limits per visitor: 5 reservations, 10 orders and 5 sign-ups an hour.
+- The privacy notice now names repeat protection (a random key, the reply and a keyed hash of what
+  was sent, never the details, kept 24 hours).
 - The backend's foundation, not yet serving any page: the database's tables for reservations,
   orders, sign-ups, staff, sessions and rate limits, and a separate demo dataset that the staff
   demo's database role is confined to (the real data's role cannot see it either); versioned

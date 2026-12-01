@@ -56,6 +56,12 @@ export default function Privacy() {
             IP address. It keeps a one-way keyed hash of it instead (HMAC-SHA-256, with a secret kept on the server;
             for IPv6, of your /64 network), which cannot be turned back into the address without that secret.
           </dd>
+          <dt>Repeat protection</dt>
+          <dd>
+            So that sending a form twice books one table or places one order, each form sends a random key with what you
+            typed. The server keeps that key, its reply (such as your code), and a one-way keyed hash of what was sent,
+            never the details themselves.
+          </dd>
           <dt>Your cart</dt>
           <dd>
             Your order-ahead cart is kept in this tab’s session storage, under <code>{CART_KEY}</code>, until the tab
@@ -88,6 +94,8 @@ export default function Privacy() {
           <dt>Demo sessions</dt>
           <dd>2 hours.</dd>
           <dt>Rate limits</dt>
+          <dd>Deleted after 24 hours.</dd>
+          <dt>Repeat protection</dt>
           <dd>Deleted after 24 hours.</dd>
           <dt>Your cart</dt>
           <dd>Until you close the tab.</dd>

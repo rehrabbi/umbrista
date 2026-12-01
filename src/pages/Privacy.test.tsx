@@ -63,6 +63,15 @@ describe('Privacy', () => {
     expect(limits).toHaveTextContent('/64')
   })
 
+  it('says repeat protection keeps a random key, the reply and a keyed hash, never the details', () => {
+    renderPrivacy()
+    const stored = screen.getByRole('region', { name: 'What is stored' })
+    const repeat = within(stored).getByText('Repeat protection', { selector: 'dt' }).nextElementSibling
+    expect(repeat).toHaveTextContent('a random key')
+    expect(repeat).toHaveTextContent('one-way keyed hash of what was sent')
+    expect(repeat).toHaveTextContent('never the details themselves')
+  })
+
   it('says where: Neon and Vercel, and nowhere else', () => {
     renderPrivacy()
     const where = screen.getByRole('region', { name: 'Where it is kept' })
@@ -87,6 +96,7 @@ describe('Privacy', () => {
       ['Staff sessions', '7 days.'],
       ['Demo sessions', '2 hours.'],
       ['Rate limits', 'Deleted after 24 hours.'],
+      ['Repeat protection', 'Deleted after 24 hours.'],
       ['Your cart', 'Until you close the tab.'],
     ])
   })

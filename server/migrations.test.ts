@@ -4,7 +4,7 @@ import { migrate } from '../scripts/migrate'
 import { SKIP_MESSAGE, createTestDatabase, sqlState, suiteName, testDatabaseUrl, type TestDatabase, type TestRole } from './test-db'
 
 const PERMISSION_DENIED = '42501'
-const MIGRATIONS = ['0001_init.sql', '0002_demo.sql', '0003_harden.sql']
+const MIGRATIONS = ['0001_init.sql', '0002_demo.sql', '0003_harden.sql', '0004_idempotency_request.sql']
 const PUBLIC_TABLES = ['idempotency_keys', 'order_lines', 'orders', 'rate_limits', 'reservations', 'sessions', 'staff', 'subscribers']
 const DEMO_TABLES = ['order_lines', 'orders', 'reservations', 'subscribers']
 

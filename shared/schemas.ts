@@ -128,3 +128,20 @@ export const SubscriberInput = z.strictObject({
     .pipe(z.email({ error: 'That email address does not look right.' })),
 })
 export type SubscriberInput = z.output<typeof SubscriberInput>
+
+/**
+ * The first message for each field of a failed parse, for the form to show beside it. A problem
+ * inside an order line counts as `lines`. Issues with no field (the body is not an object) and
+ * unknown fields are left out: their names come from the request, and nothing from the request is
+ * ever echoed back.
+ */
+export function fieldErrors(error: z.ZodError): Record<string, string> {
+  const fields: Record<string, string> = {}
+  for (const issue of error.issues) {
+    if (issue.code === 'unrecognized_keys') continue
+    const field = issue.path[0]
+    if (typeof field !== 'string' || field in fields) continue
+    fields[field] = issue.message
+  }
+  return fields
+}

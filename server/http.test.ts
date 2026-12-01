@@ -1,5 +1,6 @@
+import { Readable } from 'node:stream'
 import { describe, expect, it } from 'vitest'
-import { MESSAGES, fail, json, type Reply } from './http'
+import { BodyError, MAX_BODY, MESSAGES, fail, json, readJson, type ApiRequest, type Reply } from './http'
 
 /** A stand-in for the function's response: records what was set and sent. */
 function reply(): Reply & { headers: Record<string, string>; body: string } {
@@ -80,5 +81,55 @@ describe('fail', () => {
       fail(res, status, 'not a fixed message' as never)
       expect(JSON.parse(res.body), String(status)).toEqual({ error: message })
     }
+  })
+})
+
+/** A request as Node delivers it: headers, and the body as a stream. */
+function request(body: string | Buffer[], headers: Record<string, string> = { 'content-type': 'application/json' }): ApiRequest {
+  const chunks = typeof body === 'string' ? [Buffer.from(body)] : body
+  return Object.assign(Readable.from(chunks), { method: 'POST', headers })
+}
+
+async function refusal(read: Promise<unknown>): Promise<number | undefined> {
+  try {
+    await read
+    return undefined
+  } catch (error) {
+    return error instanceof BodyError ? error.status : -1
+  }
+}
+
+describe('readJson', () => {
+  it('reads a JSON body from the stream', async () => {
+    await expect(readJson(request('{"email":"ines@example.com"}'))).resolves.toEqual({ email: 'ines@example.com' })
+    await expect(readJson(request([Buffer.from('{"a":'), Buffer.from('1}')]))).resolves.toEqual({ a: 1 })
+    const charset = { 'content-type': 'application/json; charset=utf-8' }
+    await expect(readJson(request('{"a":1}', charset))).resolves.toEqual({ a: 1 })
+  })
+
+  it('refuses a body that is not JSON, or not sent as JSON', async () => {
+    expect(await refusal(readJson(request('{"a":')))).toBe(400)
+    expect(await refusal(readJson(request('')))).toBe(400)
+    expect(await refusal(readJson(request('{"a":1}', { 'content-type': 'text/plain' })))).toBe(400)
+    expect(await refusal(readJson(request('a=1', { 'content-type': 'application/x-www-form-urlencoded' })))).toBe(400)
+    expect(await refusal(readJson(request('{"a":1}', {})))).toBe(400)
+  })
+
+  it('refuses a body over the limit, by its length or as it streams', async () => {
+    const big = JSON.stringify({ name: 'x'.repeat(MAX_BODY) })
+    expect(await refusal(readJson(request(big)))).toBe(413)
+    const declared = { 'content-type': 'application/json', 'content-length': String(MAX_BODY + 1) }
+    expect(await refusal(readJson(request('{}', declared)))).toBe(413)
+  })
+
+  it('uses a body the platform has already parsed', async () => {
+    const parsed = Object.assign(request(''), { body: { email: 'ines@example.com' } })
+    await expect(readJson(parsed)).resolves.toEqual({ email: 'ines@example.com' })
+    const failing = Object.defineProperty(request(''), 'body', {
+      get() {
+        throw new SyntaxError('Invalid JSON')
+      },
+    })
+    expect(await refusal(readJson(failing))).toBe(400)
   })
 })

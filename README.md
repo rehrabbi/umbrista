@@ -29,8 +29,8 @@ a full and a light version each (Task 9b). The 3D menu with the order-ahead cart
 Brew-your-own (Task 11) are built, and Story, Visit (with an illustrated map of Calvessa and
 tonight's hours), the Journal and the full privacy notice are built (Task 12). The backend's
 foundation (the database schema with a separate demo dataset, input checks, rate limits and error
-replies) is in review (Task 13). Reserve, Order ahead, Join the list and Staff come next (Task 14
-onward): there is no live site yet.
+replies) is built (Task 13). Reserve, Order ahead and Join the list, with their functions, are in
+review (Task 14); Staff comes next (Task 15). There is no live site yet.
 
 ## Running it
 

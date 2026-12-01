@@ -612,3 +612,67 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
 - **Invisible characters are characters.** Names now refuse format characters (`\p{Cf}`, bidi
   overrides, zero-width ones) as well as control characters; `trim()` already strips a leading or
   trailing byte-order mark.
+
+## 2026-12-01: Reserve, order ahead and join the list (Task 14)
+
+**Decisions and why.**
+
+- **One shape for every action.** The three functions differ only in their schema, their café
+  rules and what they store, so `server/action.ts` holds the order of checks once: method, key,
+  body, schema, an earlier reply, the café's rules, the rate limit, then the record. The order is
+  deliberate. A repeated key is answered before the rate limit, so a visitor retrying after a lost
+  reply is not punished for it, and before the café's rules, so a reply already given still stands
+  a minute later when the pickup time would now be too soon.
+- **The key is claimed in the same transaction as the record.** `insert ... on conflict do nothing`
+  on the key's primary key makes a second, concurrent request wait for the first transaction; when
+  it commits, the second finds the key taken and reads the stored reply. A "check, then insert"
+  in two steps would let both requests through.
+- **A key is bound to its request.** The stored `request` is an HMAC of the checked body under the
+  server's secret. Without it, a reused key with other details would hand back someone else's
+  code. Keyed, not a plain hash, because a phone number has few enough digits to guess.
+- **The rules live in `shared/booking.ts`, on the café's clock.** The page offers only times the
+  server will accept, from the same functions, and the server checks them again. `cafeTime` puts a
+  time before 03:00 on the next morning of the same café night, which is what makes 01:30 "tonight"
+  and 03:10 "after closing".
+- **The server prices orders.** The schema has no field for a price, a total or a line's name;
+  `priceOrder` looks every line up in the menu or prices the brew from its options, and the
+  confirmation shows the server's total.
+- **The functions take their clock and pool as arguments.** The default export uses the real ones;
+  tests and the e2e server pass a fixed clock. The forms' end-to-end test sets the same moment in
+  the browser (`page.clock.setFixedTime`), so it never fails in the last minutes before 03:00.
+- **The forms' e2e server is its own.** The other end-to-end tests keep running on `vite preview`;
+  `e2e/api-server.ts` serves the same build with the handlers on one origin, as Vercel will, on a
+  second port. Each test reads the database afterwards: code that compiles and renders can still be
+  unwired, and only the database shows it.
+
+**Concepts.**
+
+- Idempotency keys: the client makes the key, keeps it while the details are unchanged, and makes
+  a new one when they change. The server stores the first reply under it.
+- A savepoint undoes part of a transaction: a code clash rolls back only that insert, and the
+  idempotency claim made earlier in the transaction stays.
+- `ON CONFLICT ((lower(email)))` names an expression index as the conflict target.
+
+**Security lessons.**
+
+- Requiring `Content-Type: application/json` means a plain cross-site form cannot post to the
+  functions (it can only send form encodings without a preflight).
+- A failure log names the error's kind and code, never its message: a Postgres message can carry
+  the values of the row it refused.
+- Field messages come from the schema, never from the request: an unknown field's name is not
+  echoed back.
+
+**Debugging lessons.**
+
+- gitleaks reads a made-up UUID assigned to `KEY` as a generic API key (it is long and random
+  enough). Once pushed, it stays in history, so the fix is a `.gitleaksignore` fingerprint
+  (`commit:file:rule:line`) and a low-entropy value from then on.
+- A component's `useEffect` after an update outside `act` (here, after an awaited fetch) can run a
+  moment after the DOM appears; a test of focus waits for it.
+
+**Questions to revisit.**
+
+- Whether Vercel's bundler resolves the functions' extensionless imports under `"type": "module"`
+  (Task 17's first preview deploy will show it).
+- The pickup lead is 10 minutes on the server and the page offers times 15 minutes ahead; the owner
+  may want different values.
