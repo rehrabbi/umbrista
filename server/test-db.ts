@@ -40,13 +40,18 @@ export function testDatabaseUrl(): string | null {
   // CI must run the database tests, never skip them into a pass.
   if (!raw && process.env.CI === 'true') throw new Error('TEST_DATABASE_URL must be set in CI.')
   if (!raw) return null
-  let host: string
+  let url: URL
   try {
-    host = new URL(raw).hostname
+    url = new URL(raw)
   } catch {
     throw new Error('TEST_DATABASE_URL is not a connection URL.')
   }
-  if (!LOCAL_HOSTS.has(host)) {
+  // pg reads `host` and `hostaddr` parameters over the URL's own host, so a local-looking URL could
+  // still connect elsewhere.
+  if ([...url.searchParams.keys()].some((key) => /^host(addr)?$/i.test(key))) {
+    throw new Error('TEST_DATABASE_URL must not carry a host or hostaddr parameter.')
+  }
+  if (!LOCAL_HOSTS.has(url.hostname)) {
     throw new Error('TEST_DATABASE_URL must point at localhost or 127.0.0.1: the tests create and drop databases.')
   }
   return raw
