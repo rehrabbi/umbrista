@@ -54,7 +54,7 @@ export default function Privacy() {
           <dd>
             To keep the forms from being flooded, the server counts requests from each network. It never stores your
             IP address. It keeps a one-way keyed hash of it instead (HMAC-SHA-256, with a secret kept on the server;
-            for IPv6, of your /64 network), which cannot be turned back into the address.
+            for IPv6, of your /64 network), which cannot be turned back into the address without that secret.
           </dd>
           <dt>Your cart</dt>
           <dd>
