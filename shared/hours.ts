@@ -168,6 +168,12 @@ export function openingWindow(night: string): { opens: Date; closes: Date } {
   return { opens, closes }
 }
 
+/** A moment as the café's clock reads it: HH:MM, 24-hour. */
+export function clockTime(at: Date): string {
+  const p = zonedParts(at.getTime(), CAFE.timeZone)
+  return `${pad(p.hour)}:${pad(p.minute)}`
+}
+
 /** The café night `count` nights after `night` (both YYYY-MM-DD). */
 export function addNights(night: string, count: number): string {
   const [year = 0, month = 1, day = 1] = night.split('-').map(Number)

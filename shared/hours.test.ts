@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { CAFE, addNights, cafeNight, cafeTime, isOpen, openingWindow, sunset } from './hours'
+import { CAFE, addNights, cafeNight, cafeTime, clockTime, isOpen, openingWindow, sunset } from './hours'
 
 const MIN = 60_000
 
@@ -157,6 +157,18 @@ describe('cafeTime', () => {
     expect(cafeTime('2026-03-28', '02:30').toISOString()).toBe('2026-03-29T01:30:00.000Z')
     // Clocks go back at 01:00 UTC on 25 October 2026: 02:30 on the 25th is WET.
     expect(cafeTime('2026-10-24', '02:30').toISOString()).toBe('2026-10-25T02:30:00.000Z')
+  })
+})
+
+describe('clockTime', () => {
+  it('reads a moment on the café’s clock, 24-hour', () => {
+    expect(clockTime(new Date('2026-12-02T01:30:00Z'))).toBe('01:30')
+    expect(clockTime(new Date('2026-07-01T20:05:00Z'))).toBe('21:05')
+    expect(clockTime(new Date('2026-12-01T00:00:00Z'))).toBe('00:00')
+  })
+
+  it('is the inverse of cafeTime', () => {
+    for (const time of ['17:15', '23:59', '00:00', '02:45']) expect(clockTime(cafeTime('2026-06-10', time)), time).toBe(time)
   })
 })
 
