@@ -21,6 +21,16 @@ describe('the test database harness', () => {
     expect(testDatabaseUrl()).toBe('postgres://postgres:secret@127.0.0.1:5432/umbrista')
     vi.unstubAllEnvs()
   })
+
+  it('refuses a local URL whose parameters would send the connection elsewhere', () => {
+    for (const query of ['?host=db.example.com', '?hostaddr=10.0.0.5', '?sslmode=disable&HOST=db.example.com']) {
+      vi.stubEnv('TEST_DATABASE_URL', `postgres://postgres:secret@localhost:5432/umbrista${query}`)
+      expect(() => testDatabaseUrl(), query).toThrow(/host/)
+    }
+    vi.stubEnv('TEST_DATABASE_URL', 'postgres://postgres:secret@localhost:5432/umbrista?sslmode=disable')
+    expect(testDatabaseUrl()).toBe('postgres://postgres:secret@localhost:5432/umbrista?sslmode=disable')
+    vi.unstubAllEnvs()
+  })
 })
 
 const url = testDatabaseUrl()
