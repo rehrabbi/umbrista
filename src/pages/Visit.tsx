@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { cafeNight, openingWindow } from '../../shared/hours'
-import { cafeClock, OpeningTime } from '../time/OpeningTime'
+import { cafeClock } from '../time/OpeningTime'
 import { useNow } from '../time/useNow'
 import { buttonClasses } from '../ui/Button'
 import { PageHeading } from '../ui/PageHeading'
@@ -21,14 +21,25 @@ function Part({ title, className, children }: { title: string; className?: strin
   )
 }
 
-/** Tonight's whole window, on the café's clock. After midnight, tonight is the night that began yesterday. */
+/**
+ * Tonight's whole window, on the café's clock, said the way the hour calls for: when it will open,
+ * or, once it has, since when. After midnight, tonight is the night that began yesterday.
+ */
 function TonightsHours() {
   const now = useNow()
   const { opens, closes } = openingWindow(cafeNight(now))
+  const opening = <time dateTime={opens.toISOString()}>{cafeClock(opens)}</time>
+  const closing = <time dateTime={closes.toISOString()}>{cafeClock(closes)}</time>
+  if (now.getTime() >= opens.getTime()) {
+    return (
+      <p className="visit-hours visit-now">
+        Open tonight since {opening}, until {closing} café time.
+      </p>
+    )
+  }
   return (
     <p className="visit-hours">
-      Tonight we open at <time dateTime={opens.toISOString()}>{cafeClock(opens)}</time> and close at{' '}
-      <time dateTime={closes.toISOString()}>{cafeClock(closes)}</time> café time.
+      Tonight we open at {opening} and close at {closing} café time.
     </p>
   )
 }
@@ -54,7 +65,6 @@ export default function Visit() {
 
         <Part title="Tonight">
           <TonightsHours />
-          <OpeningTime className="visit-now" />
           <p className="visit-note">
             We open at Calvessa’s sunset, so the hour moves with the year: earliest in December, latest in June. We
             always close at 03:00. Café time is Calvessa’s clock, which may not be yours.

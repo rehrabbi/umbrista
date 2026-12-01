@@ -44,8 +44,18 @@ describe('Visit', () => {
     const times = [...hours.querySelectorAll('time')].map((time) => time.getAttribute('datetime'))
     expect(times).toContain(opens.toISOString())
     expect(times).toContain(closes.toISOString())
-    // The landing's line, too: open now or not yet.
-    expect(container).toHaveTextContent(`Opens tonight at ${hhmm(opens)} café time`)
+    // Said once, not twice: the landing's own line is not repeated word for word.
+    expect(container).not.toHaveTextContent('Opens tonight at')
+  })
+
+  it('says since when, once tonight has opened', () => {
+    const { opens } = openingWindow('2026-01-15')
+    vi.setSystemTime(new Date(opens.getTime() + 60_000))
+    const { container } = renderVisit()
+    const hours = screen.getByRole('region', { name: 'Tonight' })
+    expect(hours).toHaveTextContent(`Open tonight since ${hhmm(opens)}, until 03:00 café time.`)
+    expect(container).not.toHaveTextContent('Tonight we open at')
+    expect(container).not.toHaveTextContent('Open now, until')
   })
 
   it('counts the small hours as the night before', () => {
@@ -53,8 +63,7 @@ describe('Visit', () => {
     const { opens } = openingWindow('2026-01-15')
     renderVisit()
     const hours = screen.getByRole('region', { name: 'Tonight' })
-    expect(hours).toHaveTextContent(`Tonight we open at ${hhmm(opens)} and close at 03:00 café time.`)
-    expect(hours).toHaveTextContent('Open now, until 03:00 café time')
+    expect(hours).toHaveTextContent(`Open tonight since ${hhmm(opens)}, until 03:00 café time.`)
   })
 
   it('draws the map in the page, with a text description', () => {
