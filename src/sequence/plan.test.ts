@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { SEQUENCES, type SequenceId } from './manifest'
 import { frameUrl, planFrames } from './plan'
@@ -51,10 +51,11 @@ describe('SEQUENCES', () => {
   })
 
   it('matches the committed frames: exactly `frames` files in each tier', () => {
-    const root = fileURLToPath(new URL('../../public/sequences/', import.meta.url))
+    // Vitest runs from the project root; under jsdom import.meta.url is not a file URL.
+    const root = join(process.cwd(), 'public', 'sequences')
     for (const [id, entry] of entries) {
       for (const tier of ['d', 'm'] as const) {
-        const files = readdirSync(`${root}${id}/${tier}`).filter((f) => f.endsWith('.webp')).toSorted()
+        const files = readdirSync(join(root, id, tier)).filter((f) => f.endsWith('.webp')).toSorted()
         expect(files, `${id}/${tier}`).toHaveLength(entry.frames)
         expect(`/sequences/${id}/${tier}/${files.at(-1)}`).toBe(frameUrl(id, tier, entry.frames - 1))
       }
