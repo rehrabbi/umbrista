@@ -34,7 +34,10 @@ export function pool(kind: PoolKind): pg.Pool {
     connectionTimeoutMillis: 5_000,
   })
   // An idle connection the server drops must not crash the function; the next query reconnects.
-  created.on('error', () => {})
+  // It is logged (the function's own log, never a reply) so a pattern of drops can be seen.
+  created.on('error', (error) => {
+    console.error(`Idle ${kind} database connection failed: ${error.message}`)
+  })
   pools.set(kind, created)
   return created
 }
