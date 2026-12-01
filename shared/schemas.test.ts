@@ -84,7 +84,8 @@ describe('OrderInput', () => {
 
   it('refuses an empty contact', () => {
     expect(OrderInput.safeParse({ ...ORDER, phone: ' ' }).success).toBe(false)
-    const { phone: _phone, ...noPhone } = ORDER
+    const noPhone: Record<string, unknown> = { ...ORDER }
+    delete noPhone.phone
     expect(messageAt(OrderInput.safeParse(noPhone), 'phone')).toMatch(/phone/i)
   })
 
