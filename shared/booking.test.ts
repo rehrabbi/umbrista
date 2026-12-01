@@ -114,6 +114,26 @@ describe('arrivalSlots', () => {
   })
 })
 
+describe('slots across a daylight-saving change', () => {
+  it('offers each time once on the clocks-back night, when 01:00 to 01:59 happens twice', () => {
+    // Clocks go back at 02:00 WEST (01:00 UTC) on 25 October 2026.
+    const slots = arrivalSlots('2026-10-24', new Date('2026-10-20T12:00:00Z'))
+    expect(new Set(slots).size).toBe(slots.length)
+    expect(slots.filter((slot) => slot === '01:30')).toEqual(['01:30'])
+    expect(slots.at(-1)).toBe('02:45')
+    for (const slot of slots) expect(checkArrival('2026-10-24', slot, new Date('2026-10-20T12:00:00Z')).ok, slot).toBe(true)
+  })
+
+  it('offers no time that the clocks-forward night skips', () => {
+    // Clocks go forward at 01:00 WET (01:00 UTC) on 29 March 2026: 01:00 to 01:59 never happens.
+    const slots = arrivalSlots('2026-03-28', new Date('2026-03-20T12:00:00Z'))
+    expect(new Set(slots).size).toBe(slots.length)
+    expect(slots).toContain('00:45')
+    expect(slots).not.toContain('01:30')
+    expect(slots).toContain('02:00')
+  })
+})
+
 describe('pickupSlots', () => {
   it('offers tonight’s quarter hours far enough ahead to be accepted', () => {
     const slots = pickupSlots(EVENING)

@@ -62,14 +62,21 @@ export function checkPickup(time: string, now: Date): { ok: true; night: string;
   return { ok: true, night, pickupAt }
 }
 
-/** HH:MM for every SLOT_MINUTES step of `night` that is open, after `after`. */
+/**
+ * HH:MM for every SLOT_MINUTES step of `night` that is open, after `after`, each time once: on the
+ * night the clocks go back, 01:00 to 01:45 come round twice and are offered once (cafeTime reads
+ * them as one of the two).
+ */
 function slots(night: string, after: Date): string[] {
   const { opens, closes } = openingWindow(night)
   const step = SLOT_MINUTES * MINUTE
   // Café time is a whole number of hours from UTC, so a UTC quarter hour is a café quarter hour.
   const from = Math.max(opens.getTime(), after.getTime() + 1)
   const times: string[] = []
-  for (let t = Math.ceil(from / step) * step; t < closes.getTime(); t += step) times.push(clockTime(new Date(t)))
+  for (let t = Math.ceil(from / step) * step; t < closes.getTime(); t += step) {
+    const time = clockTime(new Date(t))
+    if (!times.includes(time)) times.push(time)
+  }
   return times
 }
 
