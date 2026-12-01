@@ -13,6 +13,7 @@
     "test": "vitest run",
     "lint": "oxlint",
     "typecheck": "tsc -b",
+    "migrate": "tsx scripts/migrate.ts",
     "e2e": "playwright test",
     "wordmark": "node scripts/outline-wordmark.mjs",
     "icons": "tsx scripts/render-icons.mjs",
