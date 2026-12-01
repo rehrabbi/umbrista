@@ -138,7 +138,10 @@ function cut(sequence) {
     ? `${inputs.slice(1).map((_, i) => `[${i + 1}:v]trim=start_frame=1,setpts=PTS-STARTPTS[j${i + 1}];`).join('')}` +
       `[0:v]${inputs.slice(1).map((_, i) => `[j${i + 1}]`).join('')}concat=n=${inputs.length}:v=1:a=0,`
     : '[0:v]'
-  const select = `select='${kept.map((n) => `eq(n,${n})`).join('+')}'`
+  // ffmpeg's expression parser refuses one long chain of 120 terms, so they go in groups of 20.
+  const terms = kept.map((n) => `eq(n,${n})`)
+  const groups = Array.from({ length: Math.ceil(terms.length / 20) }, (_, g) => `(${terms.slice(g * 20, g * 20 + 20).join('+')})`)
+  const select = `select='${groups.join('+')}'`
 
   const tiers = {}
   for (const [tier, { width, budget }] of Object.entries(sequence.tiers)) {
