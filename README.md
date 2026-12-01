@@ -27,9 +27,10 @@ which stays on screen through the cup, street, window and last-cup chapters whil
 from espresso to latte art to the last cup. The eight menu drinks are compressed as web 3D models,
 a full and a light version each (Task 9b). The 3D menu with the order-ahead cart (Task 10) and
 Brew-your-own (Task 11) are built, and Story, Visit (with an illustrated map of Calvessa and
-tonight's hours), the Journal and the full privacy notice are in review (Task 12). Reserve, Order
-ahead, Join the list and Staff wait on the backend: there is no live site yet. Next is the backend
-foundation (Task 13).
+tonight's hours), the Journal and the full privacy notice are built (Task 12). The backend's
+foundation (the database schema with a separate demo dataset, input checks, rate limits and error
+replies) is in review (Task 13). Reserve, Order ahead, Join the list and Staff come next (Task 14
+onward): there is no live site yet.
 
 ## Running it
 
@@ -50,6 +51,12 @@ npx playwright install chromium   # once, then:
 npm run e2e                       # end-to-end smoke test (Playwright)
 npm run build && npx lhci autorun # Lighthouse budget on / and /menu (mobile): performance, LCP and CLS
 ```
+
+The backend needs Postgres 17. `docker compose up -d` starts one on 127.0.0.1, with the settings
+from `.env` (copy [`.env.example`](.env.example)); `npm run migrate` applies the schema in
+`db/migrations/` as the owner role. The database tests run when `TEST_DATABASE_URL` points at a
+local Postgres and skip, saying so, when it is unset. The full bring-up, roles and passwords
+included, is in [`docs/PROJECT-STATE.md`](docs/PROJECT-STATE.md), section 5.
 
 ## Media
 
