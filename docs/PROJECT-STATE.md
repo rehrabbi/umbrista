@@ -6,9 +6,10 @@ Last updated: 2026-12-01.
 
 ## 1. Current stage
 
-**Task 13, the backend foundation**, built on `task/13-backend`, draft pull request #18 into
-`develop`, with CI verifying (its Postgres 17 service runs the database tests). Tasks 0 to 12 are
-merged into `develop` (Task 12, Story, Visit, Journal and Privacy, is pull request #16). Both `main` and `develop` are protected. The owner approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the
+**Task 14, Reserve, order ahead and join the list**, built on `task/14-forms`, draft pull request
+#19 into `develop`, with CI verifying (its Postgres 17 services run the database tests and the
+forms end to end). Tasks 0 to 13 are merged into `develop` (Task 13, the backend foundation, is
+pull request #18). Both `main` and `develop` are protected. The owner approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the
 landing's order and hero (section 2).
 
 ## 2. Locked decisions
@@ -281,8 +282,7 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
       night, sign-ups kept until a deletion request, staff sessions 7 days, demo sessions 2 hours;
       the session cookie `HttpOnly` and carrying only a random code.
 
-- Task 13, on `task/13-backend` (pull request #18): the backend foundation. No function serves
-  anything yet; Task 14 adds the first.
+- Task 13, merged into `develop` (pull request #18): the backend foundation.
   - **Schema** (`db/migrations/`, plain SQL, applied in name order, each once, by
     `scripts/migrate.ts` as the owner role through `MIGRATE_DATABASE_URL`, each file in its own
     transaction with its row in `public.schema_migrations`, under an advisory lock).
@@ -325,25 +325,71 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
   - **Local database**: `docker-compose.yml` (Postgres 17 on 127.0.0.1, its password from `.env`)
     and `.env.example` (every server variable, placeholders only). Never run on the owner's PC.
 
-Not yet: the functions and the pages they serve (Reserve, Order ahead, Join the list, Staff).
+- Task 14, on `task/14-forms` (pull request #19): Reserve, Order ahead and Join the list.
+  - **Functions** (`api/`): `POST /api/reservations` → `201 { code }`, `POST /api/orders` →
+    `201 { code, pickupAt, total }` (total in hundredths of a crown, the server's own),
+    `POST /api/subscribers` → `201 {}` for a new and a known address alike. Each file exports a
+    factory taking `{ now, pool }` (tests and the e2e server pass their own) and its default
+    handler. All three go through `server/action.ts`, in this order: 405 not POST (with `Allow`);
+    400 no `Idempotency-Key` or not a UUID, or a body that is not `application/json`; 413 over
+    16 KB (`readJson` in `server/http.ts`, which also uses Vercel's parsed `req.body`); 422 with
+    `{ error, fields }` from the schema (`fieldErrors` in `shared/schemas.ts`, never naming an
+    unknown field); the stored reply for a repeated key, or 422 `keyReused` if its details
+    changed; 422 with the café's rules; 429 with `Retry-After` (`hit(visitorKey(req), scope,
+    perHour, 3600)`: reservations 5, orders 10, subscribers 5); then the record. Anything else is
+    a generic 500, logged as the error's name and code only. A repeat is answered before the rate
+    limit and the café's rules, so a retry never counts and a reply already given stands.
+  - **Café-time rules** (`shared/booking.ts`, on `shared/hours.ts`, which gained `cafeTime(night,
+    'HH:MM')`, `clockTime(at)` and `addNights`): reservations for tonight to 30 nights ahead
+    (`MAX_NIGHTS_AHEAD`), arriving inside that night's window and not in the past; pickup tonight's
+    café night only, inside the window and at least 10 minutes ahead (`PICKUP_LEAD_MINUTES`). A time
+    before 03:00 is the next morning of the same café night. The pages offer quarter hours from the
+    same module (`arrivalSlots`, `pickupSlots`, the latter 15 minutes ahead), each one accepted.
+  - **Idempotency** (`server/idempotency.ts`, migration `0004_idempotency_request.sql`): the key
+    is claimed (`insert ... on conflict do nothing`), the record made and the reply stored in one
+    transaction, so a concurrent repeat waits and gets the same reply; `request` is an HMAC-SHA-256
+    under `RATE_LIMIT_SECRET` of the checked body, binding the key to it. Each claim sweeps up to
+    100 keys older than 24 hours (the privacy notice now says so).
+  - **Repositories** (`server/repo/`): `insertReservation`, `priceOrder` and `insertOrder` (lines
+    priced from `shared/menu.ts` or `brewPrice`, brew names from `brewName`), `addSubscriber`
+    (`on conflict ((lower(email))) do nothing`), and `withNewCode` (a savepoint per try, retrying a
+    code clash).
+  - **Pages**: `src/api/client.ts` (`post<T>(path, body, key)`, `ApiError` whose message says what
+    to do, `newKey`), `src/api/useSend.ts` (one request at a time, the same key for the same
+    details, a new key when they change, an error toast that stays until closed), `SelectField` and
+    `Confirmation` in the kit (the confirmation's heading takes focus; it carries the honesty note).
+    Reserve, Order (the cart's lines with Remove, the cart cleared only after a 201) and Join (says
+    no email is ever sent and news goes in the Journal). `StubPage` now serves only Staff.
+  - **Tests**: unit tests for each piece; the database suites (repositories, idempotency, the
+    functions: one record under concurrent repeats of a key, the sixth reservation a 429) run on
+    CI's Postgres. `e2e/forms.spec.ts` runs against `e2e/api-server.ts` (port 4174, the built site
+    and the handlers on one origin, a fixed clock from `e2e/forms-env.ts`) and reads the database
+    after each form. The e2e job has its own Postgres 17 service, migrates it and gives
+    `umbrista_app` a test-only password. `.vercelignore` keeps `api/**/*.test.ts` out of the
+    deploy. `.gitleaksignore` lists one made-up test UUID by fingerprint.
+
+Not yet: Staff (Task 15) and the nightly job (Task 16).
 
 ## 4. Exact next step
 
-**Review Task 13**: pull request #18 into `develop`; on green, merge and archive the branch as
-`merged/task-13-backend`. Then **Task 14, Reserve, order ahead and join the list** (plan Task 14),
-on the pieces above: `ReservationInput`, `OrderInput` and `SubscriberInput` (a `422` with their
-field messages), `hit` with `visitorKey` (`RateLimitUnavailable` becomes a `500` through `fail`),
-`pool('app')`, `newCode`, and `json` and `fail`. Its Node test server needs `RATE_LIMIT_SECRET`,
-and its e2e job a database, as the unit-test job has.
+**Review Task 14**: pull request #19 into `develop`; on green, merge and archive the branch as
+`merged/task-14-forms`. Then **Task 15, Staff** (plan Task 15): sign-in, the three lists and the
+demo entrance, on `server/action.ts`'s patterns, `pool('demo')` for demo sessions, and
+`fail`/`MESSAGES`.
 
-`x-real-ip` can be trusted only behind Vercel, whose edge sets it. Anywhere else, Task 14's Node
-test server included, a client can send any `x-real-ip` it likes and so pick its own rate-limit
-key. That is fine for tests, which may set it on purpose, but nothing off Vercel may rely on it as
-a limit.
+`x-real-ip` can be trusted only behind Vercel, whose edge sets it. Anywhere else, the forms' test
+server included, a client can send any `x-real-ip` it likes and so pick its own rate-limit key.
+The e2e tests do so on purpose; nothing off Vercel may rely on it as a limit.
+
+**Note for Task 17** (the deploy): `package.json` is `"type": "module"`, and the functions import
+`../server/...` and `../shared/...` without file extensions (the bundler resolution the rest of the
+code uses). Check on the first preview deploy that Vercel bundles them; if Node's ESM loader is
+asked to resolve them unbundled, they need `.js` extensions. The functions need `DATABASE_URL`
+and `RATE_LIMIT_SECRET` in Vercel's environment.
 
 **Note for Task 16** (the nightly job): besides the retention in section 3, delete
 `public.rate_limits` rows whose `window_start` is more than 24 hours old (each `hit` sweeps at most
-100 of them) and old `public.idempotency_keys` rows; the indexes on `window_start`, `created_at`,
+100 of them) and `public.idempotency_keys` rows older than 24 hours (each claim sweeps at most 100); the indexes on `window_start`, `created_at`,
 `night` and `expires_at` are there for it.
 
 The menu's frame times on a GPU (Task 10) and the brewed colours on a GPU (Task 11) are still to look at. "Lighthouse budget" is a required check on `main` and `develop` (the owner, 2026-11-27). Still open for the Content Security Policy when `vercel.json`
