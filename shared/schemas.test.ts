@@ -52,6 +52,14 @@ describe('ReservationInput', () => {
     expect(ReservationInput.safeParse({ ...RESERVATION, name: 'Ines\u0000' }).success).toBe(false)
   })
 
+  it('refuses invisible format characters in a name: bidi overrides and zero-width ones', () => {
+    for (const name of ['Ines‮etraud', 'In​es', '⁦Ines⁩', 'Ines﻿']) {
+      expect(ReservationInput.safeParse({ ...RESERVATION, name }).success, JSON.stringify(name)).toBe(false)
+    }
+    const brew = { beans: 'harbour', roast: 'dark', method: 'espresso', milk: 'none', name: 'Small‮hours' }
+    expect(OrderInput.safeParse({ ...ORDER, lines: [{ kind: 'custom', brew, qty: 1 }] }).success).toBe(false)
+  })
+
   it('refuses a party outside 1 to 8, or not a whole number', () => {
     for (const party of [0, 9, 2.5, '2']) {
       expect(ReservationInput.safeParse({ ...RESERVATION, party }).success, String(party)).toBe(false)
