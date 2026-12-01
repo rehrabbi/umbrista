@@ -146,6 +146,31 @@ masters stay in Higgsfield and are found again by their job IDs; only web deriva
 | Olive oil and orange cake, studio still on the seamless navy set | Menu, the night snacks | Nano Banana 2, 4K still | `99018d8b` | 2026-11-28 |
 | Dark chocolate with sea salt, studio still on the seamless navy set | Menu, the night snacks | Nano Banana 2, 4K still | `249abc6a` | 2026-11-28 |
 | Burnt custard tart on linen | Not used: shot on a linen tablecloth, not the seamless navy set | Nano Banana 2, 4K still | `54ef8076` | 2026-11-28 |
+| The house cup with its crema, studio still relit like Lantern's | Start and end of the `cup-crema` turn; reference for hero keyframe 1 | Nano Banana 2, 4K edit of the house cup | `8bb4ee69` | 2026-12-01 |
+| The house cup with the milk blooming through the crema, studio still | Start and end of the `cup-bloom` turn; reference for hero keyframe 2 | Nano Banana 2, 4K edit of the house cup | `8969e4fa` | 2026-12-01 |
+| The house cup with a rosetta, studio still | Start and end of the `cup-rosetta` turn; reference for hero keyframe 3 | Nano Banana 2, 4K edit of the house cup | `93fca3fd` | 2026-12-01 |
+| Lantern, one full slow turn, first frame equals last | The menu bar (`lantern` sequence) | Kling 4.0, 1080p, 1:1, start = end = its studio still | `472e606b` | 2026-12-01 |
+| Fog Line, one full slow turn | The menu bar (`fog-line`) | Kling 4.0, 1080p, 1:1, start = end = its studio still | `0b8a06e4` | 2026-12-01 |
+| Sodium, one full slow turn | The menu bar (`sodium`) | Kling 4.0, 1080p, 1:1, start = end = its studio still | `5842427f` | 2026-12-01 |
+| Night Ferry, one full slow turn | The menu bar (`night-ferry`) | Kling 4.0, 1080p, 1:1, start = end = its studio still | `8efa0866` | 2026-12-01 |
+| Low Tide, one full slow turn | The menu bar (`low-tide`) | Kling 4.0, 1080p, 1:1, start = end = its studio still | `9542937d` | 2026-12-01 |
+| Umbra, one full slow turn | The menu bar (`umbra`) | Kling 4.0, 1080p, 1:1, start = end = its studio still | `7fd2c808` | 2026-12-01 |
+| Wet Cobble, one full slow turn | The menu bar (`wet-cobble`) | Kling 4.0, 1080p, 1:1, start = end = its studio still | `be0b5783` | 2026-12-01 |
+| Three O'Clock, one full slow turn | The menu bar (`three-oclock`) | Kling 4.0, 1080p, 1:1, start = end = its studio still | `7d89b431` | 2026-12-01 |
+| The house cup with its crema, one full slow turn | Last Tram on the menu bar, and Brew-your-own with no milk (`cup-crema`) | Kling 4.0, 1080p, 1:1, start = end = still `8bb4ee69` | `b4fe9bca` | 2026-12-01 |
+| The house cup with the bloom, one full slow turn | Brew-your-own with a spot of foam (`cup-bloom`) | Kling 4.0, 1080p, 1:1, start = end = still `8969e4fa` | `d798c14b` | 2026-12-01 |
+| The house cup with the rosetta, one full slow turn | Brew-your-own with whole or oat milk (`cup-rosetta`) | Kling 4.0, 1080p, 1:1, start = end = still `93fca3fd` | `ebd0334c` | 2026-12-01 |
+| Hero keyframe 1: the house cup and its crema under the lamp, wide 16:9, camera locked | Start of hero clip A | Nano Banana 2, 4K still | `d2d12c1c` | 2026-12-01 |
+| Hero keyframe 2: a thin stream from above, the milk blooming through the crema, no pitcher | Middle of hero clip A | Nano Banana 2, 4K still | `5a89bed1` | 2026-12-01 |
+| Hero keyframe 3: the rosetta | End of hero clip A, start of clip B | Nano Banana 2, 4K still | `414261f9` | 2026-12-01 |
+| Hero keyframe 4: the last cup, half drunk, the rosetta softened, the lamp dimmer and still warm, the outside clean | End of hero clip B | Nano Banana 2, 4K edit of `f6001e97` | `c133e52e` | 2026-12-02 |
+| Hero clip A: crema, the pour, the rosetta forming, 5 s | The landing hero (`hero` sequence), first half | Kling 4.0, 1080p, 16:9, keyframes 1, 2 and 3 | `afb3271b` | 2026-12-02 |
+| Hero clip B: the level sinks, the rosetta softens, the lamp dims, 5 s | The landing hero (`hero` sequence), second half | Kling 4.0, 1080p, 16:9, keyframes 3 and 4 | `4adf6a29` | 2026-12-02 |
+| Lantern turn, pilot on the other model | Not used: grew a second handle mid-turn and spun the latte art while the handle stayed put | Kling 3.0 Pro, 1:1, start = end = its studio still | `734b006d` | 2026-12-01 |
+| Sodium turn, first take | Not used: the mug barely turned, its handle stayed on the right | Kling 4.0, 1080p, 1:1 | `0c5f979e` | 2026-12-01 |
+| Hero keyframe 4, first take | Not used: the lamp turned a cool blue-white and lost its sodium glow | Nano Banana 2, 4K still | `5da3ec76` | 2026-12-01 |
+| Hero keyframe 4, second take | Not used: a coffee drip mark on the cup's outside; cleaned up as `c133e52e` | Nano Banana 2, 4K still | `f6001e97` | 2026-12-01 |
+| The hero as one 10 s clip through all four keyframes | Not used: the stream was already falling at the first frame, and from about 5 s brown stains ran down the cup's outside | Kling 4.0, 1080p, 16:9 | `9c10da7e` | 2026-12-01 |
 
 Notes:
 
@@ -221,3 +246,34 @@ Notes:
   | `umbra` | 0.87 MB | 1024 px | `8359c4a5e736f60d75d26d54601b5c0d2cefe24de11633d643f50863bf3f8c1d` | 0.37 MB | 15,420 of 30,668 | `eb962888c2a020be78d1f4069218f447b6876c473451801b3c001c1ecc634889` |
   | `wet-cobble` | 0.80 MB | 1024 px | `cfd8eb7289a227f2b2a34b80e2bd33be71008d1e9d22d267318936f36f9464a2` | 0.33 MB | 12,100 of 29,791 | `01f1a1a29752805db43af581325e207d6b460acea5e5af88ec1f6af7f6913678` |
   | `three-oclock` | 0.84 MB | 1024 px | `2f1b6f9dc1033131833cc4d1260d30c3dad5bdd6aa18e521f319da46589fe406` | 0.39 MB | 14,406 of 30,933 | `6542c2d00ca26d9a626b0ab7d8b1c2e1a64d59bac466b0e3ae96863b5db7c459` |
+- The product sequences (owner decision 2026-12-01, `docs/specs/2026-12-01-scroll-video-products-design.md`)
+  replace the live 3D with clips played frame by frame by scroll and drag. The masters (1440 px
+  square turns, and the hero's two 1928 x 1072 halves, all 121 frames at 24 fps) are in the
+  git-ignored `media-src/sequences/`, where the rejected takes are kept under `*-rejected-*.mp4`
+  and never cut. `npm run frames` (one sequence at a time: `-- --only <id>`, ffmpeg on one thread)
+  writes `public/sequences/<id>/d/` (desktop) and `m/` (phones) as `f001.webp` onwards, and
+  `src/sequence/manifest.ts`. A turn's last frame equals its first, so 60 frames are kept from
+  frames 0 to 118, every second one, and the turn wraps without a repeated frame. The hero joins
+  clip A and clip B (B's first frame equals A's last and is dropped): 241 frames, of which 120 are
+  kept from first to last, centre-cropped to 16:9 (1906 x 1072) before scaling. Each tier takes
+  the highest WebP quality, in steps of 5 from 85, that fits its budget (turns 1.0 MB desktop and
+  0.4 MB phone, the hero 4 MB and 1.5 MB, 1 MB = 1,000,000 bytes), and never less than 55. Total
+  17.92 MB of a 20 MB budget.
+
+  | Sequence | Frames | Desktop | Desktop quality | Phone | Phone quality |
+  |---|---|---|---|---|---|
+  | `hero` | 120 | 2.52 MB at 1280 x 720 | 85 | 1.11 MB at 640 x 360 | 85 |
+  | `cup-crema` | 60 | 0.98 MB at 720 px | 85 | 0.34 MB at 360 px | 80 |
+  | `cup-bloom` | 60 | 0.90 MB | 80 | 0.38 MB | 80 |
+  | `cup-rosetta` | 60 | 0.90 MB | 80 | 0.40 MB | 80 |
+  | `lantern` | 60 | 0.93 MB | 80 | 0.39 MB | 80 |
+  | `fog-line` | 60 | 0.92 MB | 85 | 0.35 MB | 85 |
+  | `sodium` | 60 | 0.92 MB | 75 | 0.36 MB | 75 |
+  | `night-ferry` | 60 | 0.99 MB | 55 | 0.40 MB | 60 |
+  | `low-tide` | 60 | 0.83 MB | 75 | 0.39 MB | 80 |
+  | `umbra` | 60 | 0.99 MB | 75 | 0.36 MB | 75 |
+  | `wet-cobble` | 60 | 0.84 MB | 75 | 0.34 MB | 75 |
+  | `three-oclock` | 60 | 0.99 MB | 75 | 0.40 MB | 75 |
+
+  Night Ferry's cut glass and ice are the costliest to compress: it fits only at the quality
+  floor on desktop (55) and at 60 on phones.
