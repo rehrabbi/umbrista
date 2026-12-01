@@ -131,14 +131,23 @@ export async function hit(
     [key, bucket, windowSec, windowSec],
   )
 
-  await db.query(
-    `delete from public.rate_limits
-     where (key, bucket) in (
-       select key, bucket from public.rate_limits
+  // The age is checked again where the rows are deleted: a row picked as old may have been hit
+  // and given a new window by the time it is deleted. A sweep that fails (a lock timeout, a
+  // dropped connection) is left to the next hit and the nightly job; the call is already counted,
+  // so its answer stands.
+  try {
+    await db.query(
+      `delete from public.rate_limits
        where window_start < now() - interval '24 hours'
-       limit ${SWEEP}
-     )`,
-  )
+         and (key, bucket) in (
+           select key, bucket from public.rate_limits
+           where window_start < now() - interval '24 hours'
+           limit ${SWEEP}
+         )`,
+    )
+  } catch {
+    // Ignored on purpose; see above.
+  }
 
   const row = rows[0]
   if (!row) throw new Error('The rate-limit upsert returned no row.')
