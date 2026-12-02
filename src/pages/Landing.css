@@ -200,8 +200,8 @@
 /*
  * Where nothing scrubs (reduced motion, or the choreography could not load) there is no stage:
  * each chapter is its headline with its own still of the hero beside it (above it on a phone). The
- * still sits on the page navy with its edges faded into it, never in a box, and its width and
- * height attributes hold its place before it loads.
+ * still sits on the page navy with its edges faded into it, never in a box, and its box holds the
+ * frame's 16:9 before the picture is asked for (after intent) and while it loads.
  */
 .journey[data-motion='still'] .chapter {
   display: grid;
@@ -217,11 +217,15 @@
 
 .chapter-still {
   order: -1;
-  display: block;
-  width: 100%;
-  height: auto;
+  aspect-ratio: 16 / 9;
   -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
   mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
+}
+
+.chapter-still img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 @media (min-width: 60rem) {

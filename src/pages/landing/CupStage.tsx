@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { useMaxWidth } from '../../media/usePrefersReducedMotion'
+import { useScenesMayStart } from '../../scene/gate'
 import { FrameSequence, PHONE_MAX_PX } from '../../sequence/FrameSequence'
 import { SEQUENCES } from '../../sequence/manifest'
 import { frameUrl } from '../../sequence/plan'
@@ -28,46 +29,57 @@ function usePortrait(): boolean {
 
 /**
  * The hero cup's stage: one screen tall, sticky for the length of chapters 2 to 5, laid behind
- * them on the page navy, playing the hero sequence as the visitor scrolls (heroProgress.ts). A
- * wide screen is covered edge to edge; a screen held upright shows the whole cup and saucer,
- * letterboxed on the navy, so nothing is ever cropped off them. Until the visitor shows intent it
- * is frame 0 as a lazy still; then the frames load, nearest first (FrameSequence).
+ * them on the frames' navy, playing the hero sequence as the visitor scrolls (heroProgress.ts). A
+ * wide screen is covered, the cup right of centre and clear of the headlines (CupStage.css); a
+ * screen held upright shows the whole film at its own 16:9, so nothing is cropped off the cup. Nothing of it loads with the page: until
+ * the visitor shows intent (src/scene/gate.ts) the stage is its navy alone, then frame 0 as a lazy
+ * still, then the frames, nearest first (FrameSequence). The stage's size is the screen's, so the
+ * film arriving moves nothing.
  */
 export function CupStage() {
   const portrait = usePortrait()
+  const mayStart = useScenesMayStart()
   return (
     <div className="cup-stage">
-      <FrameSequence
-        id="hero"
-        progress={heroProgress}
-        alt={HERO_ALT}
-        fit={portrait ? 'contain' : 'cover'}
-        mask="none"
-        loading="lazy"
-        className="cup-sequence"
-      />
+      {mayStart && (
+        <FrameSequence
+          id="hero"
+          progress={heroProgress}
+          alt={HERO_ALT}
+          fit={portrait ? 'contain' : 'cover'}
+          mask="none"
+          loading="lazy"
+          className="cup-sequence"
+        />
+      )}
     </div>
   )
 }
 
 /**
  * One frame of the hero sequence as a plain picture: a chapter's still where nothing scrubs
- * (reduced motion, or a choreography that could not load). Same tier rule as the player.
+ * (reduced motion, or a choreography that could not load). Same tier rule as the player. Its box
+ * holds the frame's shape from the start; the picture itself is asked for only after the visitor's
+ * intent, so nothing below the first screen loads with the page.
  */
 export function HeroStill({ frame, alt }: { frame: number; alt: string }) {
   const phone = useMaxWidth(PHONE_MAX_PX + 1)
+  const mayLoad = useScenesMayStart()
   const tier = phone ? 'm' : 'd'
   const { aspect, tiers } = SEQUENCES.hero
   const width = tiers[tier]
   return (
-    <img
-      className="chapter-still"
-      src={frameUrl('hero', tier, frame)}
-      alt={alt}
-      width={width}
-      height={Math.round((width * aspect[1]) / aspect[0])}
-      loading="lazy"
-      decoding="async"
-    />
+    <div className="chapter-still">
+      {mayLoad && (
+        <img
+          src={frameUrl('hero', tier, frame)}
+          alt={alt}
+          width={width}
+          height={Math.round((width * aspect[1]) / aspect[0])}
+          loading="lazy"
+          decoding="async"
+        />
+      )}
+    </div>
   )
 }

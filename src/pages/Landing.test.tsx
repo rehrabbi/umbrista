@@ -216,6 +216,7 @@ describe('Landing', () => {
 describe('Landing’s hero sequence', () => {
   it('stands on one stage across chapters 2 to 5, described once, with its still lazy', () => {
     const { container } = renderLanding()
+    intent(container)
     const stages = container.querySelectorAll('.cup-stage')
     expect(stages).toHaveLength(1)
     const figure = stages[0]!.querySelector('figure.frame-sequence')!
@@ -231,6 +232,7 @@ describe('Landing’s hero sequence', () => {
 
   it('covers the screen when it is wide, and fits the whole cup when it is upright', () => {
     const wide = renderLanding()
+    intent(wide.container)
     expect(wide.container.querySelector('.cup-stage figure')).toHaveAttribute('data-fit', 'cover')
     wide.unmount()
     setMatchMedia(PORTRAIT, true)
@@ -238,15 +240,20 @@ describe('Landing’s hero sequence', () => {
     expect(upright.container.querySelector('.cup-stage figure')).toHaveAttribute('data-fit', 'contain')
   })
 
-  it('asks for no hero frame beyond frame 0 before the visitor shows intent', async () => {
+  it('asks for no hero picture at all before the visitor shows intent, and holds the stage’s place', async () => {
     const { container } = renderLanding()
     await settle(300)
     flush()
-    expect(heroImageSources(container)).toEqual([frameUrl('hero', 'd', 0)])
+    // The stage is there (its size is the screen's, so nothing moves later), but empty.
+    expect(container.querySelector('.cup-stage')).not.toBeNull()
+    expect(container.querySelector('.cup-stage figure')).toBeNull()
+    expect(heroImageSources(container)).toEqual([])
     expect(FakeImage.all).toHaveLength(0)
     expect(container.querySelector('canvas')).toBeNull()
-    // The gate is what held them: on intent the frames start to load, nearest frame 0 first.
+    // The gate is what held them: on intent the still of frame 0 appears and the frames start to
+    // load, nearest frame 0 first.
     intent(container)
+    expect(heroImageSources(container)).toEqual([frameUrl('hero', 'd', 0)])
     flush()
     expect(FakeImage.all.length).toBeGreaterThan(0)
     expect(FakeImage.all[0]!.src).toBe(frameUrl('hero', 'd', 0))
@@ -330,9 +337,21 @@ describe('Landing under reduced motion', () => {
     expect(new Set(alts).size).toBe(4)
   })
 
+  it('asks for no still before the visitor shows intent, and holds each one’s place', async () => {
+    const { container } = renderLanding()
+    await settle(300)
+    expect(heroImageSources(container)).toEqual([])
+    for (const id of Object.keys(STILLS)) {
+      expect(container.querySelectorAll(`section[data-chapter="${id}"] .chapter-still`), id).toHaveLength(1)
+    }
+    intent(container)
+    expect(heroImageSources(container)).toEqual(Object.values(STILLS).map((frame) => frameUrl('hero', 'd', frame)))
+  })
+
   it('uses the phone tier for the stills on a phone', () => {
     setMatchMedia(PHONE, true)
     const { container } = renderLanding()
+    intent(container)
     expect(heroImageSources(container)).toEqual(Object.values(STILLS).map((frame) => frameUrl('hero', 'm', frame)))
   })
 
