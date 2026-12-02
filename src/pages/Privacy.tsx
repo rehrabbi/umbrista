@@ -50,6 +50,11 @@ export default function Privacy() {
             cannot read. It tells the server which session it is, and for a staff session which staff member signed
             in. The code itself carries no personal data.
           </dd>
+          <dt>Staff actions</dt>
+          <dd>
+            When staff seat a table or mark an order ready or collected, which staff member changed it and when. This is
+            kept as long as the reservation or order itself.
+          </dd>
           <dt>Rate limits</dt>
           <dd>
             To keep the forms from being flooded, the server counts requests from each network. It never stores your

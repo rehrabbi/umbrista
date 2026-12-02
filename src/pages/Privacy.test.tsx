@@ -54,6 +54,14 @@ describe('Privacy', () => {
     expect(sessions).toHaveTextContent('The code itself carries no personal data.')
   })
 
+  it('says a staff action records which staff member changed a status and when, kept with the record', () => {
+    renderPrivacy()
+    const stored = screen.getByRole('region', { name: 'What is stored' })
+    const actions = within(stored).getByText('Staff actions', { selector: 'dt' }).nextElementSibling
+    expect(actions).toHaveTextContent('which staff member changed it and when')
+    expect(actions).toHaveTextContent('kept as long as the reservation or order itself')
+  })
+
   it('says rate limits keep a keyed hash of the network address, never the address', () => {
     renderPrivacy()
     const stored = screen.getByRole('region', { name: 'What is stored' })
