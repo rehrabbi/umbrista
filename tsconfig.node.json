@@ -16,5 +16,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "e2e", "server", "api", "scripts/migrate.ts", "scripts/create-staff.ts", "scripts/seed-demo.ts"]
+  "include": ["vite.config.ts", "playwright.config.ts", "e2e", "server", "api", "scripts/migrate.ts", "scripts/create-staff.ts", "scripts/seed-demo.ts", "scripts/serve-with-headers.test.ts"]
 }
