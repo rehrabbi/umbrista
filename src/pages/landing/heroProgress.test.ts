@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { journeyProgress } from '../../scene/journey/progress'
-import { createStore } from '../../sequence/store'
-import { heroAt, heroProgress, mapStore } from './heroProgress'
+import { createStore, mapStore } from '../../sequence/store'
+import { heroAt, heroProgress } from './heroProgress'
 
 afterEach(() => {
   journeyProgress.set(0)
