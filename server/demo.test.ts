@@ -251,6 +251,25 @@ describe.skipIf(!url)(suiteName('seeding the demo', url), () => {
     expect(await demoRows(db.owner)).toEqual(expected(demoSeed(NIGHTLY)))
   })
 
+  it('re-seeds a drifted demo once when several starts find it drifted at the same moment', async () => {
+    await db.owner.query('delete from demo.order_lines; delete from demo.orders; delete from demo.reservations; delete from demo.subscribers')
+    const reseeded = await Promise.all([ensureDemo(demo, EVENING), ensureDemo(demo, EVENING), ensureDemo(demo, EVENING)])
+    expect(reseeded.filter(Boolean)).toHaveLength(1)
+    expect(await demoRows(db.owner)).toEqual(expected(demoSeed(EVENING)))
+  })
+
+  it('writes nothing when asked to seed only a drifted demo that is current', async () => {
+    await seedAs(EVENING)
+    await db.owner.query(`update demo.reservations set status = 'seated' where code = $1`, [DEMO_MARKER])
+    const client = await demo.connect()
+    try {
+      expect(await seedDemo(client, EVENING, { onlyIfDrifted: true })).toBeNull()
+    } finally {
+      client.release()
+    }
+    expect((await db.owner.query('select status from demo.reservations where code = $1', [DEMO_MARKER])).rows).toEqual([{ status: 'seated' }])
+  })
+
   it('is safe when two seeds run at once', async () => {
     await Promise.all([seedAs(EVENING), seedAs(EVENING), ensureDemo(demo, NIGHTLY)])
     const rows = await demoRows(db.owner)

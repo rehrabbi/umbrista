@@ -142,6 +142,19 @@ export function demoSeed(now: Date): DemoSeed {
   }
 }
 
+/** How many records a seed wrote. */
+export interface SeedCounts {
+  reservations: number
+  orders: number
+  subscribers: number
+}
+
+/** Whether tonight's first seed reservation is there for café night `night`. */
+async function isCurrent(client: Queryable, night: string): Promise<boolean> {
+  const { rows } = await client.query('select 1 from demo.reservations where code = $1 and night = $2::date', [DEMO_MARKER, night])
+  return rows.length > 0
+}
+
 /** Any fixed number: the advisory lock that keeps two seeds from running at once. */
 const SEED_LOCK = 1_312_016
 
@@ -154,15 +167,21 @@ const SEED_LOCK = 1_312_016
  * transaction must run on a single connection. It runs as the demo role, which may delete and
  * insert in `demo` and has no privilege on the real tables.
  */
-export async function seedDemo(
-  client: Queryable,
-  now: Date = new Date(),
-): Promise<{ reservations: number; orders: number; subscribers: number }> {
+export function seedDemo(client: Queryable, now?: Date): Promise<SeedCounts>
+/** With `onlyIfDrifted`, writes nothing and answers null if, once the lock is held, the demo is current for tonight. */
+export function seedDemo(client: Queryable, now: Date, options: { onlyIfDrifted: true }): Promise<SeedCounts | null>
+export async function seedDemo(client: Queryable, now: Date = new Date(), options: { onlyIfDrifted?: boolean } = {}): Promise<SeedCounts | null> {
   const seed = demoSeed(now)
   await client.query('begin')
   try {
     // A second seed waits here until the first has committed, then replaces what it wrote.
     await client.query('select pg_advisory_xact_lock($1)', [SEED_LOCK])
+    // Checked again under the lock: of several visitors who found the demo drifted at the same
+    // moment, the first re-seeds and the others find it current and leave it be.
+    if (options.onlyIfDrifted && (await isCurrent(client, seed.night))) {
+      await client.query('commit')
+      return null
+    }
     await client.query('delete from demo.order_lines')
     await client.query('delete from demo.orders')
     await client.query('delete from demo.reservations')
@@ -221,15 +240,15 @@ export type DemoPool = Pick<pg.Pool, 'connect'>
  * Re-seeds the demo if it has drifted from the café night current at `now` (tonight's first seed
  * reservation is not there for tonight: the nightly job has not run since the night turned, or the
  * demo was never seeded). Returns whether it re-seeded. A demo that is current is left as it is, so
- * a reviewer's changes stay until the next night.
+ * a reviewer's changes stay until the next night; and when several starts find it drifted at once,
+ * only the first re-seeds (the check is made again under the seed's lock).
  */
 export async function ensureDemo(db: DemoPool, now: Date = new Date()): Promise<boolean> {
   const client = await db.connect()
   try {
-    const { rows } = await client.query('select 1 from demo.reservations where code = $1 and night = $2::date', [DEMO_MARKER, cafeNight(now)])
-    if (rows.length > 0) return false
-    await seedDemo(client, now)
-    return true
+    // Most starts find the demo current and take no lock at all.
+    if (await isCurrent(client, cafeNight(now))) return false
+    return (await seedDemo(client, now, { onlyIfDrifted: true })) !== null
   } finally {
     client.release()
   }
