@@ -68,7 +68,11 @@ export function createTurn(offset: Store<number>, { count, loop }: TurnOptions):
 
   const end: Handler = (event) => {
     if (!drag || drag.pointerId !== event.pointerId) return
-    if (drag.turning) delete event.currentTarget.dataset.dragging
+    const surface = event.currentTarget
+    if (drag.turning) {
+      delete surface.dataset.dragging
+      if (surface.hasPointerCapture?.(event.pointerId)) surface.releasePointerCapture(event.pointerId)
+    }
     drag = null
   }
 
@@ -90,6 +94,11 @@ export function createTurn(offset: Store<number>, { count, loop }: TurnOptions):
       },
       onPointerMove(event) {
         if (!drag || drag.pointerId !== event.pointerId) return
+        // A mouse with no button held has been let go somewhere the surface did not hear.
+        if (event.pointerType === 'mouse' && event.buttons === 0) {
+          end(event)
+          return
+        }
         const dx = event.clientX - drag.x
         if (!drag.turning) {
           const across = Math.abs(dx)

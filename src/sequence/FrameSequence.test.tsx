@@ -355,15 +355,26 @@ describe('FrameSequence', () => {
 
   describe('dragging', () => {
     const touch = { pointerId: 7, pointerType: 'touch', isPrimary: true }
-    const realCapture = Element.prototype.setPointerCapture
+    const mouse = { pointerId: 1, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1 }
+    const real = {
+      set: Element.prototype.setPointerCapture,
+      release: Element.prototype.releasePointerCapture,
+      has: Element.prototype.hasPointerCapture,
+    }
+    let captured: Set<number>
 
     beforeEach(() => {
       vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ width: 600, height: 600 } as DOMRect)
-      Element.prototype.setPointerCapture = vi.fn()
+      captured = new Set()
+      Element.prototype.setPointerCapture = vi.fn((id: number) => void captured.add(id))
+      Element.prototype.releasePointerCapture = vi.fn((id: number) => void captured.delete(id))
+      Element.prototype.hasPointerCapture = (id: number) => captured.has(id)
     })
 
     afterEach(() => {
-      Element.prototype.setPointerCapture = realCapture
+      Element.prototype.setPointerCapture = real.set
+      Element.prototype.releasePointerCapture = real.release
+      Element.prototype.hasPointerCapture = real.has
     })
 
     it(`does nothing for a sideways drag under ${INTENT_PX} px`, () => {
@@ -390,10 +401,44 @@ describe('FrameSequence', () => {
       flush()
       expect(figure).toHaveAttribute('data-frame', '54')
       fireEvent.pointerUp(canvas, { ...touch, clientX: 40, clientY: 102 })
+      expect(Element.prototype.releasePointerCapture).toHaveBeenCalledWith(7)
+      expect(captured.size).toBe(0)
       // After the drag the keys carry on from where it left off.
       fireEvent.keyDown(figure, { key: 'ArrowRight' })
       flush()
       expect(figure).toHaveAttribute('data-frame', '57')
+    })
+
+    it('lets go of the pointer when the touch is cancelled', () => {
+      const { container } = renderTurning()
+      const canvas = container.querySelector('canvas')!
+      fireEvent.pointerDown(canvas, { ...touch, clientX: 100, clientY: 100 })
+      fireEvent.pointerMove(canvas, { ...touch, clientX: 160, clientY: 100 })
+      expect(captured.has(7)).toBe(true)
+      fireEvent.pointerCancel(canvas, { ...touch, clientX: 160, clientY: 100 })
+      expect(captured.size).toBe(0)
+    })
+
+    it('ignores a mouse that moves with no button held', () => {
+      const { figure, container } = renderTurning()
+      const canvas = container.querySelector('canvas')!
+      fireEvent.pointerDown(canvas, { ...mouse, clientX: 100, clientY: 100 })
+      fireEvent.pointerMove(canvas, { ...mouse, buttons: 0, clientX: 160, clientY: 100 })
+      flush()
+      expect(figure).toHaveAttribute('data-frame', '0')
+      // The drag is over: a later held move does not pick it up again.
+      fireEvent.pointerMove(canvas, { ...mouse, clientX: 220, clientY: 100 })
+      flush()
+      expect(figure).toHaveAttribute('data-frame', '0')
+    })
+
+    it('turns with a mouse dragged with its button held', () => {
+      const { figure, container } = renderTurning()
+      const canvas = container.querySelector('canvas')!
+      fireEvent.pointerDown(canvas, { ...mouse, clientX: 100, clientY: 100 })
+      fireEvent.pointerMove(canvas, { ...mouse, clientX: 160, clientY: 100 })
+      flush()
+      expect(figure).toHaveAttribute('data-frame', '6')
     })
 
     it('leaves a vertical swipe to the page for the rest of the touch', () => {
