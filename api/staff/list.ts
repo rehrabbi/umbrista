@@ -1,0 +1,36 @@
+import { z } from 'zod'
+import { cafeNight } from '../../shared/hours'
+import { LIST_KINDS, type StaffList } from '../../shared/staff'
+import { MESSAGES, fail, json } from '../../server/http'
+import { listOrders, listReservations, listSubscribers } from '../../server/repo/staff'
+import { recordsFor, signedInFunction, type StaffDeps } from '../../server/staff'
+
+const Kind = z.enum(LIST_KINDS)
+
+/**
+ * GET /api/staff/list?kind=reservations|orders|subscribers: one of the staff view's three lists,
+ * at most 200 rows, never cached. Reservations and orders are tonight's café night first, then
+ * each later night, by time; past nights are left out. Sign-ups are newest first.
+ * `{ tonight, rows }`; 400 for any other kind, 401 without a session.
+ */
+export function list(deps: StaffDeps = {}) {
+  return signedInFunction('/api/staff/list', 'GET', deps, async (call) => {
+    const { req, res, now, session } = call
+    const kind = Kind.safeParse(new URL(req.url ?? '/', 'http://localhost').searchParams.get('kind'))
+    if (!kind.success) return fail(res, 400, MESSAGES.badRequest)
+
+    const records = recordsFor(session, call)
+    if (!records) return fail(res, 401, MESSAGES.unauthorized)
+
+    const tonight = cafeNight(now)
+    const rows =
+      kind.data === 'reservations'
+        ? await listReservations(records, tonight)
+        : kind.data === 'orders'
+          ? await listOrders(records, tonight)
+          : await listSubscribers(records)
+    json(res, 200, { tonight, rows } satisfies StaffList<unknown>)
+  })
+}
+
+export default list()

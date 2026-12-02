@@ -1,0 +1,51 @@
+import { LoginInput } from '../../shared/staff'
+import { BodyError, MESSAGES, fail, noContent, readJson } from '../../server/http'
+import { DUMMY_HASH, verifyPassword } from '../../server/password'
+import { hit, visitorKey } from '../../server/ratelimit'
+import { findStaff } from '../../server/repo/staff'
+import { createSession, sessionCookie } from '../../server/session'
+import { staffFunction, type StaffDeps } from '../../server/staff'
+
+/** Sign-ins a visitor may try in 15 minutes (Global Constraints). */
+const ATTEMPTS = 10
+const WINDOW = 15 * 60
+
+/**
+ * POST /api/staff/login `{ email, password }`: starts a staff session and sets its cookie. 204.
+ *
+ * A wrong password and an unknown email get the same 401, after the same work: exactly one bcrypt
+ * compare each (an unknown email is compared against a dummy hash at the same cost). Every attempt
+ * counts against the visitor's limit before bcrypt runs: the 11th in 15 minutes is 429.
+ */
+export function login(deps: StaffDeps = {}) {
+  const verify = deps.verify ?? verifyPassword
+
+  return staffFunction('/api/staff/login', 'POST', deps, async ({ req, res, db }) => {
+    let body: unknown
+    try {
+      body = await readJson(req)
+    } catch (error) {
+      const status = error instanceof BodyError ? error.status : 400
+      return fail(res, status, status === 413 ? MESSAGES.tooLarge : MESSAGES.badRequest)
+    }
+    const parsed = LoginInput.safeParse(body)
+    if (!parsed.success) return fail(res, 400, MESSAGES.badRequest)
+    const { email, password } = parsed.data
+
+    const limit = await hit(visitorKey(req), 'staff-login', ATTEMPTS, WINDOW, db)
+    if (!limit.ok) {
+      res.setHeader('Retry-After', String(limit.retryAfter))
+      return fail(res, 429, MESSAGES.tooMany)
+    }
+
+    const staff = await findStaff(db, email)
+    const matches = await verify(password, staff?.passwordHash ?? DUMMY_HASH)
+    if (!staff || !matches) return fail(res, 401, MESSAGES.signIn)
+
+    const token = await createSession(staff.id, false, db)
+    res.setHeader('Set-Cookie', sessionCookie(token, false))
+    noContent(res)
+  })
+}
+
+export default login()
