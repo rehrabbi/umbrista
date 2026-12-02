@@ -676,3 +676,44 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
   (Task 17's first preview deploy will show it).
 - The pickup lead is 10 minutes on the server and the page offers times 15 minutes ahead; the owner
   may want different values.
+
+## 2026-12-02: The landing's hero sequence (Task S3)
+
+**Decisions and why.**
+
+- **One stage, four chapters.** The hero film is one continuous shot (espresso, pour, rosetta, the
+  last cup), so it plays across chapters 2 to 5 on one sticky stage rather than being cut per
+  chapter. The stage is laid behind the chapters with a negative margin, as the 3D cup's was, so
+  the page's layout and the chapters' scroll positions did not move.
+- **A derived store, not a second writer.** The choreography still writes only `journeyProgress`;
+  `heroProgress` maps it with `heroAt` and tells the player only when the mapped value changes.
+  Through the craft film the journey moves but the hero stays at 0, so nothing redraws there.
+- **Cover on landscape, contain on portrait.** The film is 16:9: covering an upright phone would
+  crop the cup and saucer, so there it is letterboxed on the page navy (the player leaves the bars
+  clear), in the upper part of the screen with the headlines below.
+- **Stills, not a stopped player, without motion.** Under reduced motion there is no canvas and no
+  store subscription at all: each chapter has its own `<img>` of the frame at its middle, with its
+  own description, and the same happens if the choreography's chunk fails to load (otherwise the
+  stage would stand at frame 0 for every chapter).
+
+**Concepts.**
+
+- `position: sticky` with a negative bottom margin equal to the element's height: the element
+  takes no room in the flow, so later siblings start where it starts and scroll over it while it
+  stays pinned.
+- Positioned elements with `z-index: auto` paint in document order, so chapters that come after
+  the stage in the DOM sit over it without any z-index.
+
+**Debugging lessons.**
+
+- In a test, opening the intent gate and reporting the player on screen must be two separate
+  `act` calls: the player only starts watching for the screen in the effect that runs after the
+  gate opens, so an intersection reported in the same `act` reaches no observer.
+
+**Questions to revisit.**
+
+- The scrim's strength and the copy's width over the covered film were set without seeing the page
+  (no local renders on this machine); the owner should look at them on a wide screen and a phone.
+- The stage lets go of the screen when the last chapter's bottom reaches the bottom of the screen,
+  half a screen before the journey reaches its end, so the last frames play as the stage scrolls
+  away.

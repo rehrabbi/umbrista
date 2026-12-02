@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-02.
 
 ## 1. Current stage
 
@@ -11,6 +11,11 @@ Last updated: 2026-12-01.
 forms end to end). Tasks 0 to 13 are merged into `develop` (Task 13, the backend foundation, is
 pull request #18). Both `main` and `develop` are protected. The owner approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the
 landing's order and hero (section 2).
+
+**Scroll-played product sequences** (plan `docs/plans/2026-12-02-scroll-video-products.md`, spec
+`docs/specs/2026-12-01-scroll-video-products-design.md`), between Tasks 14 and 15: S1 (the frames)
+and S2 (the `FrameSequence` player) are merged into `develop`. **S3, the landing**, is on
+`task/s3-landing`, draft pull request #23 into `develop`, with CI verifying.
 
 ## 2. Locked decisions
 
@@ -39,6 +44,11 @@ From design section 4 (decided by the owner):
   on), the window, the last cup. Every chapter's photograph or film is full-bleed, never a boxed or
   rounded card. The 3D starts later: on the visitor's first intent, or after five quiet seconds once
   the page has loaded. The Lighthouse budget stays green.
+- **The landing's chapters 2 to 5** (plan decision in Task S3, 2026-12-02; the owner may override):
+  the street-at-dusk living background and the window photograph leave the landing. The hero
+  sequence on its navy stage is the whole of chapters 2 to 5, pinned, with the chapter headlines
+  over a left scrim; the journey maps onto it linearly (the cup chapter's start is frame 0, the
+  last cup's end the last frame). The street and window photographs stay on Visit and Story.
 - Workflow as in section 3 of [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md).
 
 Stack (design section 5, [ADR 0001](adr/0001-stack-and-3d-approach.md)): Vite, React, TypeScript,
@@ -367,6 +377,22 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
     after each form. The e2e job has its own Postgres 17 service, migrates it and gives
     `umbrista_app` a test-only password. `.vercelignore` keeps `api/**/*.test.ts` out of the
     deploy. `.gitleaksignore` lists one made-up test UUID by fingerprint.
+
+- Task S3, on `task/s3-landing` (pull request #23): the landing's hero sequence.
+  - `src/pages/landing/heroProgress.ts`: `heroAt(journey)` = `clamp((journey − 1) / 4, 0, 1)` and
+    `heroProgress`, a store derived from `journeyProgress` (`mapStore`) that tells its listeners
+    only when the mapped value changes and listens to the journey only while it has listeners.
+  - `src/pages/landing/CupStage.tsx`: the sticky, one-screen stage behind chapters 2 to 5, playing
+    `FrameSequence id="hero"` (`fit` `cover` on landscape, `contain` on portrait, `mask="none"`, the
+    still `loading="lazy"`); `HeroStill`, one frame as a plain `<img>` for the still chapters.
+  - `src/pages/Landing.tsx`: `.journey[data-motion]` is `scroll` or `still`, and
+    `data-journey` (`waiting`, `playing`) says whether the choreography has loaded (the e2e tests
+    read it). Still (reduced motion, or the choreography failed) means no stage and no canvas: each
+    chapter shows frames 15, 45, 75 and 105 of 120. `journeyScroll.ts` no longer sets `--lamp`.
+  - The landing no longer uses `Journey`, `LivingBackground`, `HeroCup`, `CupControls` or
+    `cupInput`; their files stay until S6. `e2e/living-background.spec.ts` is deleted and the cup
+    tests in `e2e/landing-media.spec.ts` and `e2e/landing-chapter.spec.ts` are rewritten for the
+    sequence.
 
 Not yet: Staff (Task 15) and the nightly job (Task 16).
 
