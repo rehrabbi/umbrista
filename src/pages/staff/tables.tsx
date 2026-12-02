@@ -1,0 +1,313 @@
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { CAFE, clockTime } from '../../../shared/hours'
+import { formatTotal } from '../../../shared/money'
+import type { ListKind, NewStatus, OrderRow, ReservationRow, StatusKind, SubscriberRow } from '../../../shared/staff'
+import { changeStatus, fetchList } from '../../api/staff'
+import { Button } from '../../ui/Button'
+import { nightLabel } from '../forms'
+
+/*
+ * The staff view's three lists, as tables: each named by its caption, with the code (or the email
+ * address) as each row's header. Reservations and orders come tonight first, as the server sends
+ * them. A status changes on the page only after the server has said 204.
+ */
+
+type OnError = (error: unknown) => void
+
+const STATUS: Record<string, string> = {
+  booked: 'Booked',
+  seated: 'Seated',
+  placed: 'Placed',
+  ready: 'Ready',
+  collected: 'Collected',
+}
+
+const JOINED = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: CAFE.timeZone })
+
+type ListState<Row> = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; tonight: string; rows: Row[] }
+
+/** One list from the server, loaded on arrival, a way to load it again, and a way to change one of its rows. */
+function useList<Row extends { id: string }>(kind: ListKind, onError: OnError) {
+  const [state, setState] = useState<ListState<Row>>({ kind: 'loading' })
+  const report = useRef(onError)
+  const live = useRef(true)
+
+  useEffect(() => {
+    report.current = onError
+  })
+
+  const fetchRows = useCallback(() => {
+    fetchList<Row>(kind).then(
+      (list) => {
+        if (live.current) setState({ kind: 'ready', ...list })
+      },
+      (error: unknown) => {
+        if (!live.current) return
+        setState({ kind: 'failed' })
+        report.current(error)
+      },
+    )
+  }, [kind])
+
+  useEffect(() => {
+    live.current = true
+    fetchRows()
+    return () => {
+      live.current = false
+    }
+  }, [fetchRows])
+
+  const retry = () => {
+    setState({ kind: 'loading' })
+    fetchRows()
+  }
+
+  const change = useCallback((id: string, patch: Partial<Row>) => {
+    setState((current) =>
+      current.kind === 'ready' ? { ...current, rows: current.rows.map((row) => (row.id === id ? { ...row, ...patch } : row)) } : current,
+    )
+  }, [])
+
+  return { state, retry, change }
+}
+
+/** A table with its caption, scrollable sideways on a narrow screen, and its loading, failed and empty rows. */
+function StaffTable({
+  caption,
+  columns,
+  state,
+  empty,
+  retry,
+  children,
+}: {
+  caption: string
+  columns: string[]
+  state: ListState<unknown>
+  empty: string
+  retry: () => void
+  children: ReactNode
+}) {
+  const captionId = useId()
+  const notice = (content: ReactNode) => (
+    <tr>
+      <td colSpan={columns.length} className="staff-notice">
+        {content}
+      </td>
+    </tr>
+  )
+
+  let body: ReactNode = children
+  if (state.kind === 'loading') body = notice('Loading…')
+  else if (state.kind === 'failed') {
+    body = notice(
+      <>
+        This list could not be loaded.{' '}
+        <Button variant="secondary" onClick={retry}>
+          Try again
+        </Button>
+      </>,
+    )
+  } else if (state.rows.length === 0) body = notice(empty)
+
+  return (
+    <section className="staff-list">
+      <div className="staff-scroll" role="region" aria-labelledby={captionId} tabIndex={0}>
+        <table className="staff-table">
+          <caption id={captionId}>{caption}</caption>
+          <thead>
+            <tr>
+              {columns.map((column) => (
+                <th key={column} scope="col">
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>{body}</tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
+/** A status change as a button whose name includes the record's code ("Seat UMB-7KQ2XD"). */
+function StatusButton({
+  kind,
+  id,
+  code,
+  status,
+  label,
+  onDone,
+  onError,
+}: {
+  kind: StatusKind
+  id: string
+  code: string
+  status: NewStatus
+  label: string
+  onDone: (status: NewStatus) => void
+  onError: OnError
+}) {
+  const [busy, setBusy] = useState(false)
+  const press = async () => {
+    setBusy(true)
+    try {
+      await changeStatus(kind, id, status)
+      onDone(status)
+    } catch (error) {
+      onError(error)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Button variant="secondary" className="staff-action" loading={busy} aria-label={`${label} ${code}`} onClick={press}>
+      {label}
+    </Button>
+  )
+}
+
+function ReservationLine({
+  reservation,
+  tonight,
+  onSeated,
+  onError,
+}: {
+  reservation: ReservationRow
+  tonight: string
+  onSeated: () => void
+  onError: OnError
+}) {
+  return (
+    <tr>
+      <th scope="row">{reservation.code}</th>
+      <td>{nightLabel(reservation.night, tonight)}</td>
+      <td>{clockTime(new Date(reservation.arrivesAt))}</td>
+      <td>{reservation.party}</td>
+      <td>{reservation.name}</td>
+      <td>{reservation.phone}</td>
+      <td>{STATUS[reservation.status]}</td>
+      <td>
+        {reservation.status === 'booked' ? (
+          <StatusButton
+            kind="reservations"
+            id={reservation.id}
+            code={reservation.code}
+            status="seated"
+            label="Seat"
+            onDone={onSeated}
+            onError={onError}
+          />
+        ) : null}
+      </td>
+    </tr>
+  )
+}
+
+export function ReservationsTable({ onError }: { onError: OnError }) {
+  const { state, retry, change } = useList<ReservationRow>('reservations', onError)
+  return (
+    <StaffTable
+      caption="Reservations"
+      columns={['Code', 'Night', 'Arrives (café time)', 'Party', 'Name', 'Phone', 'Status', 'Change']}
+      state={state}
+      empty="No reservations from tonight on."
+      retry={retry}
+    >
+      {state.kind === 'ready'
+        ? state.rows.map((reservation) => (
+            <ReservationLine
+              key={reservation.id}
+              reservation={reservation}
+              tonight={state.tonight}
+              onSeated={() => change(reservation.id, { status: 'seated' })}
+              onError={onError}
+            />
+          ))
+        : null}
+    </StaffTable>
+  )
+}
+
+function OrderLine({
+  order,
+  tonight,
+  onChanged,
+  onError,
+}: {
+  order: OrderRow
+  tonight: string
+  onChanged: (status: OrderRow['status']) => void
+  onError: OnError
+}) {
+  const button = (status: 'ready' | 'collected', label: string) => (
+    <StatusButton kind="orders" id={order.id} code={order.code} status={status} label={label} onDone={() => onChanged(status)} onError={onError} />
+  )
+  return (
+    <tr>
+      <th scope="row">{order.code}</th>
+      <td>{nightLabel(order.night, tonight)}</td>
+      <td>{clockTime(new Date(order.pickupAt))}</td>
+      <td>{order.name}</td>
+      <td>{order.phone}</td>
+      <td>
+        <ul className="staff-lines">
+          {order.lines.map((line, index) => (
+            <li key={index}>
+              {line.qty} × {line.name}
+            </li>
+          ))}
+        </ul>
+      </td>
+      <td>{formatTotal(order.total)}</td>
+      <td>{STATUS[order.status]}</td>
+      <td>
+        <div className="staff-actions">
+          {order.status === 'placed' ? button('ready', 'Ready') : null}
+          {order.status !== 'collected' ? button('collected', 'Collected') : null}
+        </div>
+      </td>
+    </tr>
+  )
+}
+
+export function OrdersTable({ onError }: { onError: OnError }) {
+  const { state, retry, change } = useList<OrderRow>('orders', onError)
+  return (
+    <StaffTable
+      caption="Orders"
+      columns={['Code', 'Night', 'Pickup (café time)', 'Name', 'Phone', 'Order', 'Total', 'Status', 'Change']}
+      state={state}
+      empty="No orders from tonight on."
+      retry={retry}
+    >
+      {state.kind === 'ready'
+        ? state.rows.map((order) => (
+            <OrderLine
+              key={order.id}
+              order={order}
+              tonight={state.tonight}
+              onChanged={(status) => change(order.id, { status })}
+              onError={onError}
+            />
+          ))
+        : null}
+    </StaffTable>
+  )
+}
+
+export function SubscribersTable({ onError }: { onError: OnError }) {
+  const { state, retry } = useList<SubscriberRow>('subscribers', onError)
+  return (
+    <StaffTable caption="The list" columns={['Email address', 'Joined']} state={state} empty="No one is on the list yet." retry={retry}>
+      {state.kind === 'ready'
+        ? state.rows.map((subscriber) => (
+            <tr key={subscriber.id}>
+              <th scope="row">{subscriber.email}</th>
+              <td>{JOINED.format(new Date(subscriber.joinedAt))}</td>
+            </tr>
+          ))
+        : null}
+    </StaffTable>
+  )
+}
