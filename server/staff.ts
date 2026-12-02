@@ -1,3 +1,4 @@
+import type pg from 'pg'
 import { pool } from './db'
 import { MESSAGES, errorLabel, fail, sameOrigin, type ApiRequest, type Reply } from './http'
 import type { Queryable } from './ratelimit'
@@ -11,13 +12,16 @@ import { readSession, type Session } from './session'
  * by kind only, never with the request (no email, password or cookie reaches a log).
  */
 
+/** The demo role's pool: queries, and one connection at a time for re-seeding (server/demo.ts). */
+export type DemoQueryable = Pick<pg.Pool, 'query' | 'connect'>
+
 /** What a staff function runs against; tests and the e2e server give their own. */
 export interface StaffDeps {
   now?: () => Date
   /** The app's pool: sessions, staff accounts and, for a real session, the records. */
   pool?: () => Queryable
   /** The demo role's pool: a demo session's records, and nothing else. */
-  demoPool?: () => Queryable
+  demoPool?: () => DemoQueryable
   /** How a password is checked (tests count the calls). */
   verify?: (password: string, hash: string) => Promise<boolean>
 }
@@ -28,7 +32,7 @@ export interface StaffCall {
   /** The app's pool. */
   db: Queryable
   /** The demo role's pool, made only when a demo session needs it. */
-  demoDb: () => Queryable
+  demoDb: () => DemoQueryable
   now: Date
 }
 

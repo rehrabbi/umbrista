@@ -5,6 +5,7 @@ import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { orders } from '../api/orders'
 import { reservations } from '../api/reservations'
+import { demo } from '../api/staff/demo'
 import { list } from '../api/staff/list'
 import { login } from '../api/staff/login'
 import { logout } from '../api/staff/logout'
@@ -20,7 +21,8 @@ import { API_PORT, E2E_NOW } from './forms-env'
  *
  *   npx tsx e2e/api-server.ts
  *
- * It needs DATABASE_URL (the app's role, on a migrated database) and RATE_LIMIT_SECRET. The
+ * It needs DATABASE_URL (the app's role, on a migrated database), DEMO_DATABASE_URL (the demo's
+ * role, on the same database) and RATE_LIMIT_SECRET. The
  * functions run on the fixed clock in forms-env.ts. Nothing here is deployed: off Vercel, a client
  * can send any x-real-ip it likes, which the tests do on purpose to get a rate-limit key of their
  * own; nothing outside the tests may rely on it.
@@ -35,6 +37,7 @@ const FUNCTIONS: Record<string, (req: IncomingMessage, res: ServerResponse) => P
   '/api/subscribers': subscribers(deps),
   '/api/staff/login': login(deps),
   '/api/staff/logout': logout(deps),
+  '/api/staff/demo': demo(deps),
   '/api/staff/me': me(deps),
   '/api/staff/list': list(deps),
   '/api/staff/update': update(deps),
