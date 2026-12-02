@@ -59,11 +59,18 @@ describe('vercel.json', () => {
     expect(headersFor(config, '/api/orders')['Cache-Control']).toBe('no-store')
   })
 
-  it('rewrites every page outside /api/ to spa.html, and no function', () => {
-    for (const path of ['/', '/menu', '/journal/first-night', '/nothing/here', '/api']) {
+  it('rewrites every page to spa.html, and no function, asset, media file or frame', () => {
+    for (const path of ['/', '/menu', '/journal/first-night', '/nothing/here', '/api', '/assetsx']) {
       expect(rewriteFor(config, path)).toBe('/spa.html')
     }
-    for (const path of ['/api/orders', '/api/staff/me', '/api/cron/nightly']) {
+    for (const path of [
+      '/api/orders',
+      '/api/staff/me',
+      '/api/cron/nightly',
+      '/assets/Menu-old.js',
+      '/media/missing-640.avif',
+      '/sequences/hero/d/f999.webp',
+    ]) {
       expect(rewriteFor(config, path)).toBeNull()
     }
   })
@@ -143,6 +150,15 @@ describe('siteHandler', () => {
     expect(part.status).toBe(206)
     expect(part.headers.get('content-range')).toBe('bytes 2-5/10')
     expect(await part.text()).toBe('2345')
+  })
+
+  it('answers a missing asset, media file or frame with 404, never with the page', async () => {
+    for (const path of ['/assets/x.js', '/media/missing-640.avif', '/sequences/hero/d/f999.webp']) {
+      const missing = await fetch(`${origin}${path}`)
+      expect(missing.status).toBe(404)
+      expect(missing.headers.get('content-type')).not.toMatch(/html/)
+      expect(await missing.text()).not.toContain('<!doctype html>')
+    }
   })
 
   it('answers no function: /api/ paths that are not files are 404', async () => {

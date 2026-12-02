@@ -44,6 +44,6 @@
       "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
     }
   ],
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/spa.html" }],
+  "rewrites": [{ "source": "/((?!api/|assets/|media/|sequences/).*)", "destination": "/spa.html" }],
   "crons": [{ "path": "/api/cron/nightly", "schedule": "30 4 * * *" }]
 }
