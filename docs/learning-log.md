@@ -802,3 +802,45 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
   scroll frame; one `mapStore` of the drink on screen tells them only when it changes.
 - A test comment that promised a release now asserts it: the far drink's frames are asked for, then
   their sources are cleared when it goes.
+
+## 2026-12-02: Brew's cup for the chosen milk (Task S5)
+
+**Decisions and why.**
+
+- **Only the milk moves the picture** (owner decision). There are three cup films (`cup-crema`,
+  `cup-bloom`, `cup-rosetta`), so `sequenceForMilk` in `src/scene/cup/brewSurface.ts` picks one:
+  no milk the crema, a spot of foam the bloom, whole or oat the rosetta, anything unknown the crema.
+  The beans, roast and method still change the live description and the price, which stay exactly
+  as they were.
+- **No scroll on Brew.** The cup rests at frame 0, its front, on a constant progress store; only the
+  visitor's turn moves it. The turn is read negated, as on the menu, because every clip turns the
+  cup to the left as it plays.
+- **One turn for every cup.** The three films were shot from the same angle on the same set, so a
+  frame index is the same angle in each. The turn store is held by the component that never
+  unmounts and passed to whichever cup is showing, so a new milk keeps the angle, and the new cup's
+  frames load nearest that angle first.
+- **Cross-fade only once the new cup has drawn.** Until its first frame arrives, the new player
+  shows its frame-0 still, which would flash the cup's front through a turned cup. So the old cup
+  stays on top, out of the keyboard's and the reader's way (`inert`, `aria-hidden`), until the new
+  figure reports `data-live="ready"`, then fades out over 0.4 s and unmounts, releasing its frames.
+  Before the visitor's intent no frame can load, so it fades at once to the new still; if the
+  frames are slow it fades anyway after a second. A change during a fade drops the oldest cup, so
+  there are never more than two. Under reduced motion the new still replaces the old at once.
+- **The 3D cup leaves Brew.** `BrewCup.tsx` and its test are removed; Brew no longer imports
+  `SceneHost`. The roast's grade tint (`brewSurface`, `blendBrew`) had no other user and went with
+  it; `HeroCup`, `SceneHost`, three and the models stay until S6.
+
+**Concepts.**
+
+- Two layers in one grid cell (`grid-area: 1 / 1`) stack without absolute positioning, and the
+  cell keeps one layer's size, so a cross-fade moves nothing.
+- Keying the layers by sequence and rendering them in a fixed order means a cup that changes from
+  leaving to current (the visitor picks its milk again mid-fade) keeps its player, canvas and
+  loaded frames; nothing remounts.
+- Adjusting state during render when a prop changes (`if (shown !== current) …`) starts the fade in
+  the same render as the new milk, with no extra commit showing one cup alone.
+
+**Questions to revisit.**
+
+- Whether the old cup should wait for the new one's first frame (as now) or fade at once was
+  decided without seeing it; the owner should look at a milk change on a slow connection.

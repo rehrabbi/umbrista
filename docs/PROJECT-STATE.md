@@ -14,9 +14,9 @@ landing's order and hero (section 2).
 
 **Scroll-played product sequences** (plan `docs/plans/2026-12-02-scroll-video-products.md`, spec
 `docs/specs/2026-12-01-scroll-video-products-design.md`), between Tasks 14 and 15: S1 (the frames),
-S2 (the `FrameSequence` player) and S3 (the landing, pull request #23) are merged into `develop`.
-**S4, the menu's drink turns**, is on `task/s4-menu`, draft pull request #24 into `develop`, with CI
-verifying.
+S2 (the `FrameSequence` player), S3 (the landing, pull request #23) and S4 (the menu, pull request
+#24) are merged into `develop`. **S5, Brew's cup for the chosen milk**, is on `task/s5-brew`, a draft
+pull request into `develop`, with CI verifying.
 
 ## 2. Locked decisions
 
@@ -250,8 +250,8 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
     (the crema, bloom or rosetta photograph by the foam; the level by the fill) and a grade tint on
     the photographs' browns: a pale golden hazel (`#c09560`) for the lightest crema, a deep brown
     (`#553220`) for the darkest, exactly 1 at the house espresso, in ratio between (fix round 1:
-    the first, softer tint did not show the roast under the lamp). `BrewCup.tsx`
-    is the hero cup at rest with a `source` for its coffee, easing each new choice in over 0.6 s
+    the first, softer tint did not show the roast under the lamp). **Replaced in S5** (see Task S5
+    below): the tint, `BrewCup.tsx` and its test are gone. `BrewCup.tsx` was the hero cup at rest with a `source` for its coffee, easing each new choice in over 0.6 s
     (at once under reduced motion). `HeroCup` takes an optional `source`; `liquidSurface` has a
     `uTint` uniform that defaults to (1, 1, 1) and is skipped there, so the landing's cup is
     unchanged.
@@ -451,6 +451,27 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
   - The menu's drink stills (`drink-<id>`, `cup-still` for Last Tram) are no longer read by the menu;
     the items' `still` field and the files stay (snacks still use theirs).
 
+- Task S5, on `task/s5-brew`: Brew's cup for the chosen milk.
+  - `src/scene/cup/brewSurface.ts` now holds only `sequenceForMilk(milk)` and the `CupSequence`
+    type: `none` → `cup-crema`, `spot` → `cup-bloom`, `whole` and `oat` → `cup-rosetta`, anything
+    else → `cup-crema`. `brewSurface`, `blendBrew` and `GRADED_CREMA` (the roast's grade tint) had
+    no user left and are removed with their tests. Only the milk moves the picture (owner decision);
+    the beans, roast and method change the live description and price only, both unchanged.
+  - `src/pages/Brew.tsx`: `CupTurn` plays the milk's cup with `FrameSequence` on a constant
+    progress of 0 (no scroll on Brew: the cup rests at its front), soft mask, eager still (the first
+    paint, 720 or 360 px square), labels "Turn your cup left/right" and "Your cup: use the left and
+    right arrow keys to turn", an alt per cup. The `useTurn` offset is held by `CupTurn` (never
+    unmounted) and read negated, as on the menu, so Turn right, the right arrow and a rightward drag
+    turn the cup right, and the angle holds across a milk change.
+  - **Milk change**: the new cup mounts under the old one in the same grid cell (`.brew-stage`,
+    `.brew-layer`, keyed by sequence in a fixed order). The old layer is `inert` and `aria-hidden`
+    and waits until the new figure is `data-live="ready"` (a `MutationObserver`), or at once
+    before intent, or after 1 s at most; then it fades over `CROSSFADE_MS` (400 ms, `0.4s` in
+    `Brew.css`) and unmounts, releasing its frames. A change during a fade drops the oldest cup, so
+    never more than two players. Under reduced motion the still swaps at once at the same step.
+  - Brew no longer imports `SceneHost` or any 3D. No e2e pointed at Brew's 3D; `e2e/forms.spec.ts`
+    is unchanged.
+
 Not yet: Staff (Task 15) and the nightly job (Task 16).
 
 ## 4. Exact next step
@@ -458,9 +479,11 @@ Not yet: Staff (Task 15) and the nightly job (Task 16).
 Task 14 is merged (pull request #19). Next, in this order, from the scroll-played product
 sequences plan (`docs/plans/2026-12-02-scroll-video-products.md`):
 
-1. **Task S4, the menu's drink turns**: `task/s4-menu`, draft pull request #24 into `develop`,
-   with CI verifying (e2e and Lighthouse on `/menu`, which no longer loads `SceneHost` or three).
-   Fix round 1 (review minors M1 to M4, M7) is pushed. Lighthouse passes on `/menu`; its LCP
+1. **Task S5, Brew's cup for the chosen milk**: `task/s5-brew`, a draft pull request into
+   `develop`, with CI verifying. **Browser checks for the owner**: the cross-fade on a milk change
+   (the old cup waits for the new one's first frame, at most a second), and the cup's size and the
+   soft mask beside the form on a phone and a wide screen.
+2. **Task S4, the menu's drink turns**, is merged (pull request #24). Lighthouse passes on `/menu`; its LCP
    figure is not in the CI log (the reports are written to the runner's disk, not uploaded).
    **Browser checks for the owner** (parked from the review):
    - The drinks' turn direction and speed. Some clips do not turn at a steady speed (on `umbra` the
@@ -474,9 +497,8 @@ sequences plan (`docs/plans/2026-12-02-scroll-video-products.md`):
      little on phones (`svh` against `innerHeight`), the front-facing moment drifts from the exact
      middle and the turn finishes a little before or after the section leaves. If it shows, compute
      the turn in each section's own pixels instead of in bar units.
-2. **Task S5, Brew's cup for the chosen milk.**
-3. **Task S6, removing the 3D** (three.js, the 3D source files the landing and the menu no longer
-   use, the drink models and `npm run models`).
+3. **Task S6, removing the 3D** (three.js, the 3D source files the landing, the menu and Brew no
+   longer use, the drink models and `npm run models`).
 4. Then **Task 15, Staff** (plan Task 15): sign-in, the three lists and the demo entrance, on
    `server/action.ts`'s patterns, `pool('demo')` for demo sessions, and `fail`/`MESSAGES`.
 
