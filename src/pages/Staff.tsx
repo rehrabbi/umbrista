@@ -6,6 +6,10 @@ import { SignIn } from './staff/SignIn'
 import { StaffView } from './staff/StaffView'
 import './Staff.css'
 
+/** The password was right, but the next request carried no session (a cookie that was not kept). */
+const SESSION_LOST =
+  'The sign in did not finish: the session did not reach the server. Check that this site may keep cookies, then sign in again.'
+
 type State = { kind: 'checking' } | { kind: 'signedOut'; notice: string | null } | { kind: 'signedIn'; me: StaffMe }
 
 /**
@@ -30,12 +34,20 @@ export default function Staff() {
     }
   }, [])
 
-  const signedIn = async () => {
+  /**
+   * The server accepted the password: shows the staff view, or answers with the problem for the
+   * sign-in form to show if the session cannot be seen (the form stays, and is free again).
+   */
+  const signedIn = async (): Promise<string | null> => {
     try {
       const me = await whoIsSignedIn()
-      setState(me ? { kind: 'signedIn', me } : { kind: 'signedOut', notice: null })
+      if (me) {
+        setState({ kind: 'signedIn', me })
+        return null
+      }
+      return SESSION_LOST
     } catch (error) {
-      setState({ kind: 'signedOut', notice: error instanceof Error ? error.message : null })
+      return error instanceof Error ? error.message : 'Something went wrong. Please try again in a moment.'
     }
   }
 

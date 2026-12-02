@@ -162,6 +162,35 @@ describe('Staff, signed out', () => {
   })
 })
 
+describe('Staff, signed out, when the session check after sign-in fails', () => {
+  for (const [what, me] of [
+    ['answers 401', () => reply(401, { error: 'Please sign in first.' })],
+    ['fails on the server', () => reply(500, { error: 'Something went wrong on our side.' })],
+  ] as const) {
+    it(`says so and frees the form when the check ${what}`, async () => {
+      let signedInOnce = false
+      server({
+        'GET /api/staff/me': () => (signedInOnce ? me() : reply(401, {})),
+        'POST /api/staff/login': () => {
+          signedInOnce = true
+          return reply(204)
+        },
+      })
+      renderStaff()
+      await userEvent.type(await screen.findByLabelText('Email address'), 'mara@example.com')
+      await userEvent.type(screen.getByLabelText('Password'), 'correct horse battery staple')
+      const button = screen.getByRole('button', { name: 'Sign in' })
+      await userEvent.click(button)
+
+      const alert = await screen.findByText(/sign in did not finish|went wrong on our side/i, { selector: '[role="alert"]' })
+      expect(alert).toBeInTheDocument()
+      await waitFor(() => expect(button).not.toHaveAttribute('aria-busy'))
+      expect(button).not.toHaveAttribute('aria-disabled')
+      expect(screen.getByLabelText('Email address')).toHaveValue('mara@example.com')
+    })
+  }
+})
+
 describe('Staff, signed in', () => {
   it('shows three tables, each named by its caption, tonight first', async () => {
     server(signedIn)

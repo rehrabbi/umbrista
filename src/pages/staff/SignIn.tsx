@@ -10,8 +10,11 @@ import { focusFirstError } from '../forms'
  * The staff sign-in form: an email address and a password, with the autocomplete names a password
  * manager looks for, and nothing that stops one (no blocked paste, no autocomplete="off"). A
  * refusal is announced in the server's own words and the email is kept.
+ *
+ * `onSignedIn` runs after the server accepts the password, and answers with a problem to show if
+ * the page still cannot see a session (null when all is well): the form is then free again.
  */
-export function SignIn({ notice, onSignedIn }: { notice: string | null; onSignedIn: () => Promise<void> }) {
+export function SignIn({ notice, onSignedIn }: { notice: string | null; onSignedIn: () => Promise<string | null> }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fields, setFields] = useState<Record<string, string>>({})
@@ -29,11 +32,16 @@ export function SignIn({ notice, onSignedIn }: { notice: string | null; onSigned
     }
     setSending(true)
     setProblem(null)
+    let outcome: string | null
     try {
       await signIn(parsed.data)
-      await onSignedIn()
+      outcome = await onSignedIn()
     } catch (error) {
-      setProblem(error instanceof StaffError ? error.message : 'Something went wrong. Please try again in a moment.')
+      outcome = error instanceof StaffError ? error.message : 'Something went wrong. Please try again in a moment.'
+    }
+    // On success the page shows the staff view instead of this form; otherwise the form is free again.
+    if (outcome !== null) {
+      setProblem(outcome)
       setSending(false)
     }
   }
