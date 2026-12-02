@@ -122,7 +122,7 @@ export const DRAWN_WAIT_MS = 1000
 const CUPS: readonly CupSequence[] = ['cup-crema', 'cup-bloom', 'cup-rosetta']
 
 const CUP_ALT: Readonly<Record<CupSequence, string>> = {
-  'cup-crema': 'Your cup: an espresso under its golden crema, in a white cup on its saucer.',
+  'cup-crema': 'Your cup: an espresso under its crema, in a white cup on its saucer.',
   'cup-bloom': 'Your cup: a spot of milk foam blooming through the crema, in a white cup on its saucer.',
   'cup-rosetta': 'Your cup: a rosetta of milk poured on the coffee, in a white cup on its saucer.',
 }
