@@ -30,10 +30,13 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
-/** A stand-in app database: the rate limit's first call of the window, and any other query done. */
-function appDatabase() {
+/**
+ * A stand-in app database: the rate limit, at the `count`th call of the window (the first by
+ * default), and any other query done.
+ */
+function appDatabase(count = 1) {
   const query = vi.fn(async (sql: string, _params?: unknown[]) => {
-    if (sql.includes('rate_limits')) return { rows: [{ count: 1, retry_after: 0 }], rowCount: 1 }
+    if (sql.includes('rate_limits')) return { rows: [{ count, retry_after: 1200 }], rowCount: 1 }
     return { rows: [], rowCount: 1 }
   })
   return { query, pool: () => ({ query }) as unknown as Queryable }
@@ -43,7 +46,8 @@ function appDatabase() {
 function currentDemo() {
   const query = vi.fn(async () => ({ rows: [{ '?column?': 1 }], rowCount: 1 }))
   const client = { query, release: vi.fn() }
-  return { query, pool: () => ({ connect: async () => client, query }) as unknown as DemoQueryable }
+  const connect = vi.fn(async () => client)
+  return { query, connect, pool: () => ({ connect, query }) as unknown as DemoQueryable }
 }
 
 /** A demo database that cannot be reached. */
@@ -90,6 +94,18 @@ describe('POST /api/staff/demo', () => {
     expect(insert?.[1]).toEqual([hashToken(token ?? ''), null, true, 7200])
     const limit = app.query.mock.calls.find(([sql]) => sql.includes('rate_limits'))
     expect(limit?.[1]?.slice(1)).toEqual(['staff-demo', 3600, 3600])
+  })
+
+  it('does no demo work when the visitor has started too many: no seed, no session, no ended session', async () => {
+    const app = appDatabase(21)
+    const demoDb = currentDemo()
+    const sent = await start(demo({ pool: app.pool, demoPool: demoDb.pool }), { headers: { ...SAME_SITE, cookie: `umbrista_session=${'A'.repeat(43)}` } })
+    expect(sent).toMatchObject({ status: 429, body: { error: MESSAGES.tooMany }, headers: { 'retry-after': '1200' } })
+    expect(sent.headers['set-cookie']).toBeUndefined()
+    expect(demoDb.connect).not.toHaveBeenCalled()
+    expect(demoDb.query).not.toHaveBeenCalled()
+    // The rate limit and its sweep, and nothing about sessions.
+    expect(app.query.mock.calls.every(([sql]) => sql.includes('rate_limits'))).toBe(true)
   })
 
   it('answers a generic 500 and starts nothing when the demo cannot be reached', async () => {
