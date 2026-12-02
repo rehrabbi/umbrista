@@ -714,6 +714,26 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
 
 - The scrim's strength and the copy's width over the covered film were set without seeing the page
   (no local renders on this machine); the owner should look at them on a wide screen and a phone.
-- The stage lets go of the screen when the last chapter's bottom reaches the bottom of the screen,
-  half a screen before the journey reaches its end, so the last frames play as the stage scrolls
-  away.
+- Whether the copy column (34% of a landscape screen) and the cup right of centre read well on
+  very square screens (below about 1.22:1 the saucer's left edge can reach the column).
+
+**Fix round 1 (review and a look in a browser).**
+
+- **Measure and pin in the same place.** The journey is measured at the middle of the screen
+  (ScrollTrigger `top center` to `bottom center`), but a sticky element pins at the screen's
+  edges. With the stage's whole height given back, it pinned half a screen after the hero had
+  started and let go half a screen before it ended, so the first and last 15 frames played while
+  it slid. Giving back half its height, and adding half a screen after the last chapter (a box
+  inside the journey, since a sticky element stays within its parent's content and padding box
+  only up to its bottom edge), lines the pin up with the measurement.
+- **A dark film needs a dark page under it in both themes.** By day the page colour is light, so
+  the stage and its scrim laid a grey wash over the night frames. Re-declaring the night colour
+  roles on `.journey` keeps everything inside dark and its text light, because every colour there
+  reads a custom property; `color` itself must be set again too, since it is inherited as a
+  computed value from `body`.
+- **Letterbox bars read as a box.** On an upright screen the film now takes its own 16:9 box at
+  full width with its top and bottom faded, instead of a taller box with navy bars.
+- **Keep text off the subject by geometry, not by scrim.** At about 800 px the headline ran over
+  the cup's rim. The film's box now sits a fifth of the screen to the right (its left edge faded)
+  and the copy keeps to a 34% column on the left: the saucer spans 28% to 72% of the frame, so the
+  column ends before the saucer on any screen at least 1.22 times as wide as it is tall.
