@@ -1,6 +1,4 @@
 import { expect, test, type Page } from '@playwright/test'
-import { compare } from './compare'
-import { allowSoftwareGL } from './software-gl'
 
 function collectProblems(page: Page): string[] {
   const problems: string[] = []
@@ -13,8 +11,20 @@ function collectProblems(page: Page): string[] {
   return problems
 }
 
-/** The visitor shows intent (the scenes may start) and brings the cup's chapters near. */
-async function bringCupNear(page: Page) {
+const HERO_FRAME = /\/sequences\/hero\/[dm]\/f(\d{3})\.webp$/
+
+/** Every hero frame the page has fetched so far, by its 0-based index. */
+function watchHeroFrames(page: Page): number[] {
+  const fetched: number[] = []
+  page.on('request', (request) => {
+    const match = HERO_FRAME.exec(new URL(request.url()).pathname)
+    if (match) fetched.push(Number(match[1]) - 1)
+  })
+  return fetched
+}
+
+/** The visitor shows intent (the frames may load) and brings the cup's chapter near. */
+async function bringHeroNear(page: Page) {
   await page.mouse.move(400, 300)
   await page.locator('section[data-chapter="cup"]').scrollIntoViewIfNeeded()
 }
@@ -60,99 +70,67 @@ test('under reduced motion the hero is its poster and there is no video element'
   await expect(page.locator('video')).toHaveCount(0)
 })
 
-test('no 3D is created for the first screen until the visitor shows intent', async ({ page }) => {
-  await allowSoftwareGL(page)
+test('no hero frame beyond frame 0 is fetched, and no canvas made, until the visitor shows intent', async ({ page }) => {
+  const fetched = watchHeroFrames(page)
   await page.goto('/')
   await page.waitForTimeout(2500)
   await expect(page.locator('canvas')).toHaveCount(0)
-  await bringCupNear(page)
-  await expect(page.locator('.cup-scene canvas')).toHaveCount(1, { timeout: 15_000 })
+  expect(fetched.filter((index) => index > 0)).toEqual([])
+  await bringHeroNear(page)
+  await expect(page.locator('.cup-stage canvas')).toHaveCount(1)
+  await expect(page.locator('.cup-stage figure')).toHaveAttribute('data-live', 'ready', { timeout: 15_000 })
+  expect(fetched.length).toBeGreaterThan(1)
 })
 
-test('the cup fades in over its still, exactly aligned, and does not block the page', async ({ page }) => {
+test('the hero sequence fills the screen edge to edge on the page navy, with no box', async ({ page }) => {
   const problems = collectProblems(page)
-  await allowSoftwareGL(page)
-  await page.goto('/')
-  await bringCupNear(page)
-  const host = page.locator('.cup-scene')
-  await expect(host).toHaveAttribute('data-live', 'ready', { timeout: 30_000 })
-  const canvas = host.locator('canvas')
-  const [box, frame] = await Promise.all([canvas.boundingBox(), host.boundingBox()])
-  for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(box![key] - frame![key])).toBeLessThanOrEqual(1)
-  const still = await host.locator('img').boundingBox()
-  for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(still![key] - frame![key])).toBeLessThanOrEqual(1)
-  expect(await canvas.evaluate((el) => getComputedStyle(el.parentElement!).pointerEvents)).toBe('none')
-  // The controls still answer: the buttons send their moves without errors.
-  await page.getByRole('button', { name: 'Splash' }).click()
-  await page.getByRole('button', { name: 'Spin' }).click()
-  await page.waitForTimeout(500)
-  expect(problems).toEqual([])
-})
-
-test('the live cup lands on its still: the same cup, pose and coffee, so the swap does not jump', async ({ page }) => {
-  // The cup waits for intent, loads its model and photographs, compiles and fades in: give it time.
-  test.setTimeout(120_000)
-  // Reduced motion: one still frame drawn on demand at the rest pose, deterministic to compare. At
-  // night (the still is rendered at night), and at the high tier, with the still's shadows.
-  await allowSoftwareGL(page, 'high')
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.clock.setFixedTime(new Date('2026-11-26T22:00:00Z'))
-  await page.goto('/')
-  await bringCupNear(page)
-  const host = page.locator('.cup-scene')
-  await expect(host).toHaveAttribute('data-live', 'ready', { timeout: 90_000 })
-  await page.waitForTimeout(1000)
-  const box = (await host.boundingBox())!
-  const clip = { x: box.x, y: box.y, width: box.width, height: box.height }
-  const bare = '.journey .chapter-copy{visibility:hidden!important}'
-  const live = await page.screenshot({ clip, animations: 'disabled', style: `${bare}.cup-scene > picture{visibility:hidden!important}` })
-  const still = await page.screenshot({
-    clip,
-    animations: 'disabled',
-    style: `${bare}.cup-scene > picture{visibility:visible!important}.cup-scene .scene-canvas{visibility:hidden!important}`,
-  })
-  const { meanDiff, structureDiff, deviation } = await compare(page, live, still)
-  console.log(`cup still vs canvas: meanDiff ${meanDiff.toFixed(2)}, structureDiff ${structureDiff.toFixed(3)}`)
-  // Not blank, and the same cup in the same place: a different pose or coffee scores far higher.
-  expect(deviation).toBeGreaterThan(10)
-  expect(structureDiff).toBeLessThan(0.45)
-  expect(meanDiff).toBeLessThan(20)
-})
-
-test('without WebGL the cup is its still, with no errors', async ({ page }) => {
-  const problems = collectProblems(page)
-  await page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null
-  })
-  await page.goto('/')
-  await bringCupNear(page)
-  await expect(page.locator('.cup-scene img')).toBeVisible()
-  await page.waitForTimeout(1500)
-  await expect(page.locator('canvas')).toHaveCount(0)
-  expect(problems).toEqual([])
-})
-
-test('on a software renderer the cup is its still, with no errors', async ({ page }) => {
-  // This browser's WebGL is SwiftShader; without the test override the site must refuse it.
-  const problems = collectProblems(page)
-  await page.goto('/')
-  await bringCupNear(page)
-  await expect(page.locator('.cup-scene img')).toBeVisible()
-  await page.waitForTimeout(1500)
-  await expect(page.locator('canvas')).toHaveCount(0)
-  expect(problems).toEqual([])
-})
-
-test('every chapter photograph fills the screen edge to edge', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  for (const selector of ['.hero-media', '.dusk-scene', '.chapter-window .chapter-media']) {
-    const media = page.locator(selector)
-    await media.scrollIntoViewIfNeeded()
-    const box = await media.boundingBox()
-    expect(box!.x, selector).toBe(0)
-    expect(box!.width, selector).toBe(1440)
-    const radius = await media.evaluate((el) => getComputedStyle(el).borderRadius)
-    expect(radius, selector).toBe('0px')
+  await bringHeroNear(page)
+  const stage = page.locator('.cup-stage')
+  await expect(stage.locator('figure')).toHaveAttribute('data-live', 'ready', { timeout: 15_000 })
+  await expect(stage.locator('figure')).toHaveAttribute('data-fit', 'cover')
+  const [box, canvas] = await Promise.all([stage.boundingBox(), stage.locator('canvas').boundingBox()])
+  expect(box!.x).toBe(0)
+  expect(box!.width).toBe(1440)
+  expect(Math.round(box!.height)).toBe(900)
+  for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(canvas![key] - box![key])).toBeLessThanOrEqual(1)
+  for (const element of [stage, stage.locator('figure'), stage.locator('.frame-sequence__media')]) {
+    expect(await element.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('0px')
   }
+  // The stage never takes a click, a selection or a scroll from the copy over it.
+  expect(await stage.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none')
+  expect(problems).toEqual([])
+})
+
+test('on a phone held upright the whole cup is shown, letterboxed on the navy', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await bringHeroNear(page)
+  const figure = page.locator('.cup-stage figure')
+  await expect(figure).toHaveAttribute('data-fit', 'contain')
+  await expect(figure).toHaveAttribute('data-live', 'ready', { timeout: 15_000 })
+  // The phone tier, and the stage no wider than the screen.
+  await expect(figure.locator('img')).toHaveAttribute('src', /\/sequences\/hero\/m\//)
+  const box = await page.locator('.cup-stage').boundingBox()
+  expect(box!.x).toBe(0)
+  expect(box!.width).toBe(390)
+})
+
+test('under reduced motion each chapter shows its own still of the hero, and there is no canvas', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const problems = collectProblems(page)
+  await page.goto('/')
+  await page.mouse.move(400, 300)
+  await expect(page.locator('.cup-stage')).toHaveCount(0)
+  const stills = { cup: 16, dusk: 46, window: 76, 'last-cup': 106 }
+  for (const [id, file] of Object.entries(stills)) {
+    const image = page.locator(`section[data-chapter="${id}"] img`)
+    await image.scrollIntoViewIfNeeded()
+    await expect(image).toHaveAttribute('src', `/sequences/hero/d/f${String(file).padStart(3, '0')}.webp`)
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
+  }
+  await page.waitForTimeout(500)
+  await expect(page.locator('canvas')).toHaveCount(0)
+  expect(problems).toEqual([])
 })
