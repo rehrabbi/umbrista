@@ -15,6 +15,7 @@
     "typecheck": "tsc -b",
     "migrate": "tsx scripts/migrate.ts",
     "create-staff": "tsx scripts/create-staff.ts",
+    "seed-demo": "tsx scripts/seed-demo.ts",
     "e2e": "playwright test",
     "wordmark": "node scripts/outline-wordmark.mjs",
     "icons": "tsx scripts/render-icons.mjs",
