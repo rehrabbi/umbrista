@@ -128,7 +128,11 @@ once the whole site is built.
 ### Changed
 
 - The demo's database role may now change only a demo record's status and who changed it and when
-  (migration 0006); it could change any column of the demo tables before.
+  (migration 0006); it could change any column of the demo tables before. It also can no longer run
+  anything in the real schema, and the site's own role can no longer delete a sign-up or an order
+  line (no part of the site ever did; an order's lines still go with the order).
+- On the staff page, focus moves to the new view after signing in or out and after starting or
+  leaving the demo, instead of being lost with the button that was pressed.
 - Brew-your-own's cup is now a product film of the cup, turned by hand: a sideways drag, the arrow
   keys, or "Turn your cup left" and "Turn your cup right". It shows the chosen milk: the espresso's
   crema with no milk, a spot of foam blooming through it, or a rosetta for whole or oat milk. The

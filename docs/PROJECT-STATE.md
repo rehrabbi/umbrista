@@ -625,10 +625,14 @@ canvas (`src/sequence/`).
     close either way. On the Hobby plan a daily cron may fire at any minute within its hour (04:00 to
     04:59 UTC), still after closing.
   - **Migration `0006_nightly.sql`** (review M7): the job never uses the owner. `umbrista_app`
-    already had `DELETE` on every table the job deletes from (0001), so it gets nothing new.
+    already had `DELETE` on every table the job deletes from (0001), so it gets nothing new, and
+    loses the `DELETE` it never used on `public.subscribers` and `public.order_lines` (an order's
+    lines go by the foreign key's cascade, which runs with the table owner's rights).
     `umbrista_demo`'s table-wide `UPDATE` (0002) is narrowed to `UPDATE (status, status_changed_at,
     status_changed_by)` on `demo.reservations` and `demo.orders`, and taken away on
-    `demo.order_lines` and `demo.subscribers`; the seed only deletes and inserts.
+    `demo.order_lines` and `demo.subscribers`; the seed only deletes and inserts. It also loses
+    `EXECUTE` on `public.demo_session` (sessions are read through the app's role), so it has no
+    privilege on any table or function in `public`.
   - **Page**: signed out, "No account?" and a "Try the staff view" button under the sign-in form
     (`src/pages/staff/DemoEntry.tsx`; a refusal is said in a `role="alert"` line and the button is
     free again). In a demo session the same tables and buttons, under a banner, a region named
@@ -648,6 +652,27 @@ canvas (`src/sequence/`).
     leaving) and `e2e/staff-demo.spec.ts` (start, banner and seed rows, seat a demo table, `demo`
     changed and `public` did not, leave). CI's e2e job now has `DEMO_DATABASE_URL` and sets the demo
     role's test-only password.
+  - **Fix round 1** (the Task 16 review: I1, M1 to M4, M6):
+    - I1 and M6 as in the migration above, with `server/migrations.test.ts` asserting the app role
+      may delete only from `reservations`, `orders`, `sessions`, `rate_limits` and
+      `idempotency_keys`, that an order's lines still go with it, and that the demo role cannot run
+      `demo_session`.
+    - M1: `ensureDemo` checks for drift again once the seed's lock is held
+      (`seedDemo(client, now, { onlyIfDrifted: true })` writes nothing and answers null when the
+      demo is current), so starts arriving together re-seed once.
+    - M2: a test that a refused (429) start never reaches the demo database or the sessions.
+    - M3: the retention deletes run in one transaction on one connection; any failure rolls them all
+      back (nothing half deleted), the re-seed still runs, and the reply is a generic 500 with a
+      code-only log. Tested both ways.
+    - M4: after signing in or starting the demo, focus moves to "Signed in as" or the demo banner
+      (`tabIndex={-1}`); after signing out, leaving the demo or a session ending, to the email
+      field. On first arrival focus stays where the route puts it (the `h1`).
+  - **Left as is (review M5)**: rate-limit rows and repeat-protection keys can live up to about 48
+    hours without traffic. A row written just after a run passes 24 hours a day later, and the next
+    run can be most of a day after that; with traffic the per-request sweeps close the gap. "Deleted
+    after 24 hours" and "a scheduled job deletes whatever has passed these limits every night" stay
+    literally true. If exactness is wanted later, say "deleted within a day of passing these
+    limits".
 
 ## 4. Exact next step
 
