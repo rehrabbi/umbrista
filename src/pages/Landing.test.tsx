@@ -139,7 +139,16 @@ describe('Landing', () => {
   it('keeps every later chapter’s headline as text, in order', () => {
     renderLanding()
     expect(chapterLines()).toEqual(CHAPTERS.slice(1).map((chapter) => chapter.line))
-    expect(screen.getByText('Rain on the glass, a lamp overhead, and nobody asking you to leave.')).toBeInTheDocument()
+    expect(screen.getByText('Drawn by hand in a single pour, and nobody asking you to leave.')).toBeInTheDocument()
+  })
+
+  it('tells chapters 3 and 4 as the pour and the rosetta, in the owner’s words', () => {
+    const { container } = renderLanding()
+    const mark = (id: string) => container.querySelector(`section[data-chapter="${id}"] .chapter-mark`)?.textContent
+    expect(mark('dusk')).toBe('03 The pour')
+    expect(mark('window')).toBe('04 The rosetta')
+    expect(screen.getByRole('heading', { level: 2, name: 'The milk goes in from high, and blooms up through the crema.' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'One pour, one leaf at a time, for whoever is still here at two.' })).toBeInTheDocument()
   })
 
   it('opens on the craft film: its poster is the one priority image, edge to edge', () => {

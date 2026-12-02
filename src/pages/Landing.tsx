@@ -212,7 +212,7 @@ export function Landing() {
           <div className="chapter-copy">
             <ChapterMark index={3} title={WINDOW.title} />
             <h2 className="chapter-line">{WINDOW.line}</h2>
-            <p className="chapter-note">Rain on the glass, a lamp overhead, and nobody asking you to leave.</p>
+            <p className="chapter-note">Drawn by hand in a single pour, and nobody asking you to leave.</p>
           </div>
         </Chapter>
 

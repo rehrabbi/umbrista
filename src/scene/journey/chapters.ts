@@ -60,16 +60,16 @@ export const CHAPTERS: readonly Chapter[] = [
   },
   {
     id: 'dusk',
-    title: 'Dusk on the street',
-    line: 'The street goes blue, and the lamps come on one by one.',
+    title: 'The pour',
+    line: 'The milk goes in from high, and blooms up through the crema.',
     // Looking down into the cup as the milk goes in.
     camera: { from: [100, 48, 1.0], to: [175, 34, 0.96] },
     still: 'street-dusk',
   },
   {
     id: 'window',
-    title: 'The window',
-    line: 'A table by the glass, kept for whoever needs it at two.',
+    title: 'The rosetta',
+    line: 'One pour, one leaf at a time, for whoever is still here at two.',
     // The art, from above, turning slowly.
     camera: { from: [175, 34, 0.96], to: [250, 40, 0.98] },
     still: 'rain-window',
