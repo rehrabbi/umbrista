@@ -26,6 +26,9 @@ describe('passwords', () => {
   })
 
   it('keeps a dummy hash at the real cost, which no password matches', async () => {
+    // A full 60-character bcrypt hash: bcryptjs answers false at once, with no work, for any other
+    // length, which would make an unknown email quicker to refuse than a known one.
+    expect(DUMMY_HASH).toMatch(/^\$2b\$12\$[./A-Za-z0-9]{53}$/)
     expect(bcrypt.getRounds(DUMMY_HASH)).toBe(COST)
     expect(await verifyPassword('a long staff password', DUMMY_HASH)).toBe(false)
   })
