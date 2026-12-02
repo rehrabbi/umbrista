@@ -20,6 +20,23 @@ somewhere it should not be, make a new one and replace it everywhere.
   for a password hidden, and Git Bash under mintty cannot (see `docs/PROJECT-STATE.md`, section 5).
 - `develop` is green in CI, and the release to `main` is decided (section 6 of
   `docs/PROJECT-STATE.md`). Vercel builds previews from any branch; production is `main` only.
+- `psql`, PostgreSQL's command-line client, to set the roles' passwords (section 1). On Windows the
+  PostgreSQL installer can install the command-line tools alone; `psql --version` confirms it.
+
+### The clipboard
+
+Some secrets have to travel through the clipboard (into Vercel's fields, and into `psql`'s hidden
+prompts). Windows 11 can keep every copied item in its clipboard history and sync it to other
+devices, where clearing the current item does not reach. Before you start:
+
+1. Settings, System, Clipboard: check that **"Share across your devices"** (cloud clipboard sync) is
+   **off**. Turn **Clipboard history** off for this session too, if you can.
+2. When you have finished each section that copied a secret, clear the current item, then the
+   history: press **Win+V** and choose **Clear all**.
+
+   ```powershell
+   Set-Clipboard -Value ' '
+   ```
 
 ### Making a secret without printing it
 
@@ -29,11 +46,7 @@ This makes 32 random bytes as 64 hex characters and puts them on the clipboard. 
 node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))" | Set-Clipboard
 ```
 
-Paste it where it goes at once, then clear the clipboard:
-
-```powershell
-Set-Clipboard -Value ' '
-```
+Paste it where it goes at once, then clear the clipboard and its history as above.
 
 ## 1. The database (Neon)
 
@@ -57,28 +70,53 @@ Set-Clipboard -Value ' '
    This creates the tables, the `demo` schema and the two roles the functions use, `umbrista_app`
    and `umbrista_demo`, **without passwords**. Migrations are forward-only: never edit or delete one
    that has run here.
-5. Give each role its own password, one at a time. For `umbrista_app`:
+5. Give each role its own password with `psql`'s `\password`, which sends the server only a
+   salted hash (SCRAM), never the password itself, and keeps nothing in a query history. Do one role
+   at a time, all in one PowerShell window, from the repository's folder. Do section 2, steps 1 to
+   3, first, so the Vercel project exists and each connection string goes straight into its field
+   (section 2, step 4). For `umbrista_app`:
 
-   ```powershell
-   $password = node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))"
-   "ALTER ROLE umbrista_app WITH PASSWORD '$password';" | Set-Clipboard
-   ```
+   1. Make the password in a variable and put it on the clipboard, with nothing shown:
 
-   Paste and run that statement as the owner role in Neon's SQL editor. If the editor keeps a
-   history of queries, delete that entry. (With `psql` installed, `\password umbrista_app` while
-   connected as the owner does the same and never shows the password.) Then build the role's pooled
-   connection string from the pooled host and your database's name, still without printing it:
+      ```powershell
+      $password = node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))"
+      $password | Set-Clipboard
+      ```
 
-   ```powershell
-   "postgresql://umbrista_app:$password@<pooled host>/<database>?sslmode=require" | Set-Clipboard
-   ```
+   2. Connect as the owner role over the direct host, reading its string from `.env` (step 3), so
+      neither the screen nor the shell's history shows it:
 
-   That is `DATABASE_URL` (section 2). Paste it into Vercel straight away, then
-   `Remove-Variable password` and clear the clipboard. Do the same for `umbrista_demo`, whose pooled
-   string is `DEMO_DATABASE_URL`.
+      ```powershell
+      $owner = (Select-String -Path .env -Pattern '^MIGRATE_DATABASE_URL=(.+)$').Matches[0].Groups[1].Value
+      psql $owner
+      ```
+
+   3. At the `psql` prompt, set the role's password, pasting it at both hidden prompts (Ctrl+V or a
+      right-click in Windows Terminal; nothing shows), then quit:
+
+      ```
+      \password umbrista_app
+      \q
+      ```
+
+   4. Build the role's pooled connection string from the pooled host and your database's name,
+      still without printing it, and paste it into Vercel as `DATABASE_URL` (section 2, step 4):
+
+      ```powershell
+      "postgresql://umbrista_app:$password@<pooled host>/<database>?sslmode=require" | Set-Clipboard
+      ```
+
+   5. `Remove-Variable password, owner`, then clear the clipboard and its history (section 0).
+
+   Then the same for `umbrista_demo`, with one difference at step 4: its pooled string is
+   `DEMO_DATABASE_URL`, and it goes **both** into Vercel **and** into your local `.env` (replace the
+   empty `DEMO_DATABASE_URL=` line in an editor), before step 5. Section 3 needs it there to seed the
+   demo, and once the variable is removed the password cannot be read back from anywhere: Vercel's
+   sensitive variables are write-only.
 
    The two roles must have different passwords. If a connection is refused, compare the string's
-   other parameters with the one Neon shows for the owner role.
+   other parameters with the one Neon shows for the owner role. A role password that is lost is not
+   a problem: set a new one the same way, replace it in Vercel and redeploy (section 6).
 
 ## 2. The project (Vercel)
 
@@ -86,7 +124,9 @@ Set-Clipboard -Value ' '
    plan). Name the project `umbrista`, so production is `https://umbrista.vercel.app`, or the
    closest free name Vercel offers.
 2. Build settings: framework preset **Vite**, build command `npm run build`, output directory
-   `dist`. The Node version comes from `package.json` (`engines`: 24).
+   `dist`. Vercel takes the Node version from `package.json`'s `engines` (`>=24`), which it reads
+   as the newest major it offers, with a warning in the build log; pinning it to `24.x` is parked in
+   `docs/PROJECT-STATE.md`.
 3. Settings, Git: set the **production branch to `main`**. Every other branch and every pull request
    gets a preview deployment.
 4. Settings, Environment Variables. Add each of these for **Production** and **Preview**, marked
@@ -117,28 +157,34 @@ Both run from your machine against Neon, with `.env` from section 1.
    ```
 
    There is no sign-up page; this is the only way in.
-2. Seed the staff demo once. Put `umbrista_demo`'s pooled string in `.env` as `DEMO_DATABASE_URL`
-   for this run, then:
+2. Seed the staff demo once. `.env` already holds `umbrista_demo`'s pooled string as
+   `DEMO_DATABASE_URL` (section 1, step 5), so:
 
    ```powershell
    npm run seed-demo
    ```
 
-   It prints only how many records it wrote. (Starting the demo on the staff page also seeds it when
-   it is not current, so this only saves the first visitor the wait.)
-3. Remove the role strings from `.env` again if you do not need them locally. The owner string can
-   stay for the next migration, or go too; it lives in Neon either way.
+   It prints only how many records it wrote. This step is optional: starting the demo on the
+   staff page also seeds it when it is not current, so it only saves the first visitor the wait. If
+   the string is not in `.env`, skip it rather than resetting the role's password.
+3. Delete the `DEMO_DATABASE_URL` value from `.env` again; nothing local needs it. The owner string
+   can stay for the next migration, or go too; it lives in Neon either way.
 
 ## 4. Checking a preview
 
 Open a pull request (or push a branch) and wait for Vercel's preview link on the pull request.
-Previews sit behind Vercel's own sign-in by default, so the browser checks work as they are; for
-`curl`, use the production address once it exists (section 5), or check the same headers in the
-browser's developer tools (Network, the page's own request, Response Headers). In PowerShell, type
+
+**Previews sit behind Vercel's own sign-in** (Deployment Protection, on by default), so `curl` gets
+Vercel's sign-in answer there, not the site's. The simplest correct way is the browser, signed in
+to Vercel: on the preview, open the developer tools and read each answer's headers in Network (the
+page's own request, Response Headers), and send the method checks from the Console as below. Run
+the same checks with `curl` on the production address after the release (section 5), which is
+public. (A protection-bypass secret for automation would also let `curl` through, but it is one
+more secret to make and guard, for checks the browser already does.) In PowerShell, type
 `curl.exe`: plain `curl` there is a different command with other flags.
 
-1. **Headers on every route.** `curl.exe -sI https://<site>/`, then `/menu`, `/staff` and
-   `/api/staff/me`. Each answer carries:
+1. **Headers on every route.** `/`, `/menu`, `/staff` and `/api/staff/me` (in Network on the
+   preview; `curl.exe -sI https://<site>/` and so on on production). Each answer carries:
    - `content-security-policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`
    - `strict-transport-security: max-age=63072000; includeSubDomains; preload`
    - `x-content-type-options: nosniff`, `referrer-policy: strict-origin-when-cross-origin`,
@@ -146,16 +192,34 @@ browser's developer tools (Network, the page's own request, Response Headers). I
      `permissions-policy` that denies camera, microphone, geolocation, payment and usb;
    - on `/staff` and `/api/staff/me` also `x-robots-tag: noindex`; on `/api/staff/me`
      `cache-control: no-store` and status 401 (no session).
-2. **Only the listed methods.** `curl.exe -s -o NUL -w "%{http_code}\n" -X PUT https://<site>/api/orders`
-   answers `405` (and `curl.exe -s -D - -o NUL -X DELETE https://<site>/api/staff/me` shows `allow: GET`).
-3. **No Content Security Policy errors.** Open `/`, `/menu`, `/brew`, `/visit`, `/reserve` and
+
+   **`/api/staff/me` answering 401 (not 500) is the sign-off for gate (a)**: it is the first time
+   a function runs on Vercel's own runtime and compiler, which CI's `npm run check:functions`
+   only imitates. A 500 with `ERR_MODULE_NOT_FOUND` in the function's log means the ES module
+   loading still fails there (section 6).
+2. **Only the listed methods.** In the preview's Console:
+
+   ```js
+   const put = await fetch('/api/orders', { method: 'PUT' }); [put.status, put.headers.get('allow')]
+   const del = await fetch('/api/staff/me', { method: 'DELETE' }); [del.status, del.headers.get('allow')]
+   ```
+
+   They answer `[405, 'POST']` and `[405, 'GET']`. On production:
+   `curl.exe -s -o NUL -w "%{http_code}\n" -X PUT https://<site>/api/orders` prints `405`, and
+   `curl.exe -s -D - -o NUL -X DELETE https://<site>/api/staff/me` shows `allow: GET`.
+3. **A missing file is a 404.** `/assets/does-not-exist.js` (and `/media/does-not-exist.avif`)
+   answer 404 with Vercel's own page, not the app's HTML. Note whether that 404 carries
+   `cache-control: public, max-age=31536000, immutable`: if Vercel sends the header rules on a
+   miss too, a browser could keep a missing chunk's 404 for a year, which matters after an Instant
+   Rollback. If it does, record it in `docs/PROJECT-STATE.md` and shorten the `/assets/` rule.
+4. **No Content Security Policy errors.** Open `/`, `/menu`, `/brew`, `/visit`, `/reserve` and
    `/staff` with the browser's console open: nothing is refused.
-4. **The forms, end to end.** Reserve a table, order ahead and join the list. Each ends on its
+5. **The forms, end to end.** Reserve a table, order ahead and join the list. Each ends on its
    confirmation, with the note that Umbrista is a design project.
-5. **The staff demo.** On `/staff`, "Try the staff view": the invented records show, a demo
+6. **The staff demo.** On `/staff`, "Try the staff view": the invented records show, a demo
    reservation can be seated, and "Leave the demo" ends it.
-6. **A real sign-in (gate (f)).** Sign in with the account from section 3, seat the reservation
-   you made in step 4, and sign out. This proves the staff functions accept the preview's own
+7. **A real sign-in (gate (f)).** Sign in with the account from section 3, seat the reservation
+   you made in step 5, and sign out. This proves the staff functions accept the preview's own
    origin.
 
 ## 5. Going live
@@ -180,8 +244,9 @@ browser's developer tools (Network, the page's own request, Response Headers). I
   against the newest schema, so every migration must keep the previous release working (add
   columns and tables; never drop or rename what the live code still uses). Mend a bad migration
   with a new one, never by editing or deleting the old.
-- **A leaked secret**: make a new one, replace it in Vercel (and in Neon, for a role password:
-  `ALTER ROLE ... PASSWORD`, as in section 1), and redeploy so the functions read it.
+- **A leaked or lost secret**: make a new one, replace it in Vercel (and in Neon, for a role
+  password: `\password <role>` in `psql`, as in section 1), and redeploy so the functions read it.
+  A lost password needs no other repair; nothing else stores it.
 - **Functions failing**: the function logs in Vercel name the error's kind and code only, never the
   request. `ERR_MODULE_NOT_FOUND` there means a relative import lost its `.js` extension; CI's
   `npm run check:functions` should have caught it first.
