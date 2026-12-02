@@ -15,11 +15,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      // Headless Chromium has no GPU: SwiftShader gives it a software WebGL so the 3D host can mount.
-      use: {
-        ...devices['Desktop Chrome'],
-        launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
-      },
+      use: { ...devices['Desktop Chrome'] },
     },
   ],
   webServer: [

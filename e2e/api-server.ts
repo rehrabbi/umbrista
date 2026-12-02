@@ -45,7 +45,6 @@ const TYPES: Record<string, string> = {
   '.woff2': 'font/woff2',
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
-  '.glb': 'model/gltf-binary',
   '.wasm': 'application/wasm',
   '.txt': 'text/plain; charset=utf-8',
 }

@@ -40,7 +40,6 @@ export const MENU: readonly MenuItem[] = [
     price: 280,
     category: 'coffee',
     sequence: 'cup-crema',
-    still: 'cup-still',
   },
   {
     id: 'fog-line',
@@ -49,7 +48,6 @@ export const MENU: readonly MenuItem[] = [
     price: 340,
     category: 'coffee',
     sequence: 'fog-line',
-    still: 'drink-fog-line',
   },
   {
     id: 'lantern',
@@ -58,7 +56,6 @@ export const MENU: readonly MenuItem[] = [
     price: 420,
     category: 'coffee',
     sequence: 'lantern',
-    still: 'drink-lantern',
   },
   {
     id: 'sodium',
@@ -67,7 +64,6 @@ export const MENU: readonly MenuItem[] = [
     price: 460,
     category: 'coffee',
     sequence: 'sodium',
-    still: 'drink-sodium',
   },
   {
     id: 'night-ferry',
@@ -76,7 +72,6 @@ export const MENU: readonly MenuItem[] = [
     price: 480,
     category: 'coffee',
     sequence: 'night-ferry',
-    still: 'drink-night-ferry',
   },
   {
     id: 'low-tide',
@@ -85,7 +80,6 @@ export const MENU: readonly MenuItem[] = [
     price: 520,
     category: 'coffee',
     sequence: 'low-tide',
-    still: 'drink-low-tide',
   },
   {
     id: 'umbra',
@@ -94,7 +88,6 @@ export const MENU: readonly MenuItem[] = [
     price: 490,
     category: 'coffee',
     sequence: 'umbra',
-    still: 'drink-umbra',
   },
   {
     id: 'wet-cobble',
@@ -103,7 +96,6 @@ export const MENU: readonly MenuItem[] = [
     price: 470,
     category: 'coffee',
     sequence: 'wet-cobble',
-    still: 'drink-wet-cobble',
   },
   {
     id: 'three-oclock',
@@ -112,7 +104,6 @@ export const MENU: readonly MenuItem[] = [
     price: 540,
     category: 'coffee',
     sequence: 'three-oclock',
-    still: 'drink-three-oclock',
   },
   {
     id: 'burnt-custard-tart',

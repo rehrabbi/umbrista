@@ -6,8 +6,7 @@ import { createStore, type ReadonlyStore, type Store } from './store'
  * offset in frames, held in a store outside React, so a drag redraws the canvas and nothing else.
  *
  * Vertical swipes and pinches stay the page's (the surface sets `touch-action: pan-y pinch-zoom`):
- * a drag only takes the pointer once it has gone INTENT_PX sideways, more than up or down. This is
- * the same rule the 3D cup's drag surface used (src/scene/cup/CupControls.tsx).
+ * a drag only takes the pointer once it has gone INTENT_PX sideways, more than up or down.
  */
 
 /** Sideways travel, in CSS pixels, before a drag is taken as turning rather than scrolling. */

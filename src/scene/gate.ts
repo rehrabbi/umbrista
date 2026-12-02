@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 
 /*
- * When the page's 3D scenes may start. Creating the first WebGL context and evaluating three.js cost
- * a few hundred milliseconds of main thread, so nothing 3D starts while the visitor is only looking
- * at the first screen: the photograph is there already. The gate opens on the visitor's first sign
+ * When the page's frame sequences may start. Decoding a sequence's frames costs main thread and
+ * bandwidth, so no sequence starts while the visitor is only looking at the first screen: the
+ * photograph is there already. The gate opens on the visitor's first sign
  * of intent (a pointer moving, a touch, a key, a wheel or a scroll), or on its own once the page has
  * loaded and been quiet for QUIET_MS. It opens once per page view and stays open, so a scene that
  * arrives later, on another route, starts at once.

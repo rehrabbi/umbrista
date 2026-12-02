@@ -28,31 +28,11 @@ const VP9_CRF = 30
 const H264_CRF = 22
 
 const STILLS = ['street-dusk', 'rain-window', 'crema-macro']
-// Stills with a transparent background, kept transparent in both formats: the hero cup, rendered
-// from its own model by `npm run cup-still`, which the live cup replaces in place.
-const ALPHA_STILLS = ['cup-still']
-// The menu's drinks, from their approved studio stills (docs/brand.md): what the bar and the counter
-// show before the 3D arrives, and for good under reduced motion or without WebGL. One drink fills at
-// most one screen, so 640 and 1280 px are enough there; 320 px is for the counter, where each is
-// about 7rem across from the first paint and should cost the first screen as little as it can.
-// Drink 1, Last Tram, is the cup and uses cup-still.
-const DRINK_STILLS = ['fog-line', 'lantern', 'sodium', 'night-ferry', 'low-tide', 'umbra', 'wet-cobble', 'three-oclock']
-const DRINK_WIDTHS = [320, 640, 1280]
+// The menu's drinks have no stills here: each is the first frame of its turn (npm run frames).
 const SNACK_WIDTHS = [640, 1280]
 // The night snacks, from their approved studio stills (docs/brand.md), on the menu's snack cards.
 const SNACK_STILLS = ['burnt-custard-tart', 'olive-oil-orange-cake', 'dark-chocolate-sea-salt']
 const LOOPS = [{ name: 'steam-loop', file: 'steam-loop.mp4' }]
-// Textures for the 3D scenes: square WebP only (a WebGL texture loads through a plain image, with no
-// <picture> to fall back from AVIF), at 768 px and 512 px for the low quality tier. The hero cup's
-// coffee surfaces, photographed from above (docs/brand.md). The cup is never more than about 700 CSS
-// px across; at 1024 px the espresso's finely flecked crema was still 222 KB at quality 60.
-const TEXTURES = [
-  { name: 'surface-espresso', file: 'surfaces/1-espresso.png' },
-  { name: 'surface-bloom', file: 'surfaces/2-milk-bloom.png' },
-  { name: 'surface-rosetta', file: 'surfaces/3-lamp-rosetta.png' },
-]
-const TEXTURE_WIDTHS = [768, 512]
-const TEXTURE_QUALITY = 55
 
 const BITEXACT = ['-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact']
 // Decode and scale on one thread too (the encoders already are): the build never loads every core.
@@ -114,20 +94,16 @@ function build(outName, make) {
   console.log(`  ${outName}  ${(statSync(path).size / 1024).toFixed(0)} KB`)
 }
 
-function stillSet(input, name, aspect, sourceWidth, extraInput = [], alpha = false, sizes = IMAGE_WIDTHS) {
+function stillSet(input, name, aspect, sourceWidth, extraInput = [], sizes = IMAGE_WIDTHS) {
   const widths = sizes.filter((w) => w <= sourceWidth)
   for (const w of widths) {
     const scale = `scale=${w}:${heightFor(w, aspect)}:flags=lanczos`
-    // AVIF carries transparency as a second, greyscale image beside the colour one.
-    const avifPicture = alpha
-      ? ['-filter_complex', `[0]${scale},format=yuva420p,split[c][a];[a]alphaextract[a]`, '-map', '[c]', '-map', '[a]']
-      : ['-vf', `${scale},format=yuv420p`]
     build(`${name}-${w}.avif`, (out) =>
-      run('ffmpeg', ['-v', 'error', '-y', ...ONE_THREAD, ...extraInput, '-i', input, ...avifPicture, ...BITEXACT,
+      run('ffmpeg', ['-v', 'error', '-y', ...ONE_THREAD, ...extraInput, '-i', input, '-vf', `${scale},format=yuv420p`, ...BITEXACT,
         '-c:v', 'libaom-av1', '-crf', String(AVIF_CRF), '-b:v', '0', '-cpu-used', '4', '-row-mt', '0', '-threads', '1',
         '-still-picture', '1', '-frames:v', '1', out]))
     build(`${name}-${w}.webp`, (out) =>
-      run('ffmpeg', ['-v', 'error', '-y', ...ONE_THREAD, ...extraInput, '-i', input, '-vf', alpha ? `${scale},format=yuva420p` : scale, ...BITEXACT,
+      run('ffmpeg', ['-v', 'error', '-y', ...ONE_THREAD, ...extraInput, '-i', input, '-vf', scale, ...BITEXACT,
         '-c:v', 'libwebp', '-quality', String(WEBP_QUALITY), '-compression_level', '6', '-frames:v', '1', out]))
   }
   return widths
@@ -148,44 +124,13 @@ for (const name of STILLS) {
   entries[name] = { kind: 'still', aspect, widths: stillSet(input, name, aspect, size.width) }
 }
 
-for (const name of ALPHA_STILLS) {
-  console.log(name)
-  const input = requireMaster(`${name}.png`)
-  const size = dimensions(input)
-  const aspect = aspectOf(size)
-  entries[name] = { kind: 'still', aspect, widths: stillSet(input, name, aspect, size.width, [], true) }
-}
-
-for (const drink of DRINK_STILLS) {
-  const name = `drink-${drink}`
-  console.log(name)
-  const input = requireMaster(`drinks/${drink}.png`)
-  const size = dimensions(input)
-  const aspect = aspectOf(size)
-  entries[name] = { kind: 'still', aspect, widths: stillSet(input, name, aspect, size.width, [], false, DRINK_WIDTHS) }
-}
-
 for (const snack of SNACK_STILLS) {
   const name = `snack-${snack}`
   console.log(name)
   const input = requireMaster(`snacks/${snack}.png`)
   const size = dimensions(input)
   const aspect = aspectOf(size)
-  entries[name] = { kind: 'still', aspect, widths: stillSet(input, name, aspect, size.width, [], false, SNACK_WIDTHS) }
-}
-
-for (const texture of TEXTURES) {
-  console.log(texture.name)
-  const input = requireMaster(texture.file)
-  const size = dimensions(input)
-  if (size.width !== size.height) fail(`${texture.file} must be square`)
-  const widths = TEXTURE_WIDTHS.filter((w) => w <= size.width)
-  for (const w of widths) {
-    build(`${texture.name}-${w}.webp`, (out) =>
-      run('ffmpeg', ['-v', 'error', '-y', '-i', input, '-vf', `scale=${w}:${w}:flags=lanczos`, ...BITEXACT,
-        '-c:v', 'libwebp', '-quality', String(TEXTURE_QUALITY), '-compression_level', '6', '-frames:v', '1', out]))
-  }
-  entries[texture.name] = { kind: 'texture', aspect: [1, 1], widths }
+  entries[name] = { kind: 'still', aspect, widths: stillSet(input, name, aspect, size.width, [], SNACK_WIDTHS) }
 }
 
 for (const loop of LOOPS) {
@@ -223,17 +168,10 @@ const body = Object.entries(entries)
 
 const manifest = `// Generated by \`npm run media\` (scripts/media.mjs). Do not edit by hand.
 // Every name maps to the files in public/media/: stills as <name>-<width>.avif and .webp, loops as
-// <name>-<width>.webm and .mp4 plus the poster still named in \`poster\`, textures (for the 3D scenes)
-// as <name>-<width>.webp only. \`aspect\` is width : height.
+// <name>-<width>.webm and .mp4 plus the poster still named in \`poster\`. \`aspect\` is width : height.
 
 export interface StillEntry {
   readonly kind: 'still'
-  readonly aspect: readonly [number, number]
-  readonly widths: readonly number[]
-}
-
-export interface TextureEntry {
-  readonly kind: 'texture'
   readonly aspect: readonly [number, number]
   readonly widths: readonly number[]
 }
@@ -247,7 +185,7 @@ export interface LoopEntry {
 
 export const MEDIA = {
 ${body}
-} as const satisfies Record<string, StillEntry | LoopEntry | TextureEntry>
+} as const satisfies Record<string, StillEntry | LoopEntry>
 
 export type MediaName = keyof typeof MEDIA
 export type StillName = {
@@ -255,9 +193,6 @@ export type StillName = {
 }[MediaName]
 export type LoopName = {
   [K in MediaName]: (typeof MEDIA)[K] extends { kind: 'loop' } ? K : never
-}[MediaName]
-export type TextureName = {
-  [K in MediaName]: (typeof MEDIA)[K] extends { kind: 'texture' } ? K : never
 }[MediaName]
 `
 writeFileSync(MANIFEST, manifest)
