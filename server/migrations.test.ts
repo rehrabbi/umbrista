@@ -14,6 +14,8 @@ const MIGRATIONS = [
 ]
 const PUBLIC_TABLES = ['idempotency_keys', 'order_lines', 'orders', 'rate_limits', 'reservations', 'sessions', 'staff', 'subscribers']
 const DEMO_TABLES = ['order_lines', 'orders', 'reservations', 'subscribers']
+/** The real tables the nightly job deletes from, as umbrista_app: the only ones it may delete from. */
+const NIGHTLY_DELETES = ['idempotency_keys', 'orders', 'rate_limits', 'reservations', 'sessions']
 
 /** A made-up token hash: 64 hex digits. */
 const hash = (n: number): string => n.toString(16).padStart(64, '0')
@@ -234,13 +236,31 @@ describe.skipIf(!url)(suiteName('migrations', url), () => {
     await db.owner.query('delete from demo.reservations')
   })
 
-  it('let umbrista_app delete what the nightly job deletes, and never a staff account', async () => {
+  it('let umbrista_app delete only what the nightly job deletes: never a sign-up, an order line or a staff account', async () => {
     const { rows } = await db.owner.query<{ table: string; del: boolean }>(
       `select t as table, has_table_privilege('umbrista_app', 'public.' || t, 'DELETE') as del
        from unnest($1::text[]) as t order by t`,
       [PUBLIC_TABLES],
     )
-    expect(rows).toEqual(PUBLIC_TABLES.map((table) => ({ table, del: table !== 'staff' })))
+    expect(rows).toEqual(PUBLIC_TABLES.map((table) => ({ table, del: NIGHTLY_DELETES.includes(table) })))
+  })
+
+  it("still delete an order's lines with the order, though umbrista_app may not delete lines itself", async () => {
+    const { rows } = await db.owner.query<{ id: string }>(
+      `insert into public.orders (code, night, pickup_at, name, phone, total)
+       values ('UMB-CASC22', '2026-10-01', '2026-10-01T22:00:00Z', 'Ines', '912345678', 340) returning id`,
+    )
+    const id = rows[0]?.id
+    await db.owner.query(
+      `insert into public.order_lines (order_id, line, item_id, name, qty, unit_price) values ($1, 1, 'fog-line', 'Fog Line', 1, 340)`,
+      [id],
+    )
+    const app = await as('umbrista_app')
+    expect(await sqlState(app.query('delete from public.order_lines where order_id = $1', [id]))).toBe(PERMISSION_DENIED)
+    expect(await sqlState(app.query(`delete from public.subscribers where email = 'nobody@example.com'`))).toBe(PERMISSION_DENIED)
+    await expect(app.query('delete from public.orders where id = $1', [id])).resolves.toMatchObject({ rowCount: 1 })
+    const { rows: left } = await db.owner.query('select 1 from public.order_lines where order_id = $1', [id])
+    expect(left).toEqual([])
   })
 
   it("leave the owner's later functions unexecutable until granted", async () => {
