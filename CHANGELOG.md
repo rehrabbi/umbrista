@@ -107,6 +107,17 @@ once the whole site is built.
 
 ### Changed
 
+- The landing's second to fifth chapters now play one product film frame by frame as the visitor
+  scrolls: the house espresso under the lamp, the milk pouring in and blooming into a rosetta, and
+  the last cup, half drunk. The film stays pinned on the navy behind the chapters' headlines, which
+  sit low and left over a scrim and stay text; it covers a wide screen and shows the whole cup and
+  saucer on a screen held upright. Its frames load only after the visitor's first intent, nearest
+  first, and a fast scroll shows the nearest frame that has arrived, never a blank. With reduced
+  motion, or if the scroll choreography cannot load, each chapter shows the film's frame for its
+  middle beside its headline, and nothing moves. The live 3D cup and its controls, the street at
+  dusk and the window photograph leave the landing (the street and the window stay on Visit and
+  Story); the craft film at the top is unchanged.
+
 - The first screen loads alone: the hero's poster is preloaded from the HTML, the fonts every page
   needs arrive with the first script, and the film follows once the page has loaded (never when the
   visitor saves data). No WebGL, no three.js, no scroll choreography and no picture below the first
