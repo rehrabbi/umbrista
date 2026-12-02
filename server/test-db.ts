@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import pg from 'pg'
-import { migrate } from '../scripts/migrate'
+import { migrate } from '../scripts/migrate.js'
 
 /*
  * The database tests' harness. Each test file gets a database of its own, created empty on the

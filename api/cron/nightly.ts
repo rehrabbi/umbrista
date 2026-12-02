@@ -1,10 +1,10 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import type pg from 'pg'
-import { addNights, cafeNight } from '../../shared/hours'
-import { pool } from '../../server/db'
-import { seedDemo } from '../../server/demo'
-import { MESSAGES, errorLabel, fail, noContent, type ApiRequest, type Reply } from '../../server/http'
-import type { Queryable } from '../../server/ratelimit'
+import { addNights, cafeNight } from '../../shared/hours.js'
+import { pool } from '../../server/db.js'
+import { seedDemo } from '../../server/demo.js'
+import { MESSAGES, errorLabel, fail, noContent, type ApiRequest, type Reply } from '../../server/http.js'
+import type { Queryable } from '../../server/ratelimit.js'
 
 /*
  * The nightly job (plan Task 16), run by Vercel's cron once a day after closing (vercel.json).

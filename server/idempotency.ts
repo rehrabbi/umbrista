@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto'
 import type { IncomingHttpHeaders } from 'node:http'
 import type pg from 'pg'
-import { RateLimitUnavailable, type Queryable } from './ratelimit'
+import { RateLimitUnavailable, type Queryable } from './ratelimit.js'
 
 /*
  * Idempotency keys (Review Focus 4): a form sends a random UUID with each request, and sends the

@@ -1,7 +1,7 @@
-import { StatusInput, stepsTo, type NewStatus } from '../../shared/staff'
-import { BodyError, MESSAGES, fail, noContent, readJson } from '../../server/http'
-import { changeStatus } from '../../server/repo/staff'
-import { recordsFor, signedInFunction, type StaffDeps } from '../../server/staff'
+import { StatusInput, stepsTo, type NewStatus } from '../../shared/staff.js'
+import { BodyError, MESSAGES, fail, noContent, readJson } from '../../server/http.js'
+import { changeStatus } from '../../server/repo/staff.js'
+import { recordsFor, signedInFunction, type StaffDeps } from '../../server/staff.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

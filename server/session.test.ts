@@ -12,8 +12,8 @@ import {
   readSession,
   sessionCookie,
   sessionToken,
-} from './session'
-import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from './test-db'
+} from './session.js'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from './test-db.js'
 
 /** A well-formed token: 32 bytes, base64url, 43 characters. */
 const TOKEN = 'A'.repeat(42) + 'Q'

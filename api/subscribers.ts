@@ -1,6 +1,6 @@
-import { SubscriberInput } from '../shared/schemas'
-import { action, type ActionDeps } from '../server/action'
-import { addSubscriber } from '../server/repo/subscribers'
+import { SubscriberInput } from '../shared/schemas.js'
+import { action, type ActionDeps } from '../server/action.js'
+import { addSubscriber } from '../server/repo/subscribers.js'
 
 /**
  * POST /api/subscribers: puts an email address on the list. 201 `{}` whether the address is new

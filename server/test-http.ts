@@ -1,5 +1,5 @@
 import { Readable } from 'node:stream'
-import type { ApiRequest, Reply } from './http'
+import type { ApiRequest, Reply } from './http.js'
 
 /*
  * Calling a function in a test: a request as Node delivers it (headers and a body stream) and a

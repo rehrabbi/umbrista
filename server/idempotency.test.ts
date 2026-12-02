@@ -1,8 +1,8 @@
 import pg from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fingerprint, idempotencyKey, once, storedReply } from './idempotency'
-import { RateLimitUnavailable } from './ratelimit'
-import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from './test-db'
+import { fingerprint, idempotencyKey, once, storedReply } from './idempotency.js'
+import { RateLimitUnavailable } from './ratelimit.js'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from './test-db.js'
 
 /** A secret for these tests only. */
 const TEST_SECRET = 'test-only-'.padEnd(48, 'x')

@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { cafeNight } from '../../shared/hours'
-import { LIST_KINDS, type StaffList } from '../../shared/staff'
-import { MESSAGES, fail, json } from '../../server/http'
-import { listOrders, listReservations, listSubscribers } from '../../server/repo/staff'
-import { recordsFor, signedInFunction, type StaffDeps } from '../../server/staff'
+import { cafeNight } from '../../shared/hours.js'
+import { LIST_KINDS, type StaffList } from '../../shared/staff.js'
+import { MESSAGES, fail, json } from '../../server/http.js'
+import { listOrders, listReservations, listSubscribers } from '../../server/repo/staff.js'
+import { recordsFor, signedInFunction, type StaffDeps } from '../../server/staff.js'
 
 const Kind = z.enum(LIST_KINDS)
 

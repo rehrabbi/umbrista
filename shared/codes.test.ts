@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CODE_ALPHABET, isCode, newCode } from './codes'
+import { CODE_ALPHABET, isCode, newCode } from './codes.js'
 
 describe('newCode', () => {
   it('is UMB- and six characters from the alphabet', () => {

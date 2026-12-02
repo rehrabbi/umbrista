@@ -1,8 +1,8 @@
-import { brewName, brewPrice, type BrewChoice } from '../../shared/brew'
-import { MENU } from '../../shared/menu'
-import type { OrderInput } from '../../shared/schemas'
-import type { Queryable } from '../ratelimit'
-import { withNewCode } from './codes'
+import { brewName, brewPrice, type BrewChoice } from '../../shared/brew.js'
+import { MENU } from '../../shared/menu.js'
+import type { OrderInput } from '../../shared/schemas.js'
+import type { Queryable } from '../ratelimit.js'
+import { withNewCode } from './codes.js'
 
 /*
  * Orders for pickup tonight. The server prices every line itself, from the menu (shared/menu.ts)

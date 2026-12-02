@@ -1,7 +1,7 @@
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { migrate } from '../scripts/migrate'
-import { SKIP_MESSAGE, createTestDatabase, sqlState, suiteName, testDatabaseUrl, type TestDatabase, type TestRole } from './test-db'
+import { migrate } from '../scripts/migrate.js'
+import { SKIP_MESSAGE, createTestDatabase, sqlState, suiteName, testDatabaseUrl, type TestDatabase, type TestRole } from './test-db.js'
 
 const PERMISSION_DENIED = '42501'
 const MIGRATIONS = [

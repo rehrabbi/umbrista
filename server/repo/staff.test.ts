@@ -1,7 +1,7 @@
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { createTestDatabase, sqlState, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../test-db'
-import { findStaff, insertStaff, staffName } from './staff'
+import { createTestDatabase, sqlState, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../test-db.js'
+import { findStaff, insertStaff, staffName } from './staff.js'
 
 const UNIQUE_VIOLATION = '23505'
 const PERMISSION_DENIED = '42501'

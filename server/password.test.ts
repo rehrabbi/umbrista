@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs'
 import { describe, expect, it } from 'vitest'
-import { COST, DUMMY_HASH, MIN_PASSWORD, hashPassword, passwordProblem, verifyPassword } from './password'
+import { COST, DUMMY_HASH, MIN_PASSWORD, hashPassword, passwordProblem, verifyPassword } from './password.js'
 
 /** The lowest cost bcrypt takes, so the tests stay quick. Production uses COST. */
 const TEST_COST = 4

@@ -1,10 +1,10 @@
 import type pg from 'pg'
 import type { z } from 'zod'
-import { fieldErrors } from '../shared/schemas'
-import { pool } from './db'
-import { BodyError, MESSAGES, errorLabel, fail, json, readJson, type ApiRequest, type Reply } from './http'
-import { fingerprint, idempotencyKey, once, storedReply } from './idempotency'
-import { hit, visitorKey } from './ratelimit'
+import { fieldErrors } from '../shared/schemas.js'
+import { pool } from './db.js'
+import { BodyError, MESSAGES, errorLabel, fail, json, readJson, type ApiRequest, type Reply } from './http.js'
+import { fingerprint, idempotencyKey, once, storedReply } from './idempotency.js'
+import { hit, visitorKey } from './ratelimit.js'
 
 /*
  * One visitor action (reserve, order, join the list) as a function: POST only, an Idempotency-Key

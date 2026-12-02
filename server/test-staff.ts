@@ -1,6 +1,6 @@
 import type pg from 'pg'
-import type { Queryable } from './ratelimit'
-import { createSession } from './session'
+import type { Queryable } from './ratelimit.js'
+import { createSession } from './session.js'
 
 /*
  * The staff functions' tests: a staff member in the test database, and the headers of a signed-in

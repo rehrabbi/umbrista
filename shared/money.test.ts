@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPrice, formatTotal } from './money'
+import { formatPrice, formatTotal } from './money.js'
 
 describe('formatPrice', () => {
   it('writes the number only, with two decimals, as on the brand board', () => {

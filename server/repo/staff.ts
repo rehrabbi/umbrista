@@ -1,5 +1,5 @@
-import { stepsTo, type NewStatus, type OrderRow, type ReservationRow, type StatusKind, type SubscriberRow } from '../../shared/staff'
-import type { Queryable } from '../ratelimit'
+import { stepsTo, type NewStatus, type OrderRow, type ReservationRow, type StatusKind, type SubscriberRow } from '../../shared/staff.js'
+import type { Queryable } from '../ratelimit.js'
 
 /*
  * The staff view's reads and writes: staff accounts, the three lists, and status changes. Every

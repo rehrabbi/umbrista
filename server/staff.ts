@@ -1,9 +1,9 @@
 import type pg from 'pg'
-import { pool } from './db'
-import { MESSAGES, errorLabel, fail, sameOrigin, type ApiRequest, type Reply } from './http'
-import type { Queryable } from './ratelimit'
-import type { Dataset } from './repo/staff'
-import { readSession, type Session } from './session'
+import { pool } from './db.js'
+import { MESSAGES, errorLabel, fail, sameOrigin, type ApiRequest, type Reply } from './http.js'
+import type { Queryable } from './ratelimit.js'
+import type { Dataset } from './repo/staff.js'
+import { readSession, type Session } from './session.js'
 
 /*
  * The staff functions' shared plumbing (api/staff/*). Each takes one method and answers anything

@@ -1,4 +1,4 @@
-import { addNights, cafeNight, cafeTime, clockTime, openingWindow } from './hours'
+import { addNights, cafeNight, cafeTime, clockTime, openingWindow } from './hours.js'
 
 /*
  * When a table can be booked and an order picked up, on the café's own clock (shared/hours.ts).

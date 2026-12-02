@@ -1,4 +1,4 @@
-import type { Queryable } from '../ratelimit'
+import type { Queryable } from '../ratelimit.js'
 
 /**
  * Puts an address on the list, once whatever its case. An address already there is left as it is,

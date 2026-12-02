@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { CAFE, addNights, cafeNight, cafeTime, clockTime, isOpen, openingWindow, sunset } from './hours'
+import { CAFE, addNights, cafeNight, cafeTime, clockTime, isOpen, openingWindow, sunset } from './hours.js'
 
 const MIN = 60_000
 

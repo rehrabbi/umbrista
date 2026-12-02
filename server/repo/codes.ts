@@ -1,5 +1,5 @@
-import { newCode } from '../../shared/codes'
-import type { Queryable } from '../ratelimit'
+import { newCode } from '../../shared/codes.js'
+import type { Queryable } from '../ratelimit.js'
 
 /** How many codes to try before giving up: with 30^6 codes a single clash is already rare. */
 const TRIES = 5

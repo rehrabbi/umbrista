@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { closePools, pool } from './db'
+import { closePools, pool } from './db.js'
 
 // No connection is made here: a pg Pool connects only when it is first queried.
 afterEach(async () => {

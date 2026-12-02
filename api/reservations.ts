@@ -1,7 +1,7 @@
-import { checkArrival } from '../shared/booking'
-import { ReservationInput } from '../shared/schemas'
-import { action, type ActionDeps } from '../server/action'
-import { insertReservation, type NewReservation } from '../server/repo/reservations'
+import { checkArrival } from '../shared/booking.js'
+import { ReservationInput } from '../shared/schemas.js'
+import { action, type ActionDeps } from '../server/action.js'
+import { insertReservation, type NewReservation } from '../server/repo/reservations.js'
 
 /**
  * POST /api/reservations: books a table for tonight or a night up to 30 ahead, arriving while the

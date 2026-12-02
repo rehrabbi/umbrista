@@ -1,8 +1,8 @@
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { isCode } from '../../shared/codes'
-import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../test-db'
-import { insertReservation } from './reservations'
+import { isCode } from '../../shared/codes.js'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../test-db.js'
+import { insertReservation } from './reservations.js'
 
 const url = testDatabaseUrl()
 

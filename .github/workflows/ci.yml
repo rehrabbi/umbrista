@@ -34,6 +34,10 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      # Compiles api/, server/ and shared/ to JavaScript and imports every function with Node's
+      # own ES module loader, as Vercel's Node runtime does: a relative import without its .js
+      # extension fails here with ERR_MODULE_NOT_FOUND instead of on the first deploy.
+      - run: npm run check:functions
 
   test:
     name: Unit tests

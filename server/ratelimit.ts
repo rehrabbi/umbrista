@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto'
 import type { IncomingHttpHeaders } from 'node:http'
 import { isIP } from 'node:net'
 import type pg from 'pg'
-import { pool } from './db'
+import { pool } from './db.js'
 
 /*
  * Per-visitor rate limits (ruling R1, and the privacy notice).

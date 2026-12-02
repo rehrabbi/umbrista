@@ -1,10 +1,10 @@
-import { LoginInput } from '../../shared/staff'
-import { BodyError, MESSAGES, fail, noContent, readJson } from '../../server/http'
-import { DUMMY_HASH, verifyPassword } from '../../server/password'
-import { hit, visitorKey } from '../../server/ratelimit'
-import { findStaff } from '../../server/repo/staff'
-import { createSession, sessionCookie } from '../../server/session'
-import { staffFunction, type StaffDeps } from '../../server/staff'
+import { LoginInput } from '../../shared/staff.js'
+import { BodyError, MESSAGES, fail, noContent, readJson } from '../../server/http.js'
+import { DUMMY_HASH, verifyPassword } from '../../server/password.js'
+import { hit, visitorKey } from '../../server/ratelimit.js'
+import { findStaff } from '../../server/repo/staff.js'
+import { createSession, sessionCookie } from '../../server/session.js'
+import { staffFunction, type StaffDeps } from '../../server/staff.js'
 
 /** Sign-ins a visitor may try in 15 minutes (Global Constraints). */
 const ATTEMPTS = 10

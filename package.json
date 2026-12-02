@@ -13,6 +13,7 @@
     "test": "vitest run",
     "lint": "oxlint",
     "typecheck": "tsc -b",
+    "check:functions": "tsc -p tsconfig.functions.json --noEmit false --incremental --tsBuildInfoFile node_modules/.tmp/functions-emit.tsbuildinfo --outDir node_modules/.tmp/functions && node scripts/check-functions.mjs node_modules/.tmp/functions",
     "migrate": "tsx scripts/migrate.ts",
     "create-staff": "tsx scripts/create-staff.ts",
     "seed-demo": "tsx scripts/seed-demo.ts",
