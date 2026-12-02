@@ -215,11 +215,19 @@ describe('DrinkStage', () => {
 
     // The visitor scrolls up to it: it is the next drink, and its player mounts.
     act(() => barProgress.set(2.5))
-    expect(container.querySelector('figure.frame-sequence')).not.toBeNull()
+    const figure = container.querySelector<HTMLElement>('figure.frame-sequence')!
+    expect(figure).not.toBeNull()
     expect(screen.getByRole('button', { name: 'Turn Fog Line right' })).toBeInTheDocument()
-    // And away again: the player goes, and its frames with it.
+    // Near the screen, it asks for its frames.
+    act(() => setIntersecting(figure, true))
+    flushFrames()
+    const asked = FakeImage.all.filter((image) => image.src.startsWith('/sequences/fog-line/'))
+    expect(asked.length).toBeGreaterThan(0)
+    // And away again: the player goes, and its frames with it (a released frame's source is
+    // cleared, cancelling any still on its way).
     act(() => barProgress.set(6.5))
     expect(container.querySelector('figure')).toBeNull()
+    for (const image of asked) expect(image.src).toBe('')
   })
 
   it('listens to the bar once for every drink, through the drink on screen', () => {
