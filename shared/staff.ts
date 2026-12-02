@@ -44,7 +44,8 @@ export function stepsTo(kind: StatusKind, status: string): readonly string[] | n
 
 export const StatusInput = z.strictObject({
   kind: z.enum(['reservations', 'orders']),
-  id: z.string().max(100),
+  /** Checked by the function: anything but a UUID string is answered as a record that is not there. */
+  id: z.unknown(),
   status: z.string().max(20),
 })
 export type StatusInput = z.output<typeof StatusInput>

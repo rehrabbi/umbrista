@@ -1,6 +1,7 @@
 import pg from 'pg'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MESSAGES } from '../../server/http'
+import type { Queryable } from '../../server/ratelimit'
 import { hashToken } from '../../server/session'
 import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../../server/test-db'
 import { call } from '../../server/test-http'
@@ -23,6 +24,24 @@ describe('POST /api/staff/update, refused before anything is read', () => {
     const anonymous = await post(handler, { kind: 'orders', id: UNKNOWN, status: 'ready' }, { ...SAME_SITE })
     expect(anonymous).toMatchObject({ status: 401, body: { error: MESSAGES.unauthorized } })
     expect(db.query).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST /api/staff/update, an id that is not a UUID string', () => {
+  it('answers 404 with the same body as a missing record, whatever the id is, and looks nothing up', async () => {
+    // A stand-in database that knows one live staff session and nothing else.
+    const query = vi.fn(async (sql: string) =>
+      sql.includes('from public.sessions')
+        ? { rows: [{ staff_id: '7d3b3a2e-6f1c-4b8e-9a51-0c2f3d4e5f60', demo: false }], rowCount: 1 }
+        : { rows: [], rowCount: 0 },
+    )
+    const handler = update({ pool: () => ({ query }) as unknown as Queryable })
+    const headers = { ...SAME_SITE, cookie: `umbrista_session=${'A'.repeat(43)}` }
+    for (const id of ['not-a-uuid', 'x'.repeat(101), `${UNKNOWN}0`, 5, null, ['a'], { id: UNKNOWN }]) {
+      const sent = await post(handler, { kind: 'orders', id, status: 'ready' }, headers)
+      expect(sent, JSON.stringify(id)).toMatchObject({ status: 404, body: { error: MESSAGES.notFound } })
+    }
+    expect(query.mock.calls.every(([sql]) => sql.includes('from public.sessions'))).toBe(true)
   })
 })
 

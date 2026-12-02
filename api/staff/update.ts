@@ -27,7 +27,7 @@ export function update(deps: StaffDeps = {}) {
     const { kind, id, status } = parsed.data
 
     if (!stepsTo(kind, status)) return fail(res, 422, MESSAGES.invalid)
-    if (!UUID.test(id)) return fail(res, 404, MESSAGES.notFound)
+    if (typeof id !== 'string' || !UUID.test(id)) return fail(res, 404, MESSAGES.notFound)
 
     const records = recordsFor(session, call)
     if (!records || session.staffId === null) return fail(res, 401, MESSAGES.unauthorized)
