@@ -1,57 +1,69 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetSceneGate } from '../scene/gate'
-import { CHAPTERS, chapterIndex } from '../scene/journey/chapters'
+import { CHAPTERS } from '../scene/journey/chapters'
 import { journeyProgress } from '../scene/journey/progress'
+import { frameUrl } from '../sequence/plan'
 import { setIntersecting, useFakeIntersectionObserver } from '../test/intersection'
 import { setMatchMedia } from '../test/setup'
 import { Landing } from './Landing'
 
-// R3F's Canvas cannot run in jsdom: this stand-in draws a plain canvas and passes its children through.
-vi.mock('@react-three/fiber', () => ({
-  Canvas: ({ children }: { children?: ReactNode }) => (
-    <div data-testid="r3f">
-      <canvas />
-      {children}
-    </div>
-  ),
-}))
-
-// The street draws with WebGL; here it shows the progress it was given.
-vi.mock('../scene/journey/Journey', () => ({
-  Journey: ({ progress }: { progress: number }) => <div data-testid="journey" data-progress={progress} />,
-}))
-
-// So does the cup; here it says whether it was asked for still chapters, and that it is live.
-vi.mock('../scene/cup/HeroCup', async () => {
-  const { useEffect } = await import('react')
-  const { setCupLive } = await import('../scene/cup/cupInput')
-  return {
-    default: function HeroCup({ still }: { still?: boolean }) {
-      useEffect(() => {
-        setCupLive(true)
-        return () => setCupLive(false)
-      }, [])
-      return <div data-testid="hero-cup" data-still={String(Boolean(still))} />
-    },
-  }
-})
-
 const REDUCED = '(prefers-reduced-motion: reduce)'
+const PHONE = '(max-width: 720px)'
+const PORTRAIT = '(orientation: portrait)'
 const PROMISE = 'We open when the light goes.'
-// The canvas mounts after intent, an idle delay, a frame probe and a lazy import; allow for a busy machine.
+const HERO_ALT = 'The house espresso under the lamp; milk pours in and blooms into a rosetta; the last cup, half drunk.'
+/** Under reduced motion, each of chapters 2–5 shows the hero frame at its middle. */
+const STILLS = { cup: 15, dusk: 45, window: 75, 'last-cup': 105 } as const
+// The choreography loads after intent with a lazy import; allow for a busy machine.
 const SLOW = { timeout: 5000 }
+
+/** An image that loads only when the test says so. */
+class FakeImage {
+  static all: FakeImage[] = []
+  onload: (() => void) | null = null
+  onerror: (() => void) | null = null
+  decoding = 'auto'
+  naturalWidth = 1280
+  naturalHeight = 720
+  src = ''
+  constructor() {
+    FakeImage.all.push(this)
+  }
+}
+
+const RealImage = window.Image
+const realGetContext = HTMLCanvasElement.prototype.getContext
+let animationFrames: Map<number, FrameRequestCallback>
 
 useFakeIntersectionObserver()
 
 beforeEach(() => {
   resetSceneGate()
+  FakeImage.all = []
+  window.Image = FakeImage as unknown as typeof Image
+  const context = { drawImage: vi.fn(), clearRect: vi.fn() }
+  HTMLCanvasElement.prototype.getContext = function getContext(contextId: string) {
+    return contextId === '2d' ? context : null
+  } as HTMLCanvasElement['getContext']
+  animationFrames = new Map()
+  let next = 1
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    const handle = next++
+    animationFrames.set(handle, callback)
+    return handle
+  })
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((handle) => {
+    animationFrames.delete(handle)
+  })
 })
 
 afterEach(() => {
+  window.Image = RealImage
+  HTMLCanvasElement.prototype.getContext = realGetContext
+  vi.restoreAllMocks()
   journeyProgress.set(0)
   resetSceneGate()
 })
@@ -68,12 +80,44 @@ async function settle(ms = 300) {
   await act(() => new Promise((resolve) => setTimeout(resolve, ms)))
 }
 
-/** The visitor moves the pointer, and every scene is near the screen: the 3D scenes may start. */
-function intent(container: HTMLElement = document.body) {
+/** Run the animation frames waiting now. */
+function flush() {
+  act(() => {
+    const waiting = [...animationFrames.values()]
+    animationFrames.clear()
+    for (const callback of waiting) callback(performance.now())
+  })
+}
+
+/** Load every frame asked for, and every frame each arrival asks for in turn. */
+function loadAll() {
+  act(() => {
+    for (let pending = FakeImage.all.find((image) => image.onload); pending; pending = FakeImage.all.find((image) => image.onload)) {
+      pending.onload?.()
+    }
+  })
+}
+
+/** The visitor moves the pointer, and the hero sequence is near the screen: its frames may load. */
+function intent(container: HTMLElement) {
   act(() => {
     window.dispatchEvent(new Event('pointermove'))
-    for (const host of container.querySelectorAll('[data-scene-host]')) setIntersecting(host, true)
   })
+  // Separately: the player starts watching the screen only once the gate has opened.
+  act(() => {
+    for (const figure of container.querySelectorAll('figure.frame-sequence')) setIntersecting(figure, true)
+  })
+}
+
+/** Every hero frame the page shows as an <img>. */
+function heroImageSources(container: HTMLElement): string[] {
+  return [...container.querySelectorAll('img')]
+    .map((image) => image.getAttribute('src') ?? '')
+    .filter((src) => src.startsWith('/sequences/hero/'))
+}
+
+function chapterLines(): string[] {
+  return screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent ?? '')
 }
 
 describe('Landing', () => {
@@ -92,6 +136,12 @@ describe('Landing', () => {
     expect(chapters).toEqual(['craft', 'cup', 'dusk', 'window', 'last-cup'])
   })
 
+  it('keeps every later chapter’s headline as text, in order', () => {
+    renderLanding()
+    expect(chapterLines()).toEqual(CHAPTERS.slice(1).map((chapter) => chapter.line))
+    expect(screen.getByText('Rain on the glass, a lamp overhead, and nobody asking you to leave.')).toBeInTheDocument()
+  })
+
   it('opens on the craft film: its poster is the one priority image, edge to edge', () => {
     const { container } = renderLanding()
     const priority = container.querySelectorAll('img[fetchpriority="high"]')
@@ -99,7 +149,7 @@ describe('Landing', () => {
     expect(priority[0]!.getAttribute('src')).toContain('/media/steam-loop-poster-')
     expect(priority[0]).toHaveAttribute('loading', 'eager')
     expect(priority[0]!.closest('section')).toHaveAttribute('data-chapter', 'craft')
-    // Every later chapter's media is asked for after the visitor's intent, and lazily, near the screen.
+    // Every later chapter's media is lazy: the hero sequence's still loads only near the screen.
     intent(container)
     expect(container.querySelectorAll('img:not([fetchpriority="high"])').length).toBeGreaterThan(0)
     for (const image of container.querySelectorAll('img:not([fetchpriority="high"])')) {
@@ -122,39 +172,27 @@ describe('Landing', () => {
     expect(links).toEqual(['/menu', '/brew', '/reserve', '/join'])
   })
 
-  it('offers buttons to play with the cup once the live cup is there, not before', async () => {
-    const { container } = renderLanding()
-    expect(screen.queryByRole('group', { name: 'Play with the cup' })).toBeNull()
-    intent(container)
-    const controls = await screen.findByRole('group', { name: 'Play with the cup' }, SLOW)
-    expect(controls.closest('section')).toHaveAttribute('data-chapter', 'cup')
-    for (const name of ['Tilt left', 'Tilt right', 'Spin', 'Splash']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
-  }, 15_000)
-
-  it('creates no canvas until the visitor shows intent, and none before the hero text', async () => {
-    const { container } = renderLanding()
-    await settle(900)
-    expect(container.querySelector('canvas')).toBeNull()
-    intent(container)
-    await waitFor(() => expect(screen.getAllByTestId('r3f').length).toBeGreaterThan(0), SLOW)
-    const canvas = container.querySelector('canvas')!
-    const heading = screen.getByRole('heading', { level: 1 })
-    expect(heading.compareDocumentPosition(canvas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  }, 15_000)
-
   it('raises the title letter by letter when motion is allowed', () => {
     const { container } = renderLanding()
     expect(container.querySelector('[data-kinetic]')).toHaveAttribute('data-state', 'rising')
   })
 
-  it('follows the journey with one ScrollTrigger per chapter, and pins the street', async () => {
+  it('has no live cup, cup controls or street scene any more', () => {
+    const { container } = renderLanding()
+    intent(container)
+    expect(screen.queryByRole('group', { name: 'Play with the cup' })).toBeNull()
+    expect(container.querySelector('[data-scene-host]')).toBeNull()
+  })
+
+  it('follows the journey with one ScrollTrigger per chapter, and pins the hero stage', async () => {
     const { container } = renderLanding()
     // Nothing loads the choreography before the visitor shows intent.
     await settle(300)
     expect(ScrollTrigger.getAll()).toHaveLength(0)
+    expect(container.querySelector('.journey')).toHaveAttribute('data-motion', 'scroll')
     intent(container)
-    expect(container.querySelector('section[data-chapter="dusk"]')).toHaveAttribute('data-motion', 'scroll')
     await waitFor(() => expect(ScrollTrigger.getAll()).toHaveLength(CHAPTERS.length), SLOW)
+    await waitFor(() => expect(container.querySelector('.journey')).toHaveAttribute('data-journey', 'playing'), SLOW)
   }, 15_000)
 
   it('removes its ScrollTriggers on unmount', async () => {
@@ -164,33 +202,140 @@ describe('Landing', () => {
     unmount()
     expect(ScrollTrigger.getAll()).toHaveLength(0)
   }, 15_000)
+})
 
-  it('under reduced motion, shows still chapters with fades, the title whole and the lamps on, and creates no ScrollTrigger', async () => {
+describe('Landing’s hero sequence', () => {
+  it('stands on one stage across chapters 2 to 5, described once, with its still lazy', () => {
+    const { container } = renderLanding()
+    const stages = container.querySelectorAll('.cup-stage')
+    expect(stages).toHaveLength(1)
+    const figure = stages[0]!.querySelector('figure.frame-sequence')!
+    expect(figure).toHaveAttribute('data-mask', 'none')
+    const still = screen.getByRole('img', { name: HERO_ALT })
+    expect(still).toHaveAttribute('src', frameUrl('hero', 'd', 0))
+    expect(still).toHaveAttribute('loading', 'lazy')
+    // The stage comes after the hero copy, before the chapters it stands behind.
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(figure.compareDocumentPosition(container.querySelector('section[data-chapter="cup"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('covers the screen when it is wide, and fits the whole cup when it is upright', () => {
+    const wide = renderLanding()
+    expect(wide.container.querySelector('.cup-stage figure')).toHaveAttribute('data-fit', 'cover')
+    wide.unmount()
+    setMatchMedia(PORTRAIT, true)
+    const upright = renderLanding()
+    expect(upright.container.querySelector('.cup-stage figure')).toHaveAttribute('data-fit', 'contain')
+  })
+
+  it('asks for no hero frame beyond frame 0 before the visitor shows intent', async () => {
+    const { container } = renderLanding()
+    await settle(300)
+    flush()
+    expect(heroImageSources(container)).toEqual([frameUrl('hero', 'd', 0)])
+    expect(FakeImage.all).toHaveLength(0)
+    expect(container.querySelector('canvas')).toBeNull()
+    // The gate is what held them: on intent the frames start to load, nearest frame 0 first.
+    intent(container)
+    flush()
+    expect(FakeImage.all.length).toBeGreaterThan(0)
+    expect(FakeImage.all[0]!.src).toBe(frameUrl('hero', 'd', 0))
+  })
+
+  it('draws the frame for the journey: frame 0 as the cup chapter starts, the last as the last cup ends', () => {
+    const { container } = renderLanding()
+    intent(container)
+    flush()
+    loadAll()
+    flush()
+    const figure = container.querySelector<HTMLElement>('.cup-stage figure')!
+    expect(figure).toHaveAttribute('data-live', 'ready')
+    expect(screen.getByRole('img', { name: HERO_ALT }).tagName).toBe('CANVAS')
+
+    const frameAt = (journey: number) => {
+      act(() => journeyProgress.set(journey))
+      flush()
+      return figure.dataset.frame
+    }
+    expect(frameAt(0.5)).toBe('0')
+    expect(frameAt(1)).toBe('0')
+    expect(frameAt(3)).toBe('60')
+    expect(frameAt(5)).toBe('119')
+    expect(frameAt(1)).toBe('0')
+  })
+
+  it('creates its canvas after the hero text', () => {
+    const { container } = renderLanding()
+    intent(container)
+    const canvas = container.querySelector('canvas')!
+    expect(canvas).not.toBeNull()
+    const heading = screen.getByRole('heading', { level: 1 })
+    expect(heading.compareDocumentPosition(canvas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
+describe('Landing under reduced motion', () => {
+  beforeEach(() => {
     setMatchMedia(REDUCED, true)
+  })
+
+  it('shows still chapters with fades, the title whole, and creates no ScrollTrigger', async () => {
     const { container } = renderLanding()
     await settle()
-
     expect(ScrollTrigger.getAll()).toHaveLength(0)
     const chapters = [...container.querySelectorAll('section[data-chapter]')]
     expect(chapters[0]).not.toHaveAttribute('data-fade')
     for (const chapter of chapters.slice(1)) expect(chapter).toHaveAttribute('data-fade')
-    expect(container.querySelector('section[data-chapter="dusk"]')).toHaveAttribute('data-motion', 'still')
+    expect(container.querySelector('.journey')).toHaveAttribute('data-motion', 'still')
     expect(container.querySelector('[data-kinetic]')).toHaveAttribute('data-state', 'shown')
     // The film stays its poster.
     expect(container.querySelector('video')).toBeNull()
     intent(container)
-    expect((await screen.findByTestId('journey', {}, SLOW)).dataset.progress).toBe(String(CHAPTERS.length))
+    await settle()
     expect(ScrollTrigger.getAll()).toHaveLength(0)
-  }, 15_000)
+  })
 
-  it('under reduced motion, gives the cup each chapter’s own state as a still, with no scrubbing', async () => {
-    setMatchMedia(REDUCED, true)
+  it('keeps every later chapter’s headline as text, in order', () => {
+    renderLanding()
+    expect(chapterLines()).toEqual(CHAPTERS.slice(1).map((chapter) => chapter.line))
+  })
+
+  it('shows each chapter the hero still for its middle, lazily, described, with no stage and no canvas', () => {
     const { container } = renderLanding()
     intent(container)
-    for (const id of ['cup', 'dusk', 'window', 'last-cup']) {
-      act(() => setIntersecting(container.querySelector(`section[data-chapter="${id}"]`)!, true))
-      expect(journeyProgress.get()).toBe(chapterIndex(id) + 0.5)
+    flush()
+    expect(container.querySelector('.cup-stage')).toBeNull()
+    expect(container.querySelector('canvas')).toBeNull()
+    for (const [id, frame] of Object.entries(STILLS)) {
+      const images = container.querySelectorAll(`section[data-chapter="${id}"] img`)
+      expect(images, id).toHaveLength(1)
+      const image = images[0]!
+      expect(image).toHaveAttribute('src', frameUrl('hero', 'd', frame))
+      expect(image).toHaveAttribute('loading', 'lazy')
+      expect(image).toHaveAttribute('width', '1280')
+      expect(image).toHaveAttribute('height', '720')
+      expect(image.getAttribute('alt')!.length, id).toBeGreaterThan(20)
     }
-    expect((await screen.findByTestId('hero-cup', {}, SLOW)).dataset.still).toBe('true')
-  }, 15_000)
+    const alts = Object.keys(STILLS).map((id) => container.querySelector(`section[data-chapter="${id}"] img`)!.getAttribute('alt'))
+    expect(new Set(alts).size).toBe(4)
+  })
+
+  it('uses the phone tier for the stills on a phone', () => {
+    setMatchMedia(PHONE, true)
+    const { container } = renderLanding()
+    expect(heroImageSources(container)).toEqual(Object.values(STILLS).map((frame) => frameUrl('hero', 'm', frame)))
+  })
+
+  it('never scrubs: the stills stay put and no frame is fetched as the journey moves', () => {
+    const { container } = renderLanding()
+    intent(container)
+    const before = heroImageSources(container)
+    for (const journey of [1, 2.5, 4, 5]) {
+      act(() => journeyProgress.set(journey))
+      flush()
+    }
+    expect(heroImageSources(container)).toEqual(before)
+    expect(FakeImage.all).toHaveLength(0)
+  })
 })
