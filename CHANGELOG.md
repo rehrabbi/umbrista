@@ -83,24 +83,14 @@ once the whole site is built.
 - The landing's whole scroll journey, in the order the owner chose: the craft (the crema and its
   steam, full screen) as the first screen, with "We open when the light goes." rising letter by
   letter over it, the opening time and the ways to reserve a table or see the menu; then the cup
-  under the lamp, dusk on the street (the lamps coming on), the window and the last cup, which
-  ends with the menu, brewing your own, reserving a table and joining the list. Every chapter's
-  photograph or film fills the screen edge to edge.
-- The hero cup in 3D, lit live by a sodium lamp and a cool window, with the night or day grade. It
-  appears in the cup's chapter and stays on screen through every chapter after it while its coffee
-  changes with the scroll, shown in photographs of real coffee from above: an espresso, then the
-  milk blooming up through the crema, a rosetta, and the last cup, aged as its chapter begins. It
-  can be tilted, spun and made to ripple with buttons, the arrow keys or a sideways drag, and a
-  vertical swipe over it still scrolls the page. Until the 3D is ready, and without WebGL, the cup
-  is a still rendered from the same model in the same pose.
+  under the lamp, the pour, the rosetta and the last cup, which ends with the menu, brewing your
+  own, reserving a table and joining the list. Every chapter's film fills the screen edge to edge.
 - `npm run models` compresses the 3D models (meshopt geometry, WebP textures; the cup is 0.82 MB),
   and `npm run cup-still` renders the cup's still from the model.
 - The eight menu drinks as web 3D models, each in two versions: a full model for the bar (0.71 to
   1.39 MB) and a light one for the counter, where all eight show at once (0.30 to 0.39 MB, 512 px
   textures, simplified geometry). `npm run models` builds them one at a time on one image thread, and
   takes model names to build only some.
-- In the street chapter the visitor scrolls through dusk while the street holds still and the café
-  window and the lamps come on. The scroll is smooth, and the scene follows it in the same frame.
 - A Lighthouse budget for the landing on a phone profile, a required check on `main` and
   `develop`: performance at least 90, the largest image painted within 2.5 seconds, layout shift
   below 0.05, median of five runs.
@@ -109,31 +99,24 @@ once the whole site is built.
 
 - The landing's second to fifth chapters now play one product film frame by frame as the visitor
   scrolls: the house espresso under the lamp, the milk pouring in and blooming into a rosetta, and
-  the last cup, half drunk. The film stays pinned on the navy behind the chapters' headlines, which
-  sit low and left over a scrim and stay text; it covers a wide screen and shows the whole cup and
-  saucer on a screen held upright. Its frames load only after the visitor's first intent, nearest
-  first, and a fast scroll shows the nearest frame that has arrived, never a blank. With reduced
-  motion, or if the scroll choreography cannot load, each chapter shows the film's frame for its
-  middle beside its headline, and nothing moves. The live 3D cup and its controls, the street at
-  dusk and the window photograph leave the landing (the street and the window stay on Visit and
-  Story); the craft film at the top is unchanged.
+  the last cup, half drunk. Chapters 3 and 4 are now "The pour" and "The rosetta", in new words. The
+  film is pinned for the whole of the four chapters, from its first frame to its last, on its own
+  night navy in both themes, behind the chapters' headlines, which sit low and left over a scrim
+  and stay text. On a wide screen the cup stands right of centre, clear of the headlines; on a
+  screen held upright the whole film shows at its own shape, full width, its edges fading into the
+  navy. Nothing of it loads with the page: after the visitor's first intent its first frame appears,
+  then the rest load nearest first, and a fast scroll shows the nearest frame that has arrived,
+  never a blank. With reduced motion, or if the scroll choreography cannot load, each chapter shows
+  the film's frame for its middle beside its headline, and nothing moves. The live 3D cup and its
+  controls, the street at dusk and the window photograph leave the landing (the street and the
+  window stay on Visit and Story); the craft film at the top is unchanged.
 
 - The first screen loads alone: the hero's poster is preloaded from the HTML, the fonts every page
   needs arrive with the first script, and the film follows once the page has loaded (never when the
   visitor saves data). No WebGL, no three.js, no scroll choreography and no picture below the first
   screen until the visitor moves the pointer, touches, presses a key or scrolls, or the loaded page
   has been quiet for five seconds. Each canvas fades in over its still only once its scene has
-  drawn, and the cup's controls appear once the live cup is there. Shaders compile without
-  freezing the first frame where the browser allows it.
-- With reduced motion each chapter is a still: the cup shows that chapter's coffee and fades to the
-  next chapter's, and the street is one screen with the lamps on.
-
-- The street's photograph comes alive: rain runs down the glass in front of the Calvessa street and
-  bends the view through each drop, a sodium lamp glow follows the pointer and rests on the lit café
-  window, the street recedes a little as the page scrolls, and the scene grades from overcast dusk
-  by day to lamp-lit night. It loads after first paint, lines up exactly with the photograph under
-  it, scales its work to the device, and is a still frame when reduced motion is on. Browsers that
-  can only draw WebGL in software keep the photograph instead.
+  drawn. Shaders compile without freezing the first frame where the browser allows it.
 - Media and 3D foundation: responsive `Picture` stills (AVIF with WebP fallback), a `VideoLoop` that
   plays only while on screen and is just its poster under reduced motion, and a `SceneHost` that
   loads the 3D canvas after first paint and falls back to the photograph without WebGL or when the
