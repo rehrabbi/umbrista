@@ -30,8 +30,8 @@
 }
 
 /*
- * The scrim: the page colour, strongest low and left under the chapter headlines, clear towards
- * the cup. It is the page colour, so it follows night and day with the tokens.
+ * The scrim: the stage's navy, strongest low and left under the chapter headlines, clear towards
+ * the cup. The journey keeps its colours at night in both themes (Landing.css), so it stays dark.
  */
 .cup-stage::after {
   content: '';
@@ -48,13 +48,18 @@
 }
 
 /*
- * A screen held upright: the whole cup and saucer, letterboxed on the navy in the upper part of the
- * screen, with the headlines below it; the scrim only behind them.
+ * A screen held upright: the whole film, the full width of the screen at its own 16:9 (so no bars
+ * and nothing of the cup or saucer cropped), in the upper part of the screen with the headlines
+ * below it. Its top and bottom edges fade into the stage's navy, so it never reads as a box; the
+ * scrim is only behind the headlines.
  */
 @media (orientation: portrait) {
   .cup-stage .cup-sequence {
     inset: 4svh 0 auto;
-    height: 52svh;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
   }
 
   .cup-stage::after {
