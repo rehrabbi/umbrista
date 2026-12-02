@@ -27,6 +27,7 @@ const SECURITY = {
 }
 
 const YEAR = 'public, max-age=31536000, immutable'
+const DAY = 'public, max-age=86400, stale-while-revalidate=604800'
 
 let config: VercelConfig
 beforeAll(async () => {
@@ -49,9 +50,11 @@ describe('vercel.json', () => {
     }
   })
 
-  it('caches hashed assets, frame sequences and media for a year, pages not at all, functions never', () => {
-    for (const path of ['/assets/index-abc.js', '/sequences/hero/d/f001.webp', '/media/crema-macro-640.avif']) {
-      expect(headersFor(config, path)['Cache-Control']).toBe(YEAR)
+  it('caches hashed assets for a year, media and frames for a day, pages not at all, functions never', () => {
+    // Only Vite's /assets/ names carry a content hash; a re-cut film or still keeps its name.
+    expect(headersFor(config, '/assets/index-abc.js')['Cache-Control']).toBe(YEAR)
+    for (const path of ['/sequences/hero/d/f001.webp', '/media/crema-macro-640.avif']) {
+      expect(headersFor(config, path)['Cache-Control']).toBe(DAY)
     }
     for (const path of ['/', '/menu', '/index.html', '/spa.html']) {
       expect(headersFor(config, path)['Cache-Control']).toBeUndefined()

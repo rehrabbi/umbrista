@@ -13,8 +13,9 @@ once the whole site is built.
   Content Security Policy (only the site's own scripts, styles, fonts and connections; no inline
   script or style and no eval), HSTS, `nosniff`, a strict referrer policy, a permissions policy
   that turns off camera, microphone, location, payment and USB, and no framing. The staff page and
-  the staff functions also ask search engines not to index them. Hashed assets, frames and media
-  are cached for a year; the functions' replies are never cached.
+  the staff functions also ask search engines not to index them. Hashed scripts, styles and fonts
+  are cached for a year, the photographs, loops and frames for a day; the functions' replies are
+  never cached, and a missing file is a plain 404, never the app's page.
 - A runbook for the deploy (`docs/RUNBOOK.md`): the Neon and Vercel setup, the secrets by name
   only, the checks on a preview, rollback and data requests.
 
