@@ -33,3 +33,39 @@ export function createStore<T>(initial: T): Store<T> {
     },
   }
 }
+
+/**
+ * A store that reads `source` through `map`, telling its listeners only when the mapped value
+ * changes. It listens to its source only while it has listeners of its own.
+ */
+export function mapStore(source: ReadonlyStore<number>, map: (value: number) => number): ReadonlyStore<number> {
+  const listeners = new Set<() => void>()
+  let last = map(source.get())
+  let stop: (() => void) | null = null
+
+  const changed = () => {
+    const next = map(source.get())
+    if (Object.is(next, last)) return
+    last = next
+    for (const listener of listeners) listener()
+  }
+
+  return {
+    get: () => map(source.get()),
+    subscribe(listener) {
+      if (!stop) {
+        // Starts from the value now: a change made while nobody listened is not compared against.
+        last = map(source.get())
+        stop = source.subscribe(changed)
+      }
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+        if (listeners.size === 0 && stop) {
+          stop()
+          stop = null
+        }
+      }
+    },
+  }
+}

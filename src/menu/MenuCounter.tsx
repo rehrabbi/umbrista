@@ -1,15 +1,10 @@
-import { lazy, useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
+import { useCallback, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react'
 import { formatPrice } from '../../shared/money'
 import { DRINKS } from '../../shared/menu'
-import { Picture } from '../media/Picture'
 import { usePrefersReducedMotion } from '../media/usePrefersReducedMotion'
-import { SceneHost } from '../scene/SceneHost'
-import { updateCounterView } from './barProgress'
-import { stillOf } from './stills'
+import { SEQUENCES, type SequenceId } from '../sequence/manifest'
+import { frameUrl } from '../sequence/plan'
 import './MenuCounter.css'
-
-// The counter's scene imports three, drei and the decoder: it loads with its canvas, never with the page.
-const CounterScene = lazy(() => import('./CounterScene'))
 
 /** Sideways travel, in CSS pixels, before a mouse press is taken as dragging the counter, not a tap. */
 const DRAG_PX = 6
@@ -17,6 +12,23 @@ const DRAG_PX = 6
 export interface MenuCounterProps {
   /** Called with a drink's id when the visitor chooses it: Enter on the list, or a tap. */
   onPick: (id: string) => void
+}
+
+/** A drink's place on the counter: the first frame of its turn, for the eye only (the name is the text). */
+function CounterStill({ sequence }: { sequence: SequenceId }) {
+  const { tiers, aspect } = SEQUENCES[sequence]
+  return (
+    <img
+      className="counter-still"
+      src={frameUrl(sequence, 'm', 0)}
+      alt=""
+      width={tiers.m}
+      height={Math.round((tiers.m * aspect[1]) / aspect[0])}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+    />
+  )
 }
 
 interface Drag {
@@ -27,12 +39,11 @@ interface Drag {
 }
 
 /**
- * The counter: every drink standing in a row under the lamp. From the first paint each place shows
- * its drink's still; once the visitor shows intent the 3D counter (the light models, one canvas for
- * all of them) fades in over them after its first drawn frame, and the stills step aside. Under
- * reduced motion or without WebGL the stills stay. It is a listbox, so it reads and works the same either way:
- * the arrow keys (and Home and End) choose a drink, Enter or a tap jumps to it in the bar. The row
- * scrolls sideways with a swipe, a trackpad, or a mouse drag; the scene follows the row.
+ * The counter: every drink standing in a row under the lamp, each as the first frame of its turn
+ * (the approved still, at the phone tier: a place is small), loaded lazily. Nothing on the counter
+ * turns or draws on a canvas; the drinks turn in the bar. It is a listbox: the arrow keys (and Home
+ * and End) choose a drink, Enter or a tap jumps to it in the bar. The row scrolls sideways with a
+ * swipe, a trackpad, or a mouse drag.
  */
 export function MenuCounter({ onPick }: MenuCounterProps) {
   const reduced = usePrefersReducedMotion()
@@ -43,41 +54,9 @@ export function MenuCounter({ onPick }: MenuCounterProps) {
   const dragged = useRef(false)
   const optionId = (index: number) => `${listId}-${DRINKS[index]!.id}`
 
-  // Tell the scene where the drinks' places are, whenever the row scrolls or the page lays out.
-  useEffect(() => {
-    const list = strip.current
-    if (!list) return
-    const places = list.querySelectorAll<HTMLElement>('[role="option"]')
-    const measure = () => {
-      const first = places[0]
-      const second = places[1]
-      if (!first) return
-      updateCounterView({
-        first: first.offsetLeft + first.offsetWidth / 2,
-        pitch: second ? second.offsetLeft - first.offsetLeft : first.offsetWidth,
-        scroll: list.scrollLeft,
-        width: list.clientWidth,
-      })
-    }
-    const onScroll = () => updateCounterView({ scroll: list.scrollLeft })
-    // A new counter starts on the first drink, whatever a counter before it had chosen.
-    updateCounterView({ active: 0 })
-    measure()
-    list.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', measure)
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
-    observer?.observe(list)
-    return () => {
-      list.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', measure)
-      observer?.disconnect()
-    }
-  }, [])
-
   const choose = useCallback(
     (index: number) => {
       setActive(index)
-      updateCounterView({ active: index })
       const option = strip.current?.querySelectorAll<HTMLElement>('[role="option"]')[index]
       option?.scrollIntoView?.({ block: 'nearest', inline: 'center', behavior: reduced ? 'auto' : 'smooth' })
     },
@@ -151,11 +130,6 @@ export function MenuCounter({ onPick }: MenuCounterProps) {
         </p>
       </div>
       <div className="counter-stage">
-        {!reduced && (
-          <SceneHost className="counter-scene" near="50% 0px" onDemand antialias>
-            <CounterScene />
-          </SceneHost>
-        )}
         <ul
           ref={strip}
           role="listbox"
@@ -172,7 +146,7 @@ export function MenuCounter({ onPick }: MenuCounterProps) {
           onPointerCancel={onPointerEnd}
         >
           {DRINKS.map((drink, index) => {
-            const still = stillOf(drink)
+            const sequence = drink.sequence
             return (
               <li
                 key={drink.id}
@@ -183,8 +157,8 @@ export function MenuCounter({ onPick }: MenuCounterProps) {
                 onClick={(event) => onClickPlace(event, index)}
               >
                 <span className="counter-still-box">
-                  {/* The name is the option's text; the photograph is for the eye only. */}
-                  {still && <Picture name={still} alt="" sizes="7rem" className="counter-still" />}
+                  {/* The name is the option's text; the picture is for the eye only. */}
+                  {sequence && <CounterStill sequence={sequence} />}
                 </span>
                 <span className="counter-name">{drink.name}</span> <span className="counter-price">{formatPrice(drink.price)}</span>
               </li>

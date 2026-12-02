@@ -1,8 +1,7 @@
 /*
- * The counter: a row of places, one per drink, scrolled sideways. The 3D scene sits behind the
- * row, the same size, and draws each drink above its place's name; until it has drawn (and for good
- * without it) each place shows the drink's still. The row is the listbox, so its focus ring is the
- * whole counter and the chosen place is marked with the signal colour.
+ * The counter: a row of places, one per drink, scrolled sideways, each showing the first frame of
+ * the drink's turn above its name. The row is the listbox, so its focus ring is the whole counter
+ * and the chosen place is marked with the signal colour.
  */
 .counter {
   display: grid;
@@ -38,16 +37,6 @@
   background: linear-gradient(to top, var(--color-surface) 0, var(--color-surface) 30%, var(--color-bg) 30.5%, var(--color-bg) 100%);
   border-radius: var(--radius-md);
   overflow: hidden;
-}
-
-.counter-scene {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-}
-
-.counter-scene.scene-host {
-  background: transparent;
 }
 
 .counter-strip {
@@ -89,10 +78,9 @@
 }
 
 /*
- * A drink's still is about the size its 3D model stands at (three-quarters of its place), and no
- * larger: shown from the first paint, a bigger one became the page's largest image, and the
- * Menu's largest paint waited for it (2.57 s against the 2.5 s budget). At this size the intro's
- * text is the largest thing on the first screen.
+ * A drink's still is about three-quarters of its place, and no larger: shown from the first paint,
+ * a bigger one became the page's largest image, and the Menu's largest paint waited for it (2.57 s
+ * against the 2.5 s budget). At this size the intro's text is the largest thing on the first screen.
  */
 .counter-still-box {
   align-self: stretch;
@@ -104,14 +92,9 @@
   container-type: size;
 }
 
-.counter-still-box > picture {
-  position: absolute;
-  inset: 0;
-}
-
 /*
- * The still is exactly the photograph's square, the largest that fits the place, standing on the
- * counter, and its studio backdrop fades into the counter in a circle, as in the bar (DrinkStage.css):
+ * The still is exactly the frame's square, the largest that fits the place, standing on the
+ * counter, and its navy backdrop fades into the counter in a circle, as in the bar (DrinkStage.css):
  * never a square tile, only the drink. A mask changes no layout, so nothing shifts.
  */
 .counter-still {
@@ -124,12 +107,6 @@
   margin: 0 auto;
   -webkit-mask-image: radial-gradient(closest-side circle at 50% 52%, #000 78%, transparent 100%);
   mask-image: radial-gradient(closest-side circle at 50% 52%, #000 78%, transparent 100%);
-}
-
-/* Once the 3D counter has drawn, the stills step aside (after it has faded in). */
-.counter-scene[data-live='ready'] ~ .counter-strip .counter-still {
-  visibility: hidden;
-  transition: visibility 0s linear var(--dur-scene);
 }
 
 .counter-name {

@@ -38,7 +38,7 @@ function golden(hex: string): number {
   return Number.parseInt(hex.slice(3, 5), 16) / Number.parseInt(hex.slice(1, 3), 16)
 }
 
-const DRINK_PRICES = MENU.filter((item) => item.model !== undefined).map((item) => item.price)
+const DRINK_PRICES = MENU.filter((item) => item.sequence !== undefined).map((item) => item.price)
 
 describe('the options', () => {
   it('offers three or four choices for each, with unique ids, a label and a note', () => {

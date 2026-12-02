@@ -1,46 +1,27 @@
 import { useSyncExternalStore } from 'react'
+import { createStore, mapStore, type ReadonlyStore } from '../sequence/store'
 
 /*
- * The menu's state that changes with every scroll frame or every press, kept outside React so a
- * frame re-renders nothing on the page: the scenes inside the canvases read it in their frame loop
- * and are woken through the listeners. Like the landing's journey progress (scene/journey/progress.ts).
+ * The bar's scroll progress, kept outside React so a scroll frame re-renders nothing on the page:
+ * each drink's player reads its own turn from it (drinkProgress) and redraws only its canvas. Like
+ * the landing's journey progress (scene/journey/progress.ts).
  */
-
-type Listener = () => void
-
-function store(initial: number) {
-  let value = initial
-  const listeners = new Set<Listener>()
-  return {
-    get: (): number => value,
-    set(next: number): void {
-      if (next === value || Number.isNaN(next)) return
-      value = next
-      for (const listener of listeners) listener()
-    },
-    subscribe(listener: Listener): () => void {
-      listeners.add(listener)
-      return () => {
-        listeners.delete(listener)
-      }
-    },
-  }
-}
 
 /**
  * How far through the bar the visitor is, in drinks: drink `i` is centred on the screen at `i + 0.5`,
- * arrives from below as it runs from `i` and leaves upwards towards `i + 1`. -1 before the bar.
+ * its section's top crossing the middle of the screen at `i` and its foot at `i + 1`. It runs from
+ * -1 a section before the bar to the number of drinks plus one a section after it.
  */
-export const barProgress = store(-1)
+export const barProgress = createStore(-1)
 
 /** The drink on screen for a bar progress: its index, within the bar's `count` drinks. */
-export function drinkOnScreen(progress: number, count: number): number {
+function drinkOnScreen(progress: number, count: number): number {
   return Math.min(count - 1, Math.max(0, Math.floor(progress)))
 }
 
 /**
- * The drinks whose full models are loaded: the one on screen and its neighbours, so the next one
- * is ready before it rises into view. Indices in order.
+ * The drinks whose turns play: the one on screen and its neighbours, so the next one has frames
+ * before it comes into view. Indices in order.
  */
 export function liveDrinks(progress: number, count: number): number[] {
   const at = drinkOnScreen(progress, count)
@@ -49,53 +30,63 @@ export function liveDrinks(progress: number, count: number): number[] {
   return live
 }
 
-/** The drink on screen, as React state: changes only when another drink arrives. */
-export function useDrinkOnScreen(count: number): number {
-  const read = () => drinkOnScreen(barProgress.get(), count)
-  return useSyncExternalStore(barProgress.subscribe, read, read)
+const onScreenStores = new Map<number, ReadonlyStore<number>>()
+
+/**
+ * The drink on screen in a bar of `count` drinks, as a store derived from the bar's progress: it
+ * tells its listeners only when another drink arrives, not on every scroll frame. One per bar size,
+ * shared by every drink.
+ */
+function onScreenStore(count: number): ReadonlyStore<number> {
+  let store = onScreenStores.get(count)
+  if (!store) {
+    store = mapStore(barProgress, (progress) => drinkOnScreen(progress, count))
+    onScreenStores.set(count, store)
+  }
+  return store
 }
 
-/** How far a drink rises into view, in the bar scene's units (its height is one). */
-export const RISE = 1.7
-/** How far a drink turns while it crosses the screen, in radians. */
-export const SCROLL_TURN = 1.1
-/** A drink's angle at rest, three-quarters on, in radians. */
-export const REST_ANGLE = -0.35
+const noSubscription = () => () => {}
 
-export interface DrinkPose {
-  /** Height above its place: negative while it rises into view, positive as it leaves upwards. */
-  y: number
-  /** The angle it should turn to (the bar eases towards it). */
-  angle: number
-  /** Whether any of it can be on screen. */
-  visible: boolean
-}
-
-function ease(t: number): number {
-  const x = Math.min(1, Math.max(0, t))
-  return x * x * (3 - 2 * x)
+/**
+ * Is drink `index` the one on screen or a neighbour, so its sequence plays? As React state: checked
+ * only when the drink on screen changes. Without `follow` (reduced motion) it reads the bar once
+ * and listens to nothing.
+ */
+export function useDrinkNear(index: number, count: number, follow: boolean): boolean {
+  const onScreen = onScreenStore(count)
+  const read = () => liveDrinks(onScreen.get(), count).includes(index)
+  return useSyncExternalStore(follow ? onScreen.subscribe : noSubscription, read, read)
 }
 
 /**
- * Where drink `index` stands for a bar progress, and how far the visitor has turned it: it rises
- * into view from below as its section arrives, settles while it holds the middle of the screen,
- * turns with the scroll the whole way, and leaves upwards. Writes into `pose` (no allocation; it
- * runs every frame) and returns it.
+ * How far drink `index` has turned at a bar progress, 0 to 1 round a loop: once round while its
+ * section crosses the screen, from half way round as it comes on screen from below (the bar at
+ * `index - 0.5`) through its front, frame 0 and the approved still, as it holds the middle of the
+ * screen (`index + 0.5`), to half way round again as it leaves at the top (`index + 1.5`). It holds
+ * half way round before and after.
  */
-export function drinkPose(progress: number, index: number, turn: number, pose: DrinkPose): DrinkPose {
-  const offset = progress - index - 0.5
-  const arrive = ease((offset + 0.85) / 0.6)
-  const leave = ease((offset - 0.25) / 0.6)
-  pose.y = (arrive - 1) * RISE + leave * RISE
-  pose.angle = REST_ANGLE + offset * SCROLL_TURN + turn
-  pose.visible = arrive > 0 && leave < 1
-  return pose
+export function drinkTurnAt(progress: number, index: number): number {
+  const centred = (progress - index - 0.5) / 2
+  // A missing (NaN) progress is the front.
+  const turn = Number.isNaN(centred) ? 0 : Math.min(0.5, Math.max(-0.5, centred))
+  return turn - Math.floor(turn)
+}
+
+/**
+ * Drink `index`'s sequence progress, following the bar, for a sequence of `frames` frames. It tells
+ * its player only when the frame changes. The drinks' clips turn them to the left as they play (a
+ * cup's handle comes round towards the visitor), so scrolling down, like "Turn right", plays the clip
+ * backwards and turns the drink to the right.
+ */
+export function drinkProgress(index: number, frames: number): ReadonlyStore<number> {
+  return mapStore(barProgress, (progress) => 1 - Math.round(drinkTurnAt(progress, index) * frames) / frames)
 }
 
 /**
  * The bar's progress for a scroll position, from the drinks' sections: `centre` is the middle of
  * the screen and `tops` and `heights` the sections', all in page pixels. Continuous across the
- * sections; -1 before the bar and the number of drinks after it.
+ * sections, from -1 a section before the bar to the number of drinks plus one a section after it.
  */
 export function barProgressAt(centre: number, tops: ArrayLike<number>, heights: ArrayLike<number>): number {
   const count = tops.length
@@ -106,7 +97,9 @@ export function barProgressAt(centre: number, tops: ArrayLike<number>, heights: 
     if (centre < top) return index === 0 ? Math.max(-1, (centre - top) / height) : index
     if (centre < top + height) return index + (centre - top) / Math.max(1, height)
   }
-  return count
+  // Past the last drink's section, on until it has left the screen.
+  const last = heights[count - 1]!
+  return count + Math.min(1, (centre - tops[count - 1]! - last) / Math.max(1, last))
 }
 
 /**
@@ -153,108 +146,5 @@ export function followBar(sections: readonly HTMLElement[]): () => void {
     observer?.disconnect()
     if (frame !== 0) cancelAnimationFrame(frame)
     barProgress.set(-1)
-  }
-}
-
-/*
- * How far the visitor has turned each drink with its "Turn left" and "Turn right" buttons, in
- * radians by drink id. The bar eases each model towards its angle.
- */
-/** One press turns a drink by an eighth of a turn. */
-export const TURN_STEP = Math.PI / 4
-const turns = new Map<string, number>()
-const turnListeners = new Set<Listener>()
-
-export function turnDrink(id: string, direction: -1 | 1): void {
-  turns.set(id, (turns.get(id) ?? 0) + direction * TURN_STEP)
-  for (const listener of turnListeners) listener()
-}
-
-/** The angle the visitor has turned a drink to. */
-export function drinkTurn(id: string): number {
-  return turns.get(id) ?? 0
-}
-
-export function onDrinkTurn(listener: Listener): () => void {
-  turnListeners.add(listener)
-  return () => {
-    turnListeners.delete(listener)
-  }
-}
-
-/** Test-only: forget every turn. */
-export function resetDrinkTurns(): void {
-  turns.clear()
-}
-
-/*
- * Which drinks the bar's scene has drawn: each drink's own model is added once its first frame is
- * drawn, and removed when it leaves the scene. A drink's section hides its still and offers its turn
- * buttons only then, so a still never gives way to a drink that is not there yet.
- */
-const drawn = new Set<string>()
-const drawnListeners = new Set<Listener>()
-
-function emitDrawn(): void {
-  for (const listener of drawnListeners) listener()
-}
-
-export function setDrinkDrawn(id: string, isDrawn: boolean): void {
-  if (drawn.has(id) === isDrawn) return
-  if (isDrawn) drawn.add(id)
-  else drawn.delete(id)
-  emitDrawn()
-}
-
-/** Forget every drawn drink (the bar's canvas has gone). */
-export function clearDrawnDrinks(): void {
-  if (drawn.size === 0) return
-  drawn.clear()
-  emitDrawn()
-}
-
-function subscribeDrawn(listener: Listener): () => void {
-  drawnListeners.add(listener)
-  return () => {
-    drawnListeners.delete(listener)
-  }
-}
-
-/** Has this drink's live model been drawn in the bar? */
-export function useDrinkLive(id: string): boolean {
-  const read = () => drawn.has(id)
-  return useSyncExternalStore(subscribeDrawn, read, read)
-}
-
-/*
- * The counter's strip, for its scene: where the first drink's place is centred, how far apart the
- * places are, how far the strip is scrolled, and which drink is chosen, all in CSS pixels relative
- * to the counter's canvas. Written by the page on scroll and resize; read in the scene's frame loop.
- */
-export const counterView = {
-  first: 0,
-  pitch: 0,
-  scroll: 0,
-  width: 0,
-  active: 0,
-}
-const viewListeners = new Set<Listener>()
-
-export function updateCounterView(next: Partial<typeof counterView>): void {
-  let changed = false
-  for (const key of Object.keys(next) as (keyof typeof counterView)[]) {
-    const value = next[key]
-    if (value === undefined || value === counterView[key]) continue
-    counterView[key] = value
-    changed = true
-  }
-  if (!changed) return
-  for (const listener of viewListeners) listener()
-}
-
-export function onCounterView(listener: Listener): () => void {
-  viewListeners.add(listener)
-  return () => {
-    viewListeners.delete(listener)
   }
 }

@@ -1,50 +1,31 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DRINKS } from '../../shared/menu'
 import { resetSceneGate } from '../scene/gate'
-import { setIntersecting, useFakeIntersectionObserver } from '../test/intersection'
-import { setMatchMedia, setWebGL } from '../test/setup'
+import { frameUrl } from '../sequence/plan'
+import { FakeImage, useFakeFrames } from '../test/frames'
+import { useFakeIntersectionObserver } from '../test/intersection'
+import { setMatchMedia } from '../test/setup'
 import { MenuCounter } from './MenuCounter'
 
-vi.mock('@react-three/fiber', async () => (await import('../test/r3f')).fiberStandIn)
-
-const requests = vi.hoisted(() => [] as [string, string][])
-vi.mock('./useDrinkModel', async () => {
-  const { Group } = await import('three')
-  return {
-    useDrinkModel: (model: string, detail: string) => {
-      requests.push([model, detail])
-      return new Group()
-    },
-    preloadDrinkModel: () => {},
-  }
-})
-vi.mock('../scene/nightRoom', () => ({ nightRoom: () => null }))
-
 const REDUCED = '(prefers-reduced-motion: reduce)'
-const SLOW = { timeout: 5000 }
 
 useFakeIntersectionObserver()
+useFakeFrames()
 
 beforeEach(() => {
   resetSceneGate()
-  requests.length = 0
 })
 
 afterEach(() => {
   resetSceneGate()
 })
 
-/** The visitor moves the pointer, and the counter is near the screen: the 3D may start. */
-function intent(container: HTMLElement) {
+/** The visitor moves the pointer: anything waiting for intent may start. */
+function intent() {
   act(() => {
     window.dispatchEvent(new Event('pointermove'))
-    for (const host of container.querySelectorAll('[data-scene-host]')) setIntersecting(host, true)
   })
-}
-
-async function settle(ms = 400) {
-  await act(() => new Promise((resolve) => setTimeout(resolve, ms)))
 }
 
 describe('MenuCounter', () => {
@@ -116,45 +97,35 @@ describe('MenuCounter', () => {
     expect(onPick).not.toHaveBeenCalled()
   })
 
-  it('shows every drink’s still in its place from the first paint, before any 3D', () => {
-    const { container } = render(<MenuCounter onPick={() => {}} />)
-    expect(container.querySelector('canvas')).toBeNull()
-    for (const option of screen.getAllByRole('option')) {
-      const still = option.querySelector('img')
+  it('shows every drink as the first frame of its turn, from the first paint, lazily and at the phone tier', () => {
+    render(<MenuCounter onPick={() => {}} />)
+    const options = screen.getAllByRole('option')
+    options.forEach((option, index) => {
+      const still = option.querySelector('img')!
       expect(still).not.toBeNull()
+      expect(still).toHaveAttribute('src', frameUrl(DRINKS[index]!.sequence!, 'm', 0))
       // The name is the option's text; the picture is for the eye.
       expect(still).toHaveAttribute('alt', '')
-    }
-    expect(screen.getAllByRole('option')[0]!.querySelector('img')!.getAttribute('src')).toContain('/media/cup-still-')
+      expect(still).toHaveAttribute('loading', 'lazy')
+      expect(still).toHaveAttribute('width', '360')
+      expect(still).toHaveAttribute('height', '360')
+    })
+    expect(options[0]!.querySelector('img')).toHaveAttribute('src', frameUrl('cup-crema', 'm', 0))
   })
 
-  it('draws the counter with the light models once the visitor shows intent', async () => {
+  it('never draws a canvas or loads a sequence, even once the visitor shows intent', () => {
     const { container } = render(<MenuCounter onPick={() => {}} />)
-    await settle(300)
+    intent()
     expect(container.querySelector('canvas')).toBeNull()
-    intent(container)
-    await waitFor(() => expect(requests.length).toBeGreaterThanOrEqual(DRINKS.length), SLOW)
-    expect(new Set(requests.map(([, detail]) => detail))).toEqual(new Set(['lite']))
-    expect(new Set(requests.map(([model]) => model))).toEqual(new Set(DRINKS.map((drink) => drink.model)))
-  }, 15_000)
+    expect(container.querySelector('[data-scene-host]')).toBeNull()
+    expect(FakeImage.all).toHaveLength(0)
+  })
 
-  it('under reduced motion shows every drink as its still, with no canvas', async () => {
+  it('under reduced motion is the same row of stills', () => {
     setMatchMedia(REDUCED, true)
     const { container } = render(<MenuCounter onPick={() => {}} />)
-    intent(container)
-    await settle()
-    expect(container.querySelector('[data-scene-host]')).toBeNull()
-    for (const option of screen.getAllByRole('option')) expect(option.querySelector('img')).not.toBeNull()
-    expect(requests).toHaveLength(0)
-  })
-
-  it('without WebGL shows every drink as its still, and draws nothing', async () => {
-    setWebGL(false)
-    const { container } = render(<MenuCounter onPick={() => {}} />)
-    intent(container)
-    await settle(900)
+    intent()
     expect(container.querySelector('canvas')).toBeNull()
     for (const option of screen.getAllByRole('option')) expect(option.querySelector('img')).not.toBeNull()
-    expect(requests).toHaveLength(0)
   })
 })

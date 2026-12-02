@@ -1,59 +1,57 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DRINKS, MENU } from '../../shared/menu'
 import { formatPrice } from '../../shared/money'
 import { CartProvider } from '../cart/CartProvider'
-import type { Group } from 'three'
-import { SETTLE_MS } from '../menu/BarScene'
-import { TURN_STEP, barProgress, clearDrawnDrinks, counterView, drinkPose, resetDrinkTurns, updateCounterView } from '../menu/barProgress'
-import { runFrame, rootState } from '../test/r3f'
+import { barProgress } from '../menu/barProgress'
 import { resetSceneGate } from '../scene/gate'
+import { SEQUENCES } from '../sequence/manifest'
+import { frameUrl } from '../sequence/plan'
+import { FakeImage, flushFrames, useFakeFrames } from '../test/frames'
 import { setIntersecting, useFakeIntersectionObserver } from '../test/intersection'
-import { setMatchMedia, setWebGL } from '../test/setup'
+import { setMatchMedia } from '../test/setup'
 import { clearToasts } from '../ui/toast-store'
 import Menu from './Menu'
 
-vi.mock('@react-three/fiber', async () => (await import('../test/r3f')).fiberStandIn)
-
-// Counts every model the scenes ask for, by name and detail; each is one Group, kept to inspect.
-const requests = vi.hoisted(() => [] as [string, string][])
-const models = vi.hoisted(() => new Map<string, unknown>())
-vi.mock('../menu/useDrinkModel', async () => {
-  const { Group } = await import('three')
-  const { useEffect } = await import('react')
+// Which sequences have frames loading or loaded now: a loader joins when it is made and leaves
+// when it is released.
+const loading = vi.hoisted(() => new Map<string, number>())
+vi.mock('../sequence/frameLoader', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../sequence/frameLoader')>()
   return {
-    useDrinkModel: (model: string, detail: string) => {
-      // A request is a scene taking the model up (a mount), not each render of it.
-      useEffect(() => {
-        requests.push([model, detail])
-      }, [model, detail])
-      const key = `${model}:${detail}`
-      if (!models.has(key)) models.set(key, new Group())
-      return models.get(key)
+    ...actual,
+    createFrameLoader: (...args: Parameters<typeof actual.createFrameLoader>) => {
+      const [id] = args
+      const loader = actual.createFrameLoader(...args)
+      loading.set(id, (loading.get(id) ?? 0) + 1)
+      const release = loader.release
+      return {
+        ...loader,
+        release() {
+          release()
+          const left = (loading.get(id) ?? 1) - 1
+          if (left > 0) loading.set(id, left)
+          else loading.delete(id)
+        },
+      }
     },
-    preloadDrinkModel: () => {},
   }
 })
-vi.mock('../scene/nightRoom', () => ({ nightRoom: () => null }))
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
-// The canvases mount after intent, an idle delay, a frame probe and two lazy imports.
-const SLOW = { timeout: 5000 }
 
 useFakeIntersectionObserver()
+useFakeFrames()
 
 beforeEach(() => {
   resetSceneGate()
-  resetDrinkTurns()
-  requests.length = 0
-  models.clear()
+  loading.clear()
   sessionStorage.clear()
   clearToasts()
 })
 
 afterEach(() => {
-  clearDrawnDrinks()
   barProgress.set(-1)
   resetSceneGate()
 })
@@ -68,45 +66,24 @@ function renderMenu() {
   )
 }
 
-/** The visitor moves the pointer, and every scene is near the screen: the 3D may start. */
-function intent(container: HTMLElement) {
+/** The visitor moves the pointer: anything waiting for intent may start. */
+function intent() {
   act(() => {
     window.dispatchEvent(new Event('pointermove'))
-    for (const host of container.querySelectorAll('[data-scene-host]')) setIntersecting(host, true)
   })
 }
 
-async function settle(ms = 400) {
-  await act(() => new Promise((resolve) => setTimeout(resolve, ms)))
-}
-
-const fullModels = () => new Set(requests.filter(([, detail]) => detail === 'full').map(([model]) => model))
-const model = (name: string, detail = 'full') => models.get(`${name}:${detail}`) as Group | undefined
-
-/** Run frames until a drink's turn has eased all the way. */
-function settleTurn() {
+/** Every player on the page is near the screen, and draws. */
+function near(container: HTMLElement) {
   act(() => {
-    for (let frame = 0; frame < 40; frame++) runFrame(0.1)
+    for (const figure of container.querySelectorAll('figure.frame-sequence')) setIntersecting(figure, true)
   })
+  flushFrames()
 }
 
-/** Mount the menu with its two canvases live, the bar settled on the drink at `progress`. */
-async function renderLive(progress: number) {
-  const view = renderMenu()
-  intent(view.container)
-  await waitFor(() => expect(screen.getAllByTestId('r3f')).toHaveLength(2), SLOW)
-  // The bar's scene arrives a moment after its canvas, holding the drinks where jsdom's empty layout
-  // put the bar (its end). Count from once it has.
-  await waitFor(() => expect(fullModels().size).toBeGreaterThan(0), SLOW)
-  requests.length = 0
-  act(() => barProgress.set(progress))
-  await settle(SETTLE_MS + 100)
-  // Two frames: the drinks draw, and say so.
-  act(() => {
-    runFrame()
-    runFrame()
-  })
-  return view
+/** The sequences whose frames are on their way or loaded now, by their images' URLs. */
+function requested(): string[] {
+  return FakeImage.all.filter((image) => image.src !== '').map((image) => image.src.split('/')[2]!)
 }
 
 describe('Menu', () => {
@@ -130,14 +107,14 @@ describe('Menu', () => {
   })
 
   it('shows each night snack with its photograph, named, once the visitor shows intent', () => {
-    const { container } = renderMenu()
+    renderMenu()
     const snacks = screen.getByRole('region', { name: 'Night snacks' })
     const names = ['Burnt custard tart', 'Olive oil & orange cake', 'Dark chocolate with sea salt']
     expect(within(snacks).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toEqual(names)
     // Nothing below the first screen is asked for before intent; the photographs' boxes are held open.
     expect(snacks.querySelector('img')).toBeNull()
     expect(snacks.querySelectorAll('.snack-photo')).toHaveLength(3)
-    intent(container)
+    intent()
     for (const name of names) {
       const photo = within(snacks).getByRole('img', { name })
       expect(photo.getAttribute('src')).toMatch(/^\/media\/snack-[a-z-]+-1280\.webp$/)
@@ -174,97 +151,94 @@ describe('Menu', () => {
     for (const link of screen.getAllByRole('link', { name: 'See your order' })) expect(link).toHaveAttribute('href', '/order')
   })
 
-  it('loads the full models of the drink on screen and its neighbours only', async () => {
-    const { container } = renderMenu()
-    intent(container)
-    await waitFor(() => expect(screen.getAllByTestId('r3f')).toHaveLength(2), SLOW)
-    await waitFor(() => expect(fullModels().size).toBeGreaterThan(0), SLOW)
+  it('gives each drink its own turn, Last Tram the house cup’s crema, and the snacks none', () => {
+    expect(DRINKS.map((drink) => drink.id)).toEqual([
+      'last-tram',
+      'fog-line',
+      'lantern',
+      'sodium',
+      'night-ferry',
+      'low-tide',
+      'umbra',
+      'wet-cobble',
+      'three-oclock',
+    ])
+    expect(DRINKS[0]!.sequence).toBe('cup-crema')
+    for (const drink of DRINKS.slice(1)) expect(drink.sequence).toBe(drink.id)
+    for (const drink of DRINKS) expect(SEQUENCES[drink.sequence!]).toMatchObject({ frames: 60, loop: true })
+    for (const snack of MENU.filter((item) => item.category === 'small-plates')) expect(snack.sequence).toBeUndefined()
+  })
 
+  it('asks for no drink frame before the visitor shows intent, so the heading stays the first screen’s largest paint', () => {
+    const { container } = renderMenu()
+    expect(container.querySelector('.bar img')).toBeNull()
+    expect(container.querySelector('canvas')).toBeNull()
+    expect(FakeImage.all).toHaveLength(0)
+  })
+
+  it('plays the drink on screen and its neighbours only, and lets the others’ frames go', () => {
+    const { container } = renderMenu()
+    intent()
+    const asked = new Set<string>()
     for (const [progress, expected] of [
       [4.5, ['sodium', 'night-ferry', 'low-tide']],
-      [0.2, ['cup', 'fog-line']],
+      [0.2, ['cup-crema', 'fog-line']],
       [8.5, ['wet-cobble', 'three-oclock']],
     ] as const) {
-      requests.length = 0
       act(() => barProgress.set(progress))
-      await waitFor(() => expect(fullModels()).toEqual(new Set(expected)), SLOW)
+      near(container)
+      expect(new Set(loading.keys())).toEqual(new Set(expected))
+      for (const id of requested()) asked.add(id)
+      // Only those have a player; every other drink is its still alone.
+      const playing = [...container.querySelectorAll('.bar section')].filter((section) => section.querySelector('figure'))
+      expect(playing.map((section) => section.id)).toEqual(
+        expected.map((id) => `drink-${id === 'cup-crema' ? 'last-tram' : id}`),
+      )
+      for (const drink of DRINKS) {
+        const section = container.querySelector(`#drink-${drink.id}`)!
+        expect(section.querySelector('img')).toHaveAttribute('src', frameUrl(drink.sequence!, 'd', 0))
+      }
     }
-    // The counter draws every drink, from the light models.
-    expect(DRINKS.every((drink) => drink.model)).toBe(true)
-  }, 20_000)
+    // Frames were asked for of those sequences alone.
+    expect(asked).toEqual(new Set(['sodium', 'night-ferry', 'low-tide', 'cup-crema', 'fog-line', 'wet-cobble', 'three-oclock']))
+  })
 
-  it('loads only where a flick down the bar lands, not every drink it passes', async () => {
-    await renderLive(0.5)
-    expect(fullModels()).toEqual(new Set(['cup', 'fog-line']))
-    requests.length = 0
-    // One drink after another, each for less than the settling time, as a quick flick passes them.
-    for (let progress = 1.5; progress <= 8.5; progress += 1) {
-      act(() => barProgress.set(progress))
-      await settle(SETTLE_MS / 3)
-    }
-    // Nothing it passed was asked for.
-    expect(fullModels()).toEqual(new Set())
-    await settle(SETTLE_MS + 150)
-    expect(fullModels()).toEqual(new Set(['wet-cobble', 'three-oclock']))
-  }, 20_000)
+  it('turns a drink with its own buttons, named after it', () => {
+    const { container } = renderMenu()
+    intent()
+    act(() => barProgress.set(1.5))
+    const section = container.querySelector<HTMLElement>('#drink-fog-line')!
+    expect(within(section).getByRole('button', { name: 'Turn Fog Line left' })).toBeInTheDocument()
+    expect(within(section).getByRole('button', { name: 'Turn Fog Line right' })).toBeInTheDocument()
+    // Its neighbours have their own.
+    expect(screen.getByRole('button', { name: 'Turn Last Tram right' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Turn Lantern right' })).toBeInTheDocument()
+  })
 
-  it('turns the drink on screen with its "Turn right" button, in the scene’s frame loop', async () => {
-    const { container } = await renderLive(1.5)
-    const holder = model('fog-line')!.parent!
-    settleTurn()
-    const pose = { y: 0, angle: 0, visible: false }
-    expect(holder.rotation.y).toBeCloseTo(drinkPose(1.5, 1, 0, pose).angle, 3)
-    expect(holder.visible).toBe(true)
+  it('draws no 3D: no scene host on the page', () => {
+    const { container } = renderMenu()
+    intent()
+    near(container)
+    expect(container.querySelector('[data-scene-host]')).toBeNull()
+  })
 
-    // Only the drawn drink is live: its section, not its neighbours' beyond the scene.
-    expect(container.querySelector('#drink-fog-line')).toHaveAttribute('data-live')
-    expect(container.querySelector('#drink-umbra')).not.toHaveAttribute('data-live')
-
-    fireEvent.click(within(container.querySelector<HTMLElement>('#drink-fog-line')!).getByRole('button', { name: 'Turn right' }))
-    settleTurn()
-    expect(holder.rotation.y).toBeCloseTo(drinkPose(1.5, 1, TURN_STEP, pose).angle, 3)
-  }, 20_000)
-
-  it('stands each drink on the counter under its place, starting on the first drink', async () => {
-    // Left over from a counter before this one: a new counter starts on the first drink again.
-    updateCounterView({ active: 5 })
-    await renderLive(0.5)
-    act(() => {
-      updateCounterView({ first: 100, pitch: 150, scroll: 30, width: 800 })
-      runFrame()
-    })
-    const { height } = rootState.size
-    DRINKS.forEach((drink, index) => {
-      const place = model(drink.model!, 'lite')!.parent!.parent!
-      expect(place.position.x).toBeCloseTo(100 + index * 150 - 30 - 400)
-      expect(place.position.y).toBeCloseTo(-height / 2 + 0.3 * height)
-      expect(place.scale.x).toBeCloseTo(Math.min(150 * 0.74, height * 0.6))
-    })
-    expect(counterView.active).toBe(0)
-  }, 20_000)
-
-  it('under reduced motion shows every drink as its still, draws nothing and scrubs nothing', async () => {
+  it('under reduced motion shows every drink as its still, follows no scroll and draws nothing', () => {
     setMatchMedia(REDUCED, true)
     const { container } = renderMenu()
-    intent(container)
-    await settle()
-    expect(container.querySelector('[data-scene-host]')).toBeNull()
-    for (const drink of DRINKS) expect(container.querySelector(`#drink-${drink.id} img`)).not.toBeNull()
+    intent()
+    near(container)
+    expect(container.querySelector('canvas')).toBeNull()
+    for (const drink of DRINKS) {
+      const section = container.querySelector<HTMLElement>(`#drink-${drink.id}`)!
+      expect(section.querySelector('img')).toHaveAttribute('src', frameUrl(drink.sequence!, 'd', 0))
+      // Every drink can still be stepped round, by its buttons.
+      expect(within(section).getByRole('button', { name: `Turn ${drink.name} right` })).toBeInTheDocument()
+    }
     act(() => {
       window.dispatchEvent(new Event('scroll'))
     })
-    await settle(50)
+    flushFrames()
     expect(barProgress.get()).toBe(-1)
-    expect(requests).toHaveLength(0)
-  })
-
-  it('without WebGL shows every drink as its still and draws nothing', async () => {
-    setWebGL(false)
-    const { container } = renderMenu()
-    intent(container)
-    await settle(900)
-    expect(container.querySelector('canvas')).toBeNull()
-    for (const drink of DRINKS) expect(container.querySelector(`#drink-${drink.id} img`)).not.toBeNull()
-    expect(requests).toHaveLength(0)
+    expect(FakeImage.all).toHaveLength(0)
   })
 })
