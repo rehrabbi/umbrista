@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs'
 import { describe, expect, it } from 'vitest'
-import { COST, DUMMY_HASH, hashPassword, verifyPassword } from './password'
+import { COST, DUMMY_HASH, MIN_PASSWORD, hashPassword, passwordProblem, verifyPassword } from './password'
 
 /** The lowest cost bcrypt takes, so the tests stay quick. Production uses COST. */
 const TEST_COST = 4
@@ -32,5 +32,20 @@ describe('passwords', () => {
 
   it('answers false, never throws, for a stored hash that is not one', async () => {
     expect(await verifyPassword('a long staff password', 'not a hash')).toBe(false)
+  })
+
+  it('takes a new password of 12 characters or more, typed the same twice', () => {
+    expect(MIN_PASSWORD).toBe(12)
+    expect(passwordProblem('twelve chars', 'twelve chars')).toBeNull()
+    expect(passwordProblem('eleven char', 'eleven char')).toMatch(/at least 12/)
+    expect(passwordProblem('twelve chars', 'twelve charz')).toMatch(/not the same/)
+  })
+
+  it('refuses a new password longer than bcrypt reads', () => {
+    expect(passwordProblem('x'.repeat(72), 'x'.repeat(72))).toBeNull()
+    expect(passwordProblem('x'.repeat(73), 'x'.repeat(73))).toMatch(/72 bytes/)
+    // 25 three-byte characters are 75 bytes.
+    expect(passwordProblem('€'.repeat(25), '€'.repeat(25))).toMatch(/72 bytes/)
+    expect(passwordProblem('x'.repeat(201), 'x'.repeat(201))).toMatch(/at most 200/)
   })
 })

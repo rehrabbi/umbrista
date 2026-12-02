@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs'
+import { MAX_PASSWORD } from '../shared/staff'
 
 /*
  * Staff passwords: bcrypt, at cost 12. Only the hash is stored (public.staff.password_hash); the
@@ -11,6 +12,9 @@ import bcrypt from 'bcryptjs'
 
 /** bcrypt's cost (2^12 rounds): a quarter of a second or so on a server, every sign-in. */
 export const COST = 12
+
+/** The shortest password a new staff account may have (scripts/create-staff.ts). */
+export const MIN_PASSWORD = 12
 
 const MIN_COST = 4
 const MAX_COST = 15
@@ -37,4 +41,14 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   } catch {
     return false
   }
+}
+
+/** What is wrong with a new staff password typed twice, in words for the owner, or null if it will do. */
+export function passwordProblem(password: string, again: string): string | null {
+  if (password !== again) return 'The two passwords are not the same.'
+  if (password.length < MIN_PASSWORD) return `A password of at least ${MIN_PASSWORD} characters, please.`
+  if (password.length > MAX_PASSWORD) return `A password of at most ${MAX_PASSWORD} characters, please.`
+  // bcrypt reads only the first 72 bytes: anything after them would not count, so it is refused.
+  if (bcrypt.truncates(password)) return 'That password is longer than bcrypt reads (72 bytes). Please use a shorter one.'
+  return null
 }
