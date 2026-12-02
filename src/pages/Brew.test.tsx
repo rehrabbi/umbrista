@@ -1,37 +1,24 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
-import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BEANS, METHODS, MILKS, ROASTS, brewPrice, type BrewChoice } from '../../shared/brew'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { BEANS, METHODS, MILKS, ROASTS, brewPrice } from '../../shared/brew'
 import { formatPrice, formatTotal } from '../../shared/money'
 import { CartProvider } from '../cart/CartProvider'
 import { CART_KEY, type CartLine } from '../cart/cartStore'
 import { resetSceneGate } from '../scene/gate'
+import type { CupSequence } from '../scene/cup/brewSurface'
+import { frameUrl } from '../sequence/plan'
+import { FakeImage, flushFrames, loadAllFrames, useFakeFrames } from '../test/frames'
 import { setIntersecting, useFakeIntersectionObserver } from '../test/intersection'
-import { setWebGL } from '../test/setup'
+import { setMatchMedia } from '../test/setup'
 import { clearToasts, getToasts } from '../ui/toast-store'
-import Brew from './Brew'
+import Brew, { CROSSFADE_MS } from './Brew'
 
-// R3F's Canvas cannot run in jsdom: this stand-in draws a plain canvas and passes its children through.
-vi.mock('@react-three/fiber', () => ({
-  Canvas: ({ children }: { children?: ReactNode }) => (
-    <div data-testid="r3f">
-      <canvas />
-      {children}
-    </div>
-  ),
-}))
-
-// The cup draws with WebGL; here it shows the drink it was given.
-vi.mock('../scene/cup/BrewCup', () => ({
-  default: ({ choice }: { choice: BrewChoice }) => <div data-testid="brew-cup" data-choice={JSON.stringify(choice)} />,
-}))
-
-// The canvas mounts after intent, an idle delay, a frame probe and a lazy import; allow for a busy machine.
-const SLOW = { timeout: 5000 }
+const REDUCED = '(prefers-reduced-motion: reduce)'
 
 useFakeIntersectionObserver()
+useFakeFrames()
 
 beforeEach(() => {
   resetSceneGate()
@@ -53,15 +40,15 @@ function renderBrew() {
   )
 }
 
-/** The visitor moves the pointer, and the cup is near the screen: the 3D may start. */
-function intent(container: HTMLElement) {
+/** The visitor moves the pointer: the cup's frames may load. */
+function intent() {
   act(() => {
     window.dispatchEvent(new Event('pointermove'))
-    for (const host of container.querySelectorAll('[data-scene-host]')) setIntersecting(host, true)
   })
 }
 
-async function settle(ms = 400) {
+/** Lets timers (and a mutation observer's callback) run for `ms`. */
+async function settle(ms = 0) {
   await act(() => new Promise((resolve) => setTimeout(resolve, ms)))
 }
 
@@ -72,6 +59,30 @@ function choose(group: string, option: string) {
 
 function liveRegions(container: HTMLElement) {
   return [...container.querySelectorAll('[aria-live]')]
+}
+
+/** The cups on the page, by sequence: one, or two while one fades into the other. */
+function cups(container: HTMLElement): string[] {
+  return [...container.querySelectorAll<HTMLElement>('[data-cup]')].map((layer) => layer.dataset.cup!)
+}
+
+function cup(container: HTMLElement, id: string): HTMLElement {
+  const layer = container.querySelector<HTMLElement>(`[data-cup="${id}"]`)
+  expect(layer).not.toBeNull()
+  return layer!
+}
+
+/** Intent, the cup's player near the screen, and every frame loaded and drawn. */
+function play(container: HTMLElement, id: CupSequence): HTMLElement {
+  intent()
+  const figure = cup(container, id).querySelector<HTMLElement>('figure.frame-sequence')!
+  expect(figure).not.toBeNull()
+  act(() => setIntersecting(figure, true))
+  flushFrames()
+  loadAllFrames()
+  flushFrames()
+  expect(figure).toHaveAttribute('data-live', 'ready')
+  return figure
 }
 
 /** Lets a mutation observer's callback run: it is called once for everything one task changed. */
@@ -197,26 +208,10 @@ describe('Brew your own', () => {
     observer.disconnect()
   })
 
-  it('sets the cup straight on the page: no backdrop, and its edges masked away softly', () => {
-    const css = readFileSync('src/pages/Brew.css', 'utf8')
-    const rule = (selector: string) => {
-      const start = css.indexOf(`\n${selector} {`)
-      expect(start).toBeGreaterThan(-1)
-      return css.slice(start, css.indexOf('}', start))
-    }
-    expect(rule('.brew-scene.scene-host')).toMatch(/background:\s*transparent/)
-    const scene = rule('.brew-scene')
-    expect(scene).toMatch(/(?<!-webkit-)mask-image:\s*radial-gradient\([^;]*transparent 100%\);/)
-    expect(scene).toMatch(/-webkit-mask-image:\s*radial-gradient\([^;]*transparent 100%\);/)
-  })
-
-  it('works without the 3D: the choices, the description and the order', async () => {
-    setWebGL(false)
+  it('works before any frame has loaded: the choices, the description and the order', () => {
     const { container } = renderBrew()
-    intent(container)
-    await settle()
     expect(container.querySelector('canvas')).toBeNull()
-    expect(screen.queryByTestId('brew-cup')).toBeNull()
+    expect(FakeImage.all).toHaveLength(0)
 
     choose('Method', 'Long black')
     expect(liveRegions(container)[0]).toHaveTextContent('Harbour long black')
@@ -224,17 +219,163 @@ describe('Brew your own', () => {
     expect(storedCart()).toHaveLength(1)
   })
 
-  it('drives the 3D cup with the visitor’s choices, once they show intent', async () => {
+  it('paints the crema cup’s front first, as a sized and described still, faded into the page', () => {
     const { container } = renderBrew()
-    await settle()
-    expect(container.querySelector('canvas')).toBeNull()
-    intent(container)
-    const cup = await screen.findByTestId('brew-cup', {}, SLOW)
-    expect(JSON.parse(cup.dataset.choice!)).toMatchObject({ beans: 'harbour', roast: 'medium', method: 'espresso', milk: 'none' })
+    expect(cups(container)).toEqual(['cup-crema'])
+    const figure = cup(container, 'cup-crema').querySelector<HTMLElement>('figure.frame-sequence')!
+    const still = within(figure).getByRole('img', { name: /crema/i })
+    expect(still).toHaveAttribute('src', frameUrl('cup-crema', 'd', 0))
+    expect(still).toHaveAttribute('width', '720')
+    expect(still).toHaveAttribute('height', '720')
+    // No boxed media: the edges fade into the page.
+    expect(figure).toHaveAttribute('data-mask', 'soft')
+  })
+
+  it('loads the cup’s frames only after the visitor shows intent', () => {
+    const { container } = renderBrew()
+    act(() => setIntersecting(container.querySelector('figure')!, true))
+    flushFrames()
+    expect(FakeImage.all).toHaveLength(0)
+    const figure = play(container, 'cup-crema')
+    expect(figure).toHaveAttribute('data-frame', '0')
+    expect(FakeImage.all.length).toBeGreaterThan(0)
+    for (const image of FakeImage.all) expect(image.src).toMatch(/^\/sequences\/cup-crema\/d\//)
+  })
+
+  it('names its turn buttons and its turning surface after the visitor’s cup', () => {
+    const { container } = renderBrew()
+    expect(screen.getByRole('button', { name: 'Turn your cup left' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Turn your cup right' })).toBeInTheDocument()
+    expect(container.querySelector('figure')).toHaveAccessibleName('Your cup: use the left and right arrow keys to turn')
+  })
+
+  it('turns by hand from its front: Turn right turns it right, and it wraps round the seam', () => {
+    const { container } = renderBrew()
+    const figure = play(container, 'cup-crema')
+    // The clips turn the cup to the left as they play: turning it right plays them backwards.
+    fireEvent.click(screen.getByRole('button', { name: 'Turn your cup right' }))
+    flushFrames()
+    expect(figure).toHaveAttribute('data-frame', '57')
+    fireEvent.click(screen.getByRole('button', { name: 'Turn your cup left' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Turn your cup left' }))
+    flushFrames()
+    expect(figure).toHaveAttribute('data-frame', '3')
+    fireEvent.keyDown(figure, { key: 'ArrowRight' })
+    flushFrames()
+    expect(figure).toHaveAttribute('data-frame', '0')
+  })
+
+  it('shows the cup for each milk: the crema, a spot of foam blooming, the rosetta', async () => {
+    const { container } = renderBrew()
+    const shows = async (milk: string, id: CupSequence, alt: RegExp) => {
+      choose('Milk', milk)
+      await settle(CROSSFADE_MS + 50)
+      expect(cups(container)).toEqual([id])
+      expect(within(cup(container, id)).getByRole('img', { name: alt })).toHaveAttribute('src', frameUrl(id, 'd', 0))
+    }
+    await shows('A spot of foam', 'cup-bloom', /foam blooming/i)
+    await shows('Whole milk', 'cup-rosetta', /rosetta/i)
+    await shows('Oat milk', 'cup-rosetta', /rosetta/i)
+    await shows('No milk', 'cup-crema', /crema/i)
+  })
+
+  it('moves the picture with the milk only: the beans, the roast and the method change the words and price', () => {
+    const { container } = renderBrew()
+    const before = liveRegions(container)[0]!.textContent
     choose('Beans', 'Decaf')
+    choose('Roast', 'Dark')
+    choose('Method', 'Lungo')
+    expect(cups(container)).toEqual(['cup-crema'])
+    expect(cup(container, 'cup-crema')).not.toHaveAttribute('data-leaving')
+    expect(liveRegions(container)[0]!.textContent).not.toBe(before)
+  })
+
+  it('keeps the turn when the milk changes: the new cup comes in at the same frame, the old fading over it', async () => {
+    const { container } = renderBrew()
+    const first = play(container, 'cup-crema')
+    fireEvent.click(screen.getByRole('button', { name: 'Turn your cup right' }))
+    flushFrames()
+    expect(first).toHaveAttribute('data-frame', '57')
+    const asked = FakeImage.all.length
+
     choose('Milk', 'Whole milk')
-    await waitFor(() => expect(JSON.parse(screen.getByTestId('brew-cup').dataset.choice!)).toMatchObject({ beans: 'decaf', milk: 'whole' }))
-  }, 15_000)
+    expect(cups(container)).toEqual(['cup-crema', 'cup-rosetta'])
+    // The old cup stays on top, out of reach and unheard, until the new one has drawn.
+    const old = cup(container, 'cup-crema')
+    expect(old).toHaveAttribute('data-leaving')
+    expect(old).toHaveAttribute('inert')
+    expect(old).toHaveAttribute('aria-hidden', 'true')
+    expect(old).not.toHaveAttribute('data-fading')
+    expect(cup(container, 'cup-rosetta')).not.toHaveAttribute('data-leaving')
+    expect(screen.getAllByRole('button', { name: 'Turn your cup right' })).toHaveLength(1)
+
+    const next = play(container, 'cup-rosetta')
+    expect(next).toHaveAttribute('data-frame', '57')
+    // Its frames load nearest the angle the visitor left the cup at.
+    expect(FakeImage.all[asked]!.src).toBe(frameUrl('cup-rosetta', 'd', 57))
+
+    // Drawn: the old cup fades away, then goes, and its frames with it.
+    await settle()
+    expect(old).toHaveAttribute('data-fading')
+    await settle(CROSSFADE_MS + 50)
+    expect(cups(container)).toEqual(['cup-rosetta'])
+    for (const image of FakeImage.all.slice(0, asked)) expect(image.src).toBe('')
+    expect(next).toHaveAttribute('data-frame', '57')
+
+    // The turn goes on from where it was.
+    fireEvent.click(screen.getByRole('button', { name: 'Turn your cup right' }))
+    flushFrames()
+    expect(next).toHaveAttribute('data-frame', '54')
+  })
+
+  it('fades to the new cup’s still at once while no frame may load yet', async () => {
+    const { container } = renderBrew()
+    choose('Milk', 'Whole milk')
+    await settle()
+    expect(cup(container, 'cup-crema')).toHaveAttribute('data-fading')
+    await settle(CROSSFADE_MS + 50)
+    expect(cups(container)).toEqual(['cup-rosetta'])
+  })
+
+  it('never holds more than two cups: a change during a fade drops the oldest', async () => {
+    const { container } = renderBrew()
+    choose('Milk', 'A spot of foam')
+    choose('Milk', 'Whole milk')
+    expect(cups(container)).toEqual(['cup-bloom', 'cup-rosetta'])
+    expect(cup(container, 'cup-bloom')).toHaveAttribute('data-leaving')
+    // Back to the cup that was fading out: it is the cup again, and the other fades.
+    choose('Milk', 'A spot of foam')
+    expect(cups(container)).toEqual(['cup-bloom', 'cup-rosetta'])
+    expect(cup(container, 'cup-bloom')).not.toHaveAttribute('data-leaving')
+    expect(cup(container, 'cup-rosetta')).toHaveAttribute('data-leaving')
+    await settle(CROSSFADE_MS + 50)
+    expect(cups(container)).toEqual(['cup-bloom'])
+  })
+
+  it('fades over 0.4 s, and not at all under reduced motion', () => {
+    const css = readFileSync('src/pages/Brew.css', 'utf8')
+    expect(CROSSFADE_MS).toBe(400)
+    expect(css).toMatch(/\.brew-layer\[data-leaving\] \{[^}]*transition: opacity 0\.4s/)
+    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'))
+    expect(reduced).toMatch(/\.brew-layer\[data-leaving\] \{[^}]*transition: none/)
+  })
+
+  it('under reduced motion shows the still for the milk, stepped by its buttons, and swaps it at once', () => {
+    setMatchMedia(REDUCED, true)
+    const { container } = renderBrew()
+    intent()
+    expect(container.querySelector('canvas')).toBeNull()
+    const still = () => container.querySelector('figure img')!
+    expect(still()).toHaveAttribute('src', frameUrl('cup-crema', 'd', 0))
+    fireEvent.click(screen.getByRole('button', { name: 'Turn your cup right' }))
+    expect(still()).toHaveAttribute('src', frameUrl('cup-crema', 'd', 57))
+
+    choose('Milk', 'Whole milk')
+    expect(cups(container)).toEqual(['cup-rosetta'])
+    expect(still()).toHaveAttribute('src', frameUrl('cup-rosetta', 'd', 57))
+    expect(still()).toHaveAccessibleName(/rosetta/i)
+    expect(FakeImage.all).toHaveLength(0)
+  })
 
   it('adds a custom line with the choice to the order, and says so', () => {
     renderBrew()

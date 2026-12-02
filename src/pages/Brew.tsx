@@ -1,4 +1,4 @@
-import { lazy, useId, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import {
   BEANS,
@@ -15,15 +15,18 @@ import {
 import { formatPrice, formatTotal } from '../../shared/money'
 import { useCart } from '../cart/CartProvider'
 import { MAX_BREW_NAME, cartCount, cartTotal } from '../cart/cartStore'
-import { SceneHost } from '../scene/SceneHost'
+import { usePrefersReducedMotion } from '../media/usePrefersReducedMotion'
+import { sequenceForMilk, type CupSequence } from '../scene/cup/brewSurface'
+import { useScenesMayStart } from '../scene/gate'
+import { FrameSequence } from '../sequence/FrameSequence'
+import { SEQUENCES } from '../sequence/manifest'
+import { createStore, mapStore, type ReadonlyStore } from '../sequence/store'
+import { useTurn, type Turn } from '../sequence/useTurn'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
 import { PageHeading } from '../ui/PageHeading'
 import { toast } from '../ui/toast-store'
 import './Brew.css'
-
-// The cup's scene imports three, drei and the model's decoder: it loads with its canvas, never with the page.
-const BrewCup = lazy(() => import('../scene/cup/BrewCup'))
 
 type Part = 'beans' | 'roast' | 'method' | 'milk'
 
@@ -38,8 +41,8 @@ function depthWords(fill: number): string {
 }
 
 /**
- * The cup in words: what the 3D cup shows, for everyone. The choice carries no name (the page keeps
- * the visitor's name apart), so typing one says nothing.
+ * The cup in words, for everyone: the whole drink, of which the picture shows only the milk. The
+ * choice carries no name (the page keeps the visitor's name apart), so typing one says nothing.
  */
 function describeCup(choice: BrewChoice): string {
   const look = brewLook(choice)
@@ -110,6 +113,111 @@ function ChoiceGroup({ legend, part, options, value, onChange }: ChoiceGroupProp
   )
 }
 
+/** How long the old cup takes to fade into the new one when the milk changes (Brew.css says the same). */
+export const CROSSFADE_MS = 400
+/** How long the old cup waits for the new one's first frame before fading anyway, onto its still. */
+const DRAWN_WAIT_MS = 1000
+
+/** The cups, in the order their layers sit in the page: a fading cup's place never moves. */
+const CUPS: readonly CupSequence[] = ['cup-crema', 'cup-bloom', 'cup-rosetta']
+
+const CUP_ALT: Readonly<Record<CupSequence, string>> = {
+  'cup-crema': 'Your cup: an espresso under its golden crema, in a white cup on its saucer.',
+  'cup-bloom': 'Your cup: a spot of milk foam blooming through the crema, in a white cup on its saucer.',
+  'cup-rosetta': 'Your cup: a rosetta of milk poured on the coffee, in a white cup on its saucer.',
+}
+
+const TURN_LABELS = {
+  left: 'Turn your cup left',
+  right: 'Turn your cup right',
+  surface: 'Your cup: use the left and right arrow keys to turn',
+}
+
+/** Brew has no scroll: the cup rests at frame 0, its front, and only the visitor's turn moves it. */
+const AT_REST: ReadonlyStore<number> = createStore(0)
+
+/**
+ * The visitor's cup, turning by hand: drag, the arrow keys or the two buttons. Its sequence follows
+ * the milk alone. A new milk brings the new cup in under the old one at the same angle (the turn is
+ * held here, shared by both), and once the new cup has drawn its frame the old one fades away over
+ * CROSSFADE_MS and goes, its frames with it; never more than two cups at once. Under reduced motion
+ * the cup is its still, stepped by the buttons, and a new milk swaps it at once.
+ */
+function CupTurn({ milk }: { milk: string }) {
+  const reduced = usePrefersReducedMotion()
+  const mayStart = useScenesMayStart()
+  const current = sequenceForMilk(milk)
+  const [shown, setShown] = useState(current)
+  const [leaving, setLeaving] = useState<CupSequence | null>(null)
+  const [fading, setFading] = useState(false)
+  // A new milk: the cup shown so far starts to leave (any cup already leaving goes at once).
+  if (shown !== current) {
+    setShown(current)
+    setLeaving(reduced ? null : shown)
+    setFading(false)
+  }
+
+  const { frames, loop } = SEQUENCES['cup-crema']
+  const forwards = useTurn({ count: frames, loop })
+  // The clips turn the cup to the left as they play, so turning it right plays them backwards, as
+  // on the menu (src/menu/DrinkStage.tsx). `0 -` rather than `-`: an unturned cup is 0, never −0.
+  const turn = useMemo<Turn>(() => ({ ...forwards, offset: mapStore(forwards.offset, (value) => 0 - value) }), [forwards])
+
+  const stage = useRef<HTMLDivElement>(null)
+
+  // The old cup waits on top until the new one has drawn, so the angle never jumps to the front.
+  useEffect(() => {
+    if (!leaving || fading) return
+    const figure = stage.current?.querySelector<HTMLElement>(`[data-cup="${current}"] figure`)
+    const drawn = () => figure?.dataset.live === 'ready'
+    // Before the visitor's intent no frame loads: the new cup is its still, and that is ready now.
+    if (!mayStart || !figure || drawn()) {
+      setFading(true)
+      return
+    }
+    const observer = new MutationObserver(() => {
+      if (drawn()) setFading(true)
+    })
+    observer.observe(figure, { attributes: true, attributeFilter: ['data-live'] })
+    const timer = setTimeout(() => setFading(true), DRAWN_WAIT_MS)
+    return () => {
+      observer.disconnect()
+      clearTimeout(timer)
+    }
+  }, [current, leaving, fading, mayStart])
+
+  useEffect(() => {
+    if (!fading) return
+    const timer = setTimeout(() => {
+      setLeaving(null)
+      setFading(false)
+    }, CROSSFADE_MS)
+    return () => clearTimeout(timer)
+  }, [fading])
+
+  return (
+    <div ref={stage} className="brew-stage">
+      {CUPS.filter((id) => id === current || id === leaving).map((id) => {
+        const old = id !== current
+        return (
+          <div
+            key={id}
+            className="brew-layer"
+            data-cup={id}
+            data-leaving={old ? '' : undefined}
+            data-fading={old && fading ? '' : undefined}
+            // The leaving cup is only a picture fading out: out of the keyboard's and the reader's way.
+            inert={old}
+            aria-hidden={old ? true : undefined}
+          >
+            <FrameSequence id={id} progress={AT_REST} alt={CUP_ALT[id]} turn={turn} turnLabels={TURN_LABELS} />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 /** What the order holds so far, with the way to it. Not a live region: adding says so in a toast. */
 function OrderNote() {
   const { lines } = useCart()
@@ -125,9 +233,10 @@ function OrderNote() {
 
 /**
  * Brew-your-own: a plain form (the beans, the roast, how it is pulled, the milk and, if the visitor
- * likes, a name) beside the hero cup, whose coffee follows every choice. A live region says what the
- * cup holds and what it costs, so nothing depends on the 3D, which starts only on the visitor's
- * first intent, over the cup's still. "Add to order" puts the drink in the cart as a line of its own.
+ * likes, a name) beside the cup, which shows the chosen milk and turns by hand. A live region says
+ * what the cup holds and what it costs, so nothing depends on the picture, whose frames load only on
+ * the visitor's first intent, over the cup's still. "Add to order" puts the drink in the cart as a
+ * line of its own.
  */
 export default function Brew() {
   const { dispatch } = useCart()
@@ -164,9 +273,7 @@ export default function Brew() {
 
       <div className="brew-layout">
         <div className="brew-cup">
-          <SceneHost className="brew-scene" still="cup-still" sizes="(min-width: 60rem) 34rem, 92vw" swap antialias onDemand>
-            <BrewCup choice={choice} />
-          </SceneHost>
+          <CupTurn milk={choice.milk} />
         </div>
 
         <form aria-label="Brew your own drink" className="brew-form" onSubmit={add}>
