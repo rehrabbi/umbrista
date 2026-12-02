@@ -25,7 +25,7 @@ import './FrameSequence.css'
  */
 
 /** At this viewport width or narrower, the phone tier of frames is used. */
-const PHONE_MAX_PX = 720
+export const PHONE_MAX_PX = 720
 /** The canvas is drawn at no more than this many device pixels per CSS pixel. */
 const MAX_DPR = 2
 /** The frames are kept while the sequence is within this distance of the screen. */

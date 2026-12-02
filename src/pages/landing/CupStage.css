@@ -1,58 +1,76 @@
 /*
- * The cup's stage: one screen tall, sticky for the length of the cup's chapters, laid over them
- * (the negative margin gives its height back, so the first chapter starts at the same place). Only
- * the cup's own square takes pointer input; the rest lets clicks, selection and scrolling through.
- *
- * The cup's box: on a phone held upright, the upper part of the screen; on a wide screen, or a
- * phone turned sideways, the right half. The still is contained in the box and the canvas frames
- * the same square, centred in it.
+ * The hero cup's stage: one screen tall, sticky for the length of chapters 2 to 5 (the pin), laid
+ * behind them. The journey is measured at the middle of the screen, so the negative margin gives
+ * back only half the stage's height: the cup chapter's top is then at the middle of the screen
+ * just as the stage pins (frame 0). Landing.css adds the matching half screen after the last
+ * chapter, so the stage lets go only once the last chapter's bottom has passed the middle (the
+ * last frame). It sits on the page navy and takes no pointer input, so the copy over it reads, selects
+ * and scrolls as usual. Every size here is fixed by the screen, never by the frames, so nothing
+ * shifts as they load.
  */
 .cup-stage {
-  --cup-top: 3svh;
-  --cup-left: 4vw;
-  --cup-width: 92vw;
-  --cup-height: 42svh;
-  --cup-side: min(var(--cup-width), var(--cup-height));
-
   position: sticky;
   top: 0;
-  z-index: 1;
   height: 100svh;
-  margin-bottom: -100svh;
+  margin-bottom: -50svh;
+  overflow: hidden;
+  background: var(--color-bg);
   pointer-events: none;
 }
 
-.cup-scene {
+/*
+ * A wide screen: the sequence covers a box the size of the stage, shifted a fifth of the screen to
+ * the right, so the cup stands right of centre and the headlines on the left never sit on it. The
+ * shifted box's left edge fades into the stage's navy (the frames' own navy), so there is no seam
+ * and no box; the right of the frame runs off the screen, where there is only navy.
+ */
+.cup-stage .cup-sequence {
   position: absolute;
-  top: var(--cup-top);
-  left: var(--cup-left);
-  width: var(--cup-width);
-  height: var(--cup-height);
+  inset: 0 auto 0 20vw;
+  width: 100%;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 18%);
+  mask-image: linear-gradient(to right, transparent, #000 18%);
 }
 
-.cup-scene.scene-host {
-  background: transparent;
+.cup-stage .cup-sequence .frame-sequence__media,
+.cup-stage .cup-sequence .frame-sequence__still {
+  height: 100%;
 }
 
-.cup-scene .scene-still {
-  object-fit: contain;
-}
-
-/* Only the cup's own square turns the cup. */
-.cup-scene-drag {
+/*
+ * The scrim: the stage's navy, strongest low and left under the chapter headlines, clear towards
+ * the cup. The journey keeps its colours at night in both themes (Landing.css), so it stays dark.
+ */
+.cup-stage::after {
+  content: '';
   position: absolute;
-  top: calc(var(--cup-top) + (var(--cup-height) - var(--cup-side)) / 2);
-  left: calc(var(--cup-left) + (var(--cup-width) - var(--cup-side)) / 2);
-  width: var(--cup-side);
-  height: var(--cup-side);
-  pointer-events: auto;
+  inset: 0;
+  background:
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-bg) 85%, transparent) 0%,
+      color-mix(in srgb, var(--color-bg) 30%, transparent) 35%,
+      transparent 60%
+    ),
+    linear-gradient(to right, color-mix(in srgb, var(--color-bg) 80%, transparent), transparent 55%);
 }
 
-@media (min-width: 60rem), (orientation: landscape) and (max-height: 32rem) {
-  .cup-stage {
-    --cup-top: 8svh;
-    --cup-left: 50vw;
-    --cup-width: 47vw;
-    --cup-height: 84svh;
+/*
+ * A screen held upright: the whole film, the full width of the screen at its own 16:9 (so no bars
+ * and nothing of the cup or saucer cropped), in the upper part of the screen with the headlines
+ * below it. Its top and bottom edges fade into the stage's navy, so it never reads as a box; the
+ * scrim is only behind the headlines.
+ */
+@media (orientation: portrait) {
+  .cup-stage .cup-sequence {
+    inset: 4svh 0 auto;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  }
+
+  .cup-stage::after {
+    background: linear-gradient(to top, color-mix(in srgb, var(--color-bg) 85%, transparent) 0%, transparent 45%);
   }
 }

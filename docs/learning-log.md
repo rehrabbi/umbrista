@@ -676,3 +676,64 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
   (Task 17's first preview deploy will show it).
 - The pickup lead is 10 minutes on the server and the page offers times 15 minutes ahead; the owner
   may want different values.
+
+## 2026-12-02: The landing's hero sequence (Task S3)
+
+**Decisions and why.**
+
+- **One stage, four chapters.** The hero film is one continuous shot (espresso, pour, rosetta, the
+  last cup), so it plays across chapters 2 to 5 on one sticky stage rather than being cut per
+  chapter. The stage is laid behind the chapters with a negative margin, as the 3D cup's was, so
+  the page's layout and the chapters' scroll positions did not move.
+- **A derived store, not a second writer.** The choreography still writes only `journeyProgress`;
+  `heroProgress` maps it with `heroAt` and tells the player only when the mapped value changes.
+  Through the craft film the journey moves but the hero stays at 0, so nothing redraws there.
+- **Cover on landscape, contain on portrait.** The film is 16:9: covering an upright phone would
+  crop the cup and saucer, so there it is letterboxed on the page navy (the player leaves the bars
+  clear), in the upper part of the screen with the headlines below.
+- **Stills, not a stopped player, without motion.** Under reduced motion there is no canvas and no
+  store subscription at all: each chapter has its own `<img>` of the frame at its middle, with its
+  own description, and the same happens if the choreography's chunk fails to load (otherwise the
+  stage would stand at frame 0 for every chapter).
+
+**Concepts.**
+
+- `position: sticky` with a negative bottom margin equal to the element's height: the element
+  takes no room in the flow, so later siblings start where it starts and scroll over it while it
+  stays pinned.
+- Positioned elements with `z-index: auto` paint in document order, so chapters that come after
+  the stage in the DOM sit over it without any z-index.
+
+**Debugging lessons.**
+
+- In a test, opening the intent gate and reporting the player on screen must be two separate
+  `act` calls: the player only starts watching for the screen in the effect that runs after the
+  gate opens, so an intersection reported in the same `act` reaches no observer.
+
+**Questions to revisit.**
+
+- The scrim's strength and the copy's width over the covered film were set without seeing the page
+  (no local renders on this machine); the owner should look at them on a wide screen and a phone.
+- Whether the copy column (34% of a landscape screen) and the cup right of centre read well on
+  very square screens (below about 1.22:1 the saucer's left edge can reach the column).
+
+**Fix round 1 (review and a look in a browser).**
+
+- **Measure and pin in the same place.** The journey is measured at the middle of the screen
+  (ScrollTrigger `top center` to `bottom center`), but a sticky element pins at the screen's
+  edges. With the stage's whole height given back, it pinned half a screen after the hero had
+  started and let go half a screen before it ended, so the first and last 15 frames played while
+  it slid. Giving back half its height, and adding half a screen after the last chapter, lines the
+  pin up with the measurement. The half screen is a box inside the journey, not padding: a sticky
+  element stays inside its parent's content box, so bottom padding would not lengthen the pin.
+- **A dark film needs a dark page under it in both themes.** By day the page colour is light, so
+  the stage and its scrim laid a grey wash over the night frames. Re-declaring the night colour
+  roles on `.journey` keeps everything inside dark and its text light, because every colour there
+  reads a custom property; `color` itself must be set again too, since it is inherited as a
+  computed value from `body`.
+- **Letterbox bars read as a box.** On an upright screen the film now takes its own 16:9 box at
+  full width with its top and bottom faded, instead of a taller box with navy bars.
+- **Keep text off the subject by geometry, not by scrim.** At about 800 px the headline ran over
+  the cup's rim. The film's box now sits a fifth of the screen to the right (its left edge faded)
+  and the copy keeps to a 34% column on the left: the saucer spans 28% to 72% of the frame, so the
+  column ends before the saucer on any screen at least 1.22 times as wide as it is tall.

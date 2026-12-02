@@ -1,29 +1,11 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
-import type { ReactNode } from 'react'
+import { act, render, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resetSceneGate } from '../scene/gate'
-import { CHAPTERS } from '../scene/journey/chapters'
 import { journeyProgress } from '../scene/journey/progress'
-import { setIntersecting, useFakeIntersectionObserver } from '../test/intersection'
+import { frameUrl } from '../sequence/plan'
+import { useFakeIntersectionObserver } from '../test/intersection'
 import { Landing } from './Landing'
-
-vi.mock('@react-three/fiber', () => ({
-  Canvas: ({ children }: { children?: ReactNode }) => (
-    <div data-testid="r3f">
-      <canvas />
-      {children}
-    </div>
-  ),
-}))
-
-vi.mock('../scene/journey/Journey', () => ({
-  Journey: ({ progress }: { progress: number }) => <div data-testid="journey" data-progress={progress} />,
-}))
-
-vi.mock('../scene/cup/HeroCup', () => ({
-  default: ({ still }: { still?: boolean }) => <div data-testid="hero-cup" data-still={String(Boolean(still))} />,
-}))
 
 // The choreography's chunk fails to load (a dropped connection, a stale deploy).
 vi.mock('./landing/journeyScroll', () => {
@@ -40,7 +22,7 @@ afterEach(() => {
 })
 
 describe('Landing, when the scroll choreography cannot load', () => {
-  it('shows its chapters as stills, as reduced motion does: the street unpinned with its lamps on, the cup still', async () => {
+  it('shows its chapters as stills, as reduced motion does: no stage, no canvas, each chapter’s own frame', async () => {
     const { container } = render(
       <MemoryRouter>
         <Landing />
@@ -48,10 +30,19 @@ describe('Landing, when the scroll choreography cannot load', () => {
     )
     act(() => {
       window.dispatchEvent(new Event('pointermove'))
-      for (const host of container.querySelectorAll('[data-scene-host]')) setIntersecting(host, true)
     })
-    await waitFor(() => expect(container.querySelector('section[data-chapter="dusk"]')).toHaveAttribute('data-motion', 'still'), SLOW)
-    expect((await screen.findByTestId('journey', {}, SLOW)).dataset.progress).toBe(String(CHAPTERS.length))
-    expect((await screen.findByTestId('hero-cup', {}, SLOW)).dataset.still).toBe('true')
+    await waitFor(() => expect(container.querySelector('.journey')).toHaveAttribute('data-motion', 'still'), SLOW)
+    expect(container.querySelector('.cup-stage')).toBeNull()
+    expect(container.querySelector('canvas')).toBeNull()
+    const stills = [...container.querySelectorAll('section[data-chapter] img[src^="/sequences/hero/"]')].map((image) => [
+      image.closest<HTMLElement>('section')!.dataset.chapter,
+      image.getAttribute('src'),
+    ])
+    expect(stills).toEqual([
+      ['cup', frameUrl('hero', 'd', 15)],
+      ['dusk', frameUrl('hero', 'd', 45)],
+      ['window', frameUrl('hero', 'd', 75)],
+      ['last-cup', frameUrl('hero', 'd', 105)],
+    ])
   }, 15_000)
 })

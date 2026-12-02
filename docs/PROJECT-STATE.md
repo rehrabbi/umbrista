@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-02.
 
 ## 1. Current stage
 
@@ -11,6 +11,11 @@ Last updated: 2026-12-01.
 forms end to end). Tasks 0 to 13 are merged into `develop` (Task 13, the backend foundation, is
 pull request #18). Both `main` and `develop` are protected. The owner approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the
 landing's order and hero (section 2).
+
+**Scroll-played product sequences** (plan `docs/plans/2026-12-02-scroll-video-products.md`, spec
+`docs/specs/2026-12-01-scroll-video-products-design.md`), between Tasks 14 and 15: S1 (the frames)
+and S2 (the `FrameSequence` player) are merged into `develop`. **S3, the landing**, is on
+`task/s3-landing`, draft pull request #23 into `develop`, with CI verifying.
 
 ## 2. Locked decisions
 
@@ -39,6 +44,19 @@ From design section 4 (decided by the owner):
   on), the window, the last cup. Every chapter's photograph or film is full-bleed, never a boxed or
   rounded card. The 3D starts later: on the visitor's first intent, or after five quiet seconds once
   the page has loaded. The Lighthouse budget stays green.
+- **The landing's chapters 2 to 5** (plan decision in Task S3, 2026-12-02; the owner may override):
+  the street-at-dusk living background and the window photograph leave the landing. The hero
+  sequence on its navy stage is the whole of chapters 2 to 5, pinned, with the chapter headlines
+  over a left scrim; the journey maps onto it linearly (the cup chapter's start is frame 0, the
+  last cup's end the last frame). The street and window photographs stay on Visit and Story.
+  The stage is night-dark in both themes, on the frames' own navy (`#0d1428`), with light text;
+  on a landscape screen the cup stands right of centre and the copy keeps to a left column; on a
+  portrait screen the film shows full width at 16:9 with its top and bottom faded (ruling 3 as
+  amended in S3's fix round 1).
+- **Chapters 3 and 4's words** (owner, 2026-12-02): `dusk` is now "The pour" ("The milk goes in from
+  high, and blooms up through the crema."), `window` is "The rosetta" ("One pour, one leaf at a
+  time, for whoever is still here at two.", note "Drawn by hand in a single pour, and nobody asking
+  you to leave."). The chapter ids stay.
 - Workflow as in section 3 of [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md).
 
 Stack (design section 5, [ADR 0001](adr/0001-stack-and-3d-approach.md)): Vite, React, TypeScript,
@@ -368,14 +386,44 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
     `umbrista_app` a test-only password. `.vercelignore` keeps `api/**/*.test.ts` out of the
     deploy. `.gitleaksignore` lists one made-up test UUID by fingerprint.
 
+- Task S3, on `task/s3-landing` (pull request #23): the landing's hero sequence.
+  - `src/pages/landing/heroProgress.ts`: `heroAt(journey)` = `clamp((journey − 1) / 4, 0, 1)` and
+    `heroProgress`, a store derived from `journeyProgress` (`mapStore`) that tells its listeners
+    only when the mapped value changes and listens to the journey only while it has listeners.
+  - `src/pages/landing/CupStage.tsx`: the sticky, one-screen stage behind chapters 2 to 5, playing
+    `FrameSequence id="hero"` (`fit` `cover` on landscape, `contain` on portrait, `mask="none"`, the
+    still `loading="lazy"`), mounted only once the intent gate opens; `HeroStill`, one frame as a
+    plain `<img>` for the still chapters, in a 16:9 box, its picture also waiting for the gate.
+  - The pin: the stage's bottom margin is `-50svh` and `.journey[data-motion='scroll']::after` adds
+    half a screen after the last chapter, so the stage pins exactly from journey 1 (frame 0) to
+    journey 5 (frame 119); the journey is measured at the middle of the screen, the pin at its
+    edges. `.journey[data-motion='scroll']` sets the night colour roles on `#0d1428`.
+  - `src/pages/Landing.tsx`: `.journey[data-motion]` is `scroll` or `still`, and
+    `data-journey` (`waiting`, `playing`) says whether the choreography has loaded (the e2e tests
+    read it). Still (reduced motion, or the choreography failed) means no stage and no canvas: each
+    chapter shows frames 15, 45, 75 and 105 of 120. `journeyScroll.ts` no longer sets `--lamp`.
+  - The landing no longer uses `Journey`, `LivingBackground`, `HeroCup`, `CupControls` or
+    `cupInput`; their files stay until S6. `e2e/living-background.spec.ts` is deleted and the cup
+    tests in `e2e/landing-media.spec.ts` and `e2e/landing-chapter.spec.ts` are rewritten for the
+    sequence.
+
 Not yet: Staff (Task 15) and the nightly job (Task 16).
 
 ## 4. Exact next step
 
-**Review Task 14**: pull request #19 into `develop`; on green, merge and archive the branch as
-`merged/task-14-forms`. Then **Task 15, Staff** (plan Task 15): sign-in, the three lists and the
-demo entrance, on `server/action.ts`'s patterns, `pool('demo')` for demo sessions, and
-`fail`/`MESSAGES`.
+Task 14 is merged (pull request #19). Next, in this order, from the scroll-played product
+sequences plan (`docs/plans/2026-12-02-scroll-video-products.md`):
+
+1. **Task S3, the landing's hero sequence**: `task/s3-landing`, pull request #23 into `develop`,
+   in review after fix round 1. Its one red check is the Lighthouse budget on `/menu` (LCP just
+   over 2.5 s): the landing no longer pulls `SceneHost` into the first bundle, so `/menu` now
+   fetches it as a chunk of its own. S4 removes `SceneHost` from the menu.
+2. **Task S4, the menu's drink turns**, built on top of `task/s3-landing` (stacked), which turns
+   that check green again; S3 and S4 then merge in order.
+3. **Task S5, Brew's cup for the chosen milk.**
+4. **Task S6, removing the 3D** (three.js and the 3D source files the landing no longer uses).
+5. Then **Task 15, Staff** (plan Task 15): sign-in, the three lists and the demo entrance, on
+   `server/action.ts`'s patterns, `pool('demo')` for demo sessions, and `fail`/`MESSAGES`.
 
 `x-real-ip` can be trusted only behind Vercel, whose edge sets it. Anywhere else, the forms' test
 server included, a client can send any `x-real-ip` it likes and so pick its own rate-limit key.

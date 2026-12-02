@@ -158,98 +158,84 @@
 }
 
 /*
- * The cup's chapters. Its stage is sticky for all of them and sits over them, transparent but for
- * the cup, which never moves while the chapters pass: the right half of a wide screen, the upper
- * half of a phone's. The chapters' copy keeps clear of it.
+ * Chapters 2 to 5, told over the hero cup's pinned stage (CupStage.css). They are transparent, so
+ * the stage shows through, and come after it in the page, so they sit over it; their copy keeps
+ * low and left over its scrim.
  */
 .journey {
   position: relative;
 }
 
-/* 2. The cup under the lamp: no photograph, only the lamp's pool of light where the cup stands. */
-.chapter-cup {
-  background:
-    radial-gradient(ellipse 70% 42% at 50% 30%, color-mix(in srgb, var(--color-signal) 16%, transparent), transparent 70%),
-    var(--color-bg);
+/*
+ * While the hero plays, the journey is night in both themes: the frames are shot at night on a
+ * dark navy, so by day a light page colour would lay a grey wash over them. The night colour roles
+ * are set again here (the text, the quiet text, the signal and the buttons all read them), on the
+ * frames' own navy, sampled from their edges. On it the text is 14.9:1, the quiet text 7.2:1 and
+ * the signal 8.7:1 (AA needs 4.5:1).
+ */
+.journey[data-motion='scroll'] {
+  color-scheme: dark;
+
+  --color-bg: #0d1428;
+  --color-surface: #15203a;
+  --color-text: #e4e8ef;
+  --color-text-quiet: #97a3b8;
+  --color-signal: #f4a13a;
+  --color-on-signal: #0d1524;
+
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
 /*
- * 3. Dusk on the street. With motion allowed the chapter is tall and its stage sticks to the screen
- * (the pin) while the lamps come on; ScrollTrigger only reads the progress, so nothing in the layout
- * moves when the script arrives. With reduced motion it is one still screen, lamps on.
+ * Half a screen after the last chapter, inside the journey, so the pinned stage (CupStage.css)
+ * holds until the last chapter's bottom reaches the middle of the screen: the journey's end.
  */
-.chapter-dusk {
+.journey[data-motion='scroll']::after {
+  content: '';
   display: block;
-}
-
-.chapter-dusk[data-motion='scroll'] {
-  height: 225svh;
-}
-
-.dusk-stage {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: flex-end;
-  min-height: 100svh;
-  overflow: hidden;
-}
-
-.chapter-dusk[data-motion='scroll'] .dusk-stage {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  /* The lamps, 0..1, set by the journey's script as the visitor scrolls. Off until it arrives. */
-  --lamp: 0;
+  height: 50svh;
 }
 
 /*
- * The lit café window sits left of centre in the photograph; on a narrow screen a centred crop
- * would push it off the edge. This crop keeps it near the middle. The canvas reads the same
- * object-position, so it still lines up with the photograph exactly.
+ * Where nothing scrubs (reduced motion, or the choreography could not load) there is no stage:
+ * each chapter is its headline with its own still of the hero beside it (above it on a phone). The
+ * still sits on the page navy with its edges faded into it, never in a box, and its box holds the
+ * frame's 16:9 before the picture is asked for (after intent) and while it loads.
  */
-.dusk-scene .scene-still {
-  object-position: 35% 50%;
+.journey[data-motion='still'] .chapter {
+  display: grid;
+  align-content: center;
+  align-items: center;
+  max-width: 72rem;
+  margin-inline: auto;
 }
 
-/*
- * The photograph underneath stands in for the lamps when there is no canvas: dimmer and greyer
- * while they are off, itself once they are on. The canvas draws the real thing over it.
- */
-.chapter-dusk[data-motion='scroll'] .dusk-scene .scene-still {
-  filter: brightness(calc(0.78 + 0.22 * var(--lamp))) saturate(calc(0.55 + 0.45 * var(--lamp)));
+.journey[data-motion='still'] .chapter-copy {
+  padding-block: var(--space-4);
 }
 
-/* Once the canvas has drawn the photograph over it, the still underneath need not be filtered. */
-.chapter-dusk[data-motion='scroll'] .dusk-scene:has(canvas[data-backdrop='ready']) .scene-still {
-  filter: none;
+.chapter-still {
+  order: -1;
+  aspect-ratio: 16 / 9;
+  -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
 }
 
-/*
- * 4. The window. The photograph has a cup of its own on the table, in the middle. The crop keeps it
- * away from the 3D cup: on a phone it is cropped off to the right (the cup is above the copy there);
- * on a wide screen the photograph is drawn wider than the screen and shifted left, so its cup sits
- * low on the left under the scrim and the copy, while the 3D cup stands on the right.
- */
-.chapter-window .chapter-photo {
-  object-position: 0% 50%;
+.chapter-still img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-@media (min-width: 60rem), (orientation: landscape) and (max-height: 32rem) {
-  .chapter-window .chapter-media > picture {
-    left: -42vw;
+@media (min-width: 60rem) {
+  .journey[data-motion='still'] .chapter {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .chapter-window .chapter-photo {
-    object-position: 50% 30%;
+  .chapter-still {
+    order: 0;
   }
-}
-
-/* 5. The last cup: the room after closing, one lamp left low. */
-.chapter-last {
-  background:
-    radial-gradient(ellipse 60% 40% at 50% 32%, color-mix(in srgb, var(--color-signal) 9%, transparent), transparent 72%),
-    var(--color-bg);
 }
 
 /* Chapters after the first fade up as they arrive, the way a lamp warms. */
@@ -272,8 +258,8 @@
 }
 
 /*
- * On a phone held upright the cup takes the top of the screen (CupStage.css): the copy keeps below
- * it, set a little smaller so it fits there with the cup's controls.
+ * On a phone held upright the hero takes the top of the screen (CupStage.css): the copy keeps
+ * below it, set a little smaller so it fits there.
  */
 @media (max-width: 59.99rem) and (orientation: portrait), (max-width: 59.99rem) and (min-height: 32.01rem) {
   .journey .chapter-copy {
@@ -291,7 +277,7 @@
   }
 }
 
-/* A phone turned sideways: the cup on the right, as on a wide screen, and the copy on the left. */
+/* A phone turned sideways: the hero covers the stage, as on a wide screen, and the copy keeps left. */
 @media (orientation: landscape) and (max-height: 32rem) {
   .journey .chapter-copy > * {
     max-width: 44vw;
@@ -307,21 +293,18 @@
   }
 }
 
-/* On a wide screen the cup stands on the right; the copy keeps to the left half. */
-@media (min-width: 60rem) {
-  .journey .chapter-copy > * {
-    max-width: min(36rem, 44vw);
+/*
+ * A screen wider than it is tall, at any width: the cup stands right of centre (CupStage.css), so
+ * the copy keeps to a column on the left, no wider than 34% of the screen, which ends before the
+ * cup's saucer begins on any screen at least 1.22 times as wide as it is tall.
+ */
+@media (orientation: landscape) {
+  .journey[data-motion='scroll'] .chapter-copy {
+    margin-left: 0;
+    padding-left: 4vw;
   }
 
-  .chapter-cup {
-    background:
-      radial-gradient(ellipse 45% 55% at 72% 42%, color-mix(in srgb, var(--color-signal) 16%, transparent), transparent 70%),
-      var(--color-bg);
-  }
-
-  .chapter-last {
-    background:
-      radial-gradient(ellipse 40% 50% at 72% 45%, color-mix(in srgb, var(--color-signal) 9%, transparent), transparent 72%),
-      var(--color-bg);
+  .journey[data-motion='scroll'] .chapter-copy > * {
+    max-width: min(36rem, 34vw);
   }
 }
