@@ -180,6 +180,19 @@ describe('DrinkStage', () => {
     expect(container.querySelector('figure')).toBeNull()
   })
 
+  it('listens to the bar once for every drink, through the drink on screen', () => {
+    const subscribe = vi.spyOn(barProgress, 'subscribe')
+    render(
+      <CartProvider>
+        {DRINKS.slice(0, 4).map((drink, index) => (
+          <DrinkStage key={drink.id} item={drink} index={index} />
+        ))}
+      </CartProvider>,
+    )
+    // One derived store for all of them, told only when another drink comes on screen.
+    expect(subscribe).toHaveBeenCalledTimes(1)
+  })
+
   it('uses the phone tier on a phone', () => {
     setMatchMedia(PHONE, true)
     act(() => barProgress.set(5.5))

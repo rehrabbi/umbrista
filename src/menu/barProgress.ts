@@ -15,7 +15,7 @@ import { createStore, mapStore, type ReadonlyStore } from '../sequence/store'
 export const barProgress = createStore(-1)
 
 /** The drink on screen for a bar progress: its index, within the bar's `count` drinks. */
-export function drinkOnScreen(progress: number, count: number): number {
+function drinkOnScreen(progress: number, count: number): number {
   return Math.min(count - 1, Math.max(0, Math.floor(progress)))
 }
 
@@ -30,16 +30,33 @@ export function liveDrinks(progress: number, count: number): number[] {
   return live
 }
 
+const onScreenStores = new Map<number, ReadonlyStore<number>>()
+
+/**
+ * The drink on screen in a bar of `count` drinks, as a store derived from the bar's progress: it
+ * tells its listeners only when another drink arrives, not on every scroll frame. One per bar size,
+ * shared by every drink.
+ */
+function onScreenStore(count: number): ReadonlyStore<number> {
+  let store = onScreenStores.get(count)
+  if (!store) {
+    store = mapStore(barProgress, (progress) => drinkOnScreen(progress, count))
+    onScreenStores.set(count, store)
+  }
+  return store
+}
+
 const noSubscription = () => () => {}
 
 /**
- * Is drink `index` the one on screen or a neighbour, so its sequence plays? As React state: changes
- * only when it joins or leaves them. Without `follow` (reduced motion) it reads the bar once and
- * listens to nothing.
+ * Is drink `index` the one on screen or a neighbour, so its sequence plays? As React state: checked
+ * only when the drink on screen changes. Without `follow` (reduced motion) it reads the bar once
+ * and listens to nothing.
  */
 export function useDrinkNear(index: number, count: number, follow: boolean): boolean {
-  const read = () => liveDrinks(barProgress.get(), count).includes(index)
-  return useSyncExternalStore(follow ? barProgress.subscribe : noSubscription, read, read)
+  const onScreen = onScreenStore(count)
+  const read = () => liveDrinks(onScreen.get(), count).includes(index)
+  return useSyncExternalStore(follow ? onScreen.subscribe : noSubscription, read, read)
 }
 
 /**
