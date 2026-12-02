@@ -31,7 +31,20 @@ const NEAR = '150%'
 /** The page's navy (--color-bg), if the stylesheet cannot be read. */
 const NAVY = '#0d1524'
 
-const DEFAULT_LABELS = { left: 'Turn left', right: 'Turn right' }
+export interface TurnLabels {
+  /** The left button's name, such as "Turn Lantern left". */
+  left: string
+  /** The right button's name, such as "Turn Lantern right". */
+  right: string
+  /** The focusable figure's name, such as "Lantern: use the left and right arrow keys to turn". */
+  surface: string
+}
+
+const DEFAULT_LABELS: TurnLabels = {
+  left: 'Turn left',
+  right: 'Turn right',
+  surface: 'Use the left and right arrow keys to turn',
+}
 
 export type Fit = 'cover' | 'contain'
 
@@ -43,8 +56,8 @@ export interface FrameSequenceProps {
   alt: string
   /** From `useTurn`: adds drag, arrow keys and two buttons. */
   turn?: Turn
-  /** The buttons' accessible names, such as "Turn Crema left". */
-  turnLabels?: { left: string; right: string }
+  /** The accessible names of the buttons and of the figure that takes the arrow keys. */
+  turnLabels?: TurnLabels
   /** `cover` crops to fill the box (the default); `contain` letterboxes on the page navy. */
   fit?: Fit
   /** `soft` (the default) fades the edges into the page; `none` when it sits on matching navy. */
@@ -107,6 +120,8 @@ export function FrameSequence({
       data-mask={mask}
       data-live={shown ? 'ready' : undefined}
       tabIndex={turning ? 0 : undefined}
+      aria-label={turning ? turnLabels.surface : undefined}
+      aria-keyshortcuts={turning ? 'ArrowLeft ArrowRight' : undefined}
       onKeyDown={onKeyDown}
     >
       <div className="frame-sequence__media" {...turning?.bind}>

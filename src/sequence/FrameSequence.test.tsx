@@ -11,7 +11,11 @@ import { INTENT_PX, turnStep, useTurn } from './useTurn'
 const ALT = 'A cup of crema turning on the bar'
 const REDUCED = '(prefers-reduced-motion: reduce)'
 const PHONE = '(max-width: 720px)'
-const LABELS = { left: 'Turn Crema left', right: 'Turn Crema right' }
+const LABELS = {
+  left: 'Turn Crema left',
+  right: 'Turn Crema right',
+  surface: 'Crema: use the left and right arrow keys to turn',
+}
 
 /** An image that loads only when the test says so. Square, like the cup turns. */
 class FakeImage {
@@ -348,6 +352,14 @@ describe('FrameSequence', () => {
     const { figure } = renderSequence()
     expect(screen.queryByRole('button')).toBeNull()
     expect(figure).not.toHaveAttribute('tabindex')
+    expect(figure).not.toHaveAttribute('aria-label')
+    expect(figure).not.toHaveAttribute('aria-keyshortcuts')
+  })
+
+  it('names the focusable figure when it turns, and says which keys turn it', () => {
+    const { figure } = renderTurning()
+    expect(screen.getByRole('figure', { name: LABELS.surface })).toBe(figure)
+    expect(figure).toHaveAttribute('aria-keyshortcuts', 'ArrowLeft ArrowRight')
   })
 
   it('turns with the arrow keys while focused, wrapping at the seam', () => {
