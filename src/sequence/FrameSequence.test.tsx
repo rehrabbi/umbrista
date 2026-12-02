@@ -286,7 +286,7 @@ describe('FrameSequence', () => {
     expect(canvas.width).toBe(450)
   })
 
-  it('cover crops the frame to fill; contain letterboxes it on the page navy', () => {
+  it('cover crops the frame to fill; contain letterboxes it, leaving the bars clear for the page navy', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 600, height: 300 } as DOMRect)
     const cover = renderSequence()
     intent()
@@ -297,14 +297,17 @@ describe('FrameSequence', () => {
     expect(context.drawImage).toHaveBeenLastCalledWith(image, 0, -150, 600, 600)
     cover.unmount()
 
-    context.fillRect.mockClear()
+    context.clearRect.mockClear()
     const contain = renderSequence({ fit: 'contain' })
     act(() => setIntersecting(contain.figure, true))
     flush()
     const again = loadFrame(0)
     flush()
-    expect(context.fillRect).toHaveBeenCalledWith(0, 0, 600, 300)
-    expect(context.fillStyle).toBe('#0d1524')
+    // The bars are cleared, not painted: the box's CSS background (the page navy) shows through,
+    // so a theme switch can never leave a box of the old colour.
+    expect(context.clearRect).toHaveBeenCalledWith(0, 0, 600, 300)
+    expect(context.fillRect).not.toHaveBeenCalled()
+    expect(contain.figure).toHaveAttribute('data-fit', 'contain')
     expect(context.drawImage).toHaveBeenLastCalledWith(again, 150, 0, 300, 300)
   })
 

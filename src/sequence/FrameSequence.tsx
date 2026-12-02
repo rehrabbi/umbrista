@@ -30,8 +30,6 @@ const PHONE_MAX_PX = 720
 const MAX_DPR = 2
 /** The frames are kept while the sequence is within this distance of the screen. */
 const NEAR = '150%'
-/** The page's navy (--color-bg), if the stylesheet cannot be read. */
-const NAVY = '#0d1524'
 
 export interface TurnLabels {
   /** The left button's name, such as "Turn Lantern left". */
@@ -203,7 +201,6 @@ function play({ figure, canvas, context, id, tier, progress, offset, fit, onRead
   let drawn: HTMLImageElement | null = null
   // The canvas must be measured (and so redrawn) before the next draw: first, and after a resize.
   let measured = false
-  let background = NAVY
   let readyOnce = false
 
   const schedule = () => {
@@ -219,7 +216,6 @@ function play({ figure, canvas, context, id, tier, progress, offset, fit, onRead
     const cssHeight = rect.height || (cssWidth * aspect[1]) / aspect[0]
     canvas.width = Math.max(1, Math.round(cssWidth * ratio))
     canvas.height = Math.max(1, Math.round(cssHeight * ratio))
-    background = getComputedStyle(figure).getPropertyValue('--color-bg').trim() || NAVY
     drawn = null
   }
 
@@ -234,7 +230,7 @@ function play({ figure, canvas, context, id, tier, progress, offset, fit, onRead
     if (!image) return
     if (!measured) measure()
     if (image === drawn) return
-    paint(context, image, canvas.width, canvas.height, fit, background)
+    paint(context, image, canvas.width, canvas.height, fit)
     drawn = image
     figure.dataset.frame = String(index)
     if (!readyOnce) {
@@ -312,15 +308,11 @@ function play({ figure, canvas, context, id, tier, progress, offset, fit, onRead
   }
 }
 
-/** Draws one frame: `cover` crops it to fill the canvas, `contain` letterboxes it on `background`. */
-function paint(
-  context: CanvasRenderingContext2D,
-  image: HTMLImageElement,
-  width: number,
-  height: number,
-  fit: Fit,
-  background: string,
-): void {
+/**
+ * Draws one frame: `cover` crops it to fill the canvas, `contain` letterboxes it. The bars are left
+ * clear, so the box's CSS background (the page navy) shows through and follows the theme.
+ */
+function paint(context: CanvasRenderingContext2D, image: HTMLImageElement, width: number, height: number, fit: Fit): void {
   const imageWidth = image.naturalWidth || width
   const imageHeight = image.naturalHeight || height
   const scale =
@@ -329,11 +321,6 @@ function paint(
       : Math.min(width / imageWidth, height / imageHeight)
   const drawWidth = Math.round(imageWidth * scale)
   const drawHeight = Math.round(imageHeight * scale)
-  if (fit === 'contain') {
-    context.fillStyle = background
-    context.fillRect(0, 0, width, height)
-  } else {
-    context.clearRect(0, 0, width, height)
-  }
+  context.clearRect(0, 0, width, height)
   context.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight)
 }
