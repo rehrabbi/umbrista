@@ -1,19 +1,18 @@
-import { lazy, useEffect, useId, useRef, useState, type RefObject } from 'react'
-import type { MenuItem } from '../../shared/menu'
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
+import { DRINKS, type MenuItem } from '../../shared/menu'
 import { formatPrice } from '../../shared/money'
 import { useAddToOrder } from '../cart/CartProvider'
-import { Picture } from '../media/Picture'
-import { usePrefersReducedMotion } from '../media/usePrefersReducedMotion'
+import { useMaxWidth, usePrefersReducedMotion } from '../media/usePrefersReducedMotion'
 import { KineticTitle } from '../pages/landing/KineticTitle'
 import { useScenesMayStart } from '../scene/gate'
-import { SceneHost } from '../scene/SceneHost'
+import { FrameSequence, PHONE_MAX_PX } from '../sequence/FrameSequence'
+import { SEQUENCES, type SequenceId } from '../sequence/manifest'
+import { frameUrl } from '../sequence/plan'
+import { useTurn, type Turn } from '../sequence/useTurn'
 import { Button } from '../ui/Button'
-import { turnDrink, useDrinkLive } from './barProgress'
-import { stillOf } from './stills'
+import { drinkProgress, useDrinkNear } from './barProgress'
+import { drinkAlt } from './stills'
 import './DrinkStage.css'
-
-// The bar's scene imports three, drei and the decoder: it loads with its canvas, never with the page.
-const BarScene = lazy(() => import('./BarScene'))
 
 /** Has the element come on screen yet? Once true it stays true. True without IntersectionObserver. */
 function useArrived(ref: RefObject<Element | null>): boolean {
@@ -35,6 +34,73 @@ function useArrived(ref: RefObject<Element | null>): boolean {
   return arrived
 }
 
+/**
+ * A turn read the other way round. The drinks' clips turn them to the left as they play, so what
+ * the visitor turns to the right (a button, an arrow key, a drag) plays the clip backwards, as
+ * scrolling down does (drinkProgress in ./barProgress).
+ */
+function reversed(turn: Turn): Turn {
+  const offset = turn.offset
+  return {
+    ...turn,
+    // `0 -` rather than `-`: an unturned drink is 0, never −0.
+    offset: { get: () => 0 - offset.get(), subscribe: (listener) => offset.subscribe(listener) },
+  }
+}
+
+interface DrinkTurnProps {
+  item: MenuItem
+  sequence: SequenceId
+  index: number
+}
+
+/**
+ * The drink's turn, played by its section's scroll and by hand: drag, the arrow keys, or its
+ * "Turn left" and "Turn right" buttons. Mounted only while the drink is on screen or next to it, so
+ * only those load frames; unmounting lets its frames go.
+ */
+function DrinkTurn({ item, sequence, index }: DrinkTurnProps) {
+  const { frames, loop } = SEQUENCES[sequence]
+  const progress = useMemo(() => drinkProgress(index, frames), [index, frames])
+  const forwards = useTurn({ count: frames, loop })
+  const turn = useMemo(() => reversed(forwards), [forwards])
+  return (
+    <FrameSequence
+      id={sequence}
+      progress={progress}
+      alt={drinkAlt(item)}
+      turn={turn}
+      turnLabels={{
+        left: `Turn ${item.name} left`,
+        right: `Turn ${item.name} right`,
+        surface: `${item.name}: use the left and right arrow keys to turn`,
+      }}
+      loading="lazy"
+      className="drink-sequence"
+    />
+  )
+}
+
+/** The first frame of the drink's turn, alone: its place while it is far from the screen. */
+function DrinkStill({ item, sequence }: { item: MenuItem; sequence: SequenceId }) {
+  const phone = useMaxWidth(PHONE_MAX_PX + 1)
+  const tier = phone ? 'm' : 'd'
+  const { tiers, aspect } = SEQUENCES[sequence]
+  const width = tiers[tier]
+  return (
+    <img
+      className="drink-still"
+      src={frameUrl(sequence, tier, 0)}
+      alt={drinkAlt(item)}
+      width={width}
+      height={Math.round((width * aspect[1]) / aspect[0])}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+    />
+  )
+}
+
 export interface DrinkStageProps {
   item: MenuItem
   /** Its place in the bar, from 0. The bar's scroll progress counts in the same places. */
@@ -43,23 +109,24 @@ export interface DrinkStageProps {
 
 /**
  * One drink's screen in the bar: its name and price in kinetic type (rising into place as the
- * section arrives), its notes, "Add to order", and, once its live model has drawn, buttons to turn
- * it. Their row is there from the first paint, hidden, so nothing moves when they appear. The live
- * drink is drawn by the bar's one canvas (BarStage), which stays on screen while the sections scroll
- * past; this section's still stands in for it until that drink has drawn, and for good under
- * reduced motion or without WebGL. Everything that matters is text.
+ * section arrives), its notes, "Add to order", and the drink itself, turning once round as its
+ * section crosses the screen. Nothing of the drink loads with the page: after the visitor's intent,
+ * the drink on screen and its neighbours play their turns (with buttons to turn them by hand), and
+ * every other drink shows its turn's first frame, the approved still. Under reduced motion every
+ * drink is that still, stepped round only by its buttons. Everything that matters is text.
  */
 export function DrinkStage({ item, index }: DrinkStageProps) {
   const reduced = usePrefersReducedMotion()
   const mayLoad = useScenesMayStart()
-  // This drink's own model has drawn in the bar: only then does its still step aside.
-  const live = useDrinkLive(item.id) && !reduced
+  const near = useDrinkNear(index, DRINKS.length, !reduced)
   const addToOrder = useAddToOrder()
   const ref = useRef<HTMLElement>(null)
   const arrived = useArrived(ref)
   const headingId = useId()
-  const still = stillOf(item)
+  const sequence = item.sequence
   const rise = !reduced && arrived
+  // Under reduced motion the player is only the still and its buttons: every drink has one.
+  const playing = reduced || near
 
   return (
     <section
@@ -67,13 +134,13 @@ export function DrinkStage({ item, index }: DrinkStageProps) {
       id={`drink-${item.id}`}
       data-drink={index}
       data-arrived={arrived ? '' : undefined}
-      data-live={live ? '' : undefined}
       aria-labelledby={headingId}
       className="drink"
     >
       <div className="drink-media">
-        {/* The name and notes beside it say what it is; the photograph is for the eye. */}
-        {still && mayLoad && <Picture name={still} alt="" sizes="(min-width: 60rem) 47vw, 92vw" className="drink-still" />}
+        {sequence &&
+          mayLoad &&
+          (playing ? <DrinkTurn item={item} sequence={sequence} index={index} /> : <DrinkStill item={item} sequence={sequence} />)}
       </div>
       <div className="drink-copy">
         <p className="drink-number" aria-hidden="true">
@@ -90,44 +157,8 @@ export function DrinkStage({ item, index }: DrinkStageProps) {
           <Button onClick={() => addToOrder(item)}>
             Add to order<span className="visually-hidden">: {item.name}</span>
           </Button>
-          {!reduced && (
-            <div
-              role="group"
-              aria-label={`Turn ${item.name}`}
-              className="drink-turn"
-              // Held in place but hidden, unreachable and unread until the drink is there to turn.
-              aria-hidden={!live || undefined}
-              inert={!live}
-              style={live ? undefined : { visibility: 'hidden' }}
-            >
-              <Button variant="secondary" onClick={() => turnDrink(item.id, -1)}>
-                Turn left
-              </Button>
-              <Button variant="secondary" onClick={() => turnDrink(item.id, 1)}>
-                Turn right
-              </Button>
-            </div>
-          )}
         </div>
       </div>
     </section>
-  )
-}
-
-/**
- * The bar's one canvas: sticky for the length of the bar, laid over the drinks' sections in the
- * place where each section shows its still, so each drink rises into the same spot its photograph
- * holds. Its track covers the bar exactly, so the canvas stops at the bar's end and never reaches
- * the night snacks below. Only while motion is allowed; the page leaves it out under reduced motion.
- */
-export function BarStage() {
-  return (
-    <div className="bar-track">
-      <div className="bar-stage">
-        <SceneHost className="bar-scene" near="100% 0px" onDemand antialias>
-          <BarScene />
-        </SceneHost>
-      </div>
-    </div>
   )
 }

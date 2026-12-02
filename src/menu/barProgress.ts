@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { mapStore, type ReadonlyStore } from '../sequence/store'
 
 /*
  * The menu's state that changes with every scroll frame or every press, kept outside React so a
@@ -49,6 +50,40 @@ export function liveDrinks(progress: number, count: number): number[] {
   return live
 }
 
+const noSubscription = () => () => {}
+
+/**
+ * Is drink `index` the one on screen or a neighbour, so its sequence plays? As React state: changes
+ * only when it joins or leaves them. Without `follow` (reduced motion) it reads the bar once and
+ * listens to nothing.
+ */
+export function useDrinkNear(index: number, count: number, follow: boolean): boolean {
+  const read = () => Math.abs(index - drinkOnScreen(barProgress.get(), count)) <= 1
+  return useSyncExternalStore(follow ? barProgress.subscribe : noSubscription, read, read)
+}
+
+/**
+ * How far drink `index` has turned at a bar progress, 0 to 1: once round from its section coming on
+ * screen from below (the bar at `index - 0.5`) to its leaving at the top (`index + 1.5`), so it is
+ * half way round as it holds the middle of the screen. Its first frame before and after.
+ */
+export function drinkTurnAt(progress: number, index: number): number {
+  const turn = (progress - index + 0.5) / 2
+  // `!(turn > 0)` also catches NaN.
+  if (!(turn > 0)) return 0
+  return Math.min(turn, 1)
+}
+
+/**
+ * Drink `index`'s sequence progress, following the bar, for a sequence of `frames` frames. It tells
+ * its player only when the frame changes. The drinks' clips turn them to the left as they play (a
+ * cup's handle comes round towards the visitor), so scrolling down, like "Turn right", plays the clip
+ * backwards and turns the drink to the right.
+ */
+export function drinkProgress(index: number, frames: number): ReadonlyStore<number> {
+  return mapStore(barProgress, (progress) => 1 - Math.round(drinkTurnAt(progress, index) * frames) / frames)
+}
+
 /** The drink on screen, as React state: changes only when another drink arrives. */
 export function useDrinkOnScreen(count: number): number {
   const read = () => drinkOnScreen(barProgress.get(), count)
@@ -95,7 +130,7 @@ export function drinkPose(progress: number, index: number, turn: number, pose: D
 /**
  * The bar's progress for a scroll position, from the drinks' sections: `centre` is the middle of
  * the screen and `tops` and `heights` the sections', all in page pixels. Continuous across the
- * sections; -1 before the bar and the number of drinks after it.
+ * sections, from -1 a section before the bar to the number of drinks plus one a section after it.
  */
 export function barProgressAt(centre: number, tops: ArrayLike<number>, heights: ArrayLike<number>): number {
   const count = tops.length
@@ -106,7 +141,9 @@ export function barProgressAt(centre: number, tops: ArrayLike<number>, heights: 
     if (centre < top) return index === 0 ? Math.max(-1, (centre - top) / height) : index
     if (centre < top + height) return index + (centre - top) / Math.max(1, height)
   }
-  return count
+  // Past the last drink's section, on until it has left the screen.
+  const last = heights[count - 1]!
+  return count + Math.min(1, (centre - tops[count - 1]! - last) / Math.max(1, last))
 }
 
 /**

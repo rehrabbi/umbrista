@@ -1,43 +1,17 @@
 /*
- * The bar: one screen per drink. Each section holds the drink's copy and, in the drink's box, its
- * still. The bar's canvas is one screen tall and sticky inside a track that covers the bar exactly
- * (so it stops at the bar's last screen and never reaches the night snacks; a negative margin would
- * let it run a screen past), laid over the sections, with the same box: on a phone held upright,
- * the upper part of the screen; on a wide screen, or a phone turned sideways, the right half. Only
- * the buttons take pointer input; the canvas lets everything through.
+ * The bar: one screen per drink. Each section holds the drink's copy and, in the drink's box, the
+ * drink: on a phone held upright, the upper part of the screen; on a wide screen, or a phone turned
+ * sideways, the right half. The drink scrolls with its section, turning as it goes.
  */
 .bar {
   --drink-top: 4svh;
   --drink-left: 4vw;
   --drink-width: 92vw;
   --drink-height: 46svh;
+  /* The player's turn buttons, beneath the drink (FrameSequence.css): 2.75rem and their margin. */
+  --drink-turn-row: calc(2.75rem + var(--space-2));
 
   position: relative;
-}
-
-.bar-track {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.bar-stage {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-}
-
-.bar-scene {
-  position: absolute;
-  top: var(--drink-top);
-  left: var(--drink-left);
-  width: var(--drink-width);
-  height: var(--drink-height);
-}
-
-.bar-scene.scene-host {
-  background: transparent;
 }
 
 .drink {
@@ -53,48 +27,45 @@
   left: var(--drink-left);
   width: var(--drink-width);
   height: var(--drink-height);
-}
-
-.drink-media {
-  /* The still is sized from the box (cqw, cqh), so the box must not size itself from the still. */
+  /* The drink is sized from the box (cqw, cqh), so the box must not size itself from the drink. */
   container-type: size;
 }
 
-.drink-media > picture {
+/*
+ * The drink is a square, the largest that fits the box with the turn buttons' row beneath it, and
+ * centred across it. Its lone still and its player take the same square at the same place, so a
+ * drink's player arriving in place of its still moves nothing.
+ */
+.drink-media > .drink-still,
+.drink-media > .drink-sequence {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  left: 0;
+  width: min(100cqw, calc(100cqh - var(--drink-turn-row)));
+  margin: 0 auto;
 }
 
 /*
- * The still is exactly the photograph's square, the largest that fits the box, centred, and its
- * studio backdrop fades into the page in a circle: no edge or box is ever seen (the owner's rule:
- * no boxed or framed media), only the drink. The circle stays solid out to 78% of its radius,
- * where every drink's glass, cup and handle sit in the studio stills, and is clear at the square's
- * edges. A mask changes no layout, so nothing shifts.
+ * No edge or box is ever seen (the owner's rule: no boxed or framed media): the still's navy fades
+ * into the page in a circle, as the player's soft mask does (FrameSequence.css). A mask changes no
+ * layout, so nothing shifts.
  */
 .drink-still {
-  position: absolute;
-  inset: 0;
-  width: min(100cqw, 100cqh);
-  height: min(100cqw, 100cqh);
-  margin: auto;
-  -webkit-mask-image: var(--still-mask);
-  mask-image: var(--still-mask);
+  display: block;
+  height: auto;
+  -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
 }
 
-.bar {
-  --still-mask: radial-gradient(closest-side circle at 50% 52%, #000 78%, transparent 100%);
-}
-
-/* Once this drink's own live model has drawn and faded in over it, its still steps aside. */
-.drink[data-live] .drink-still {
-  visibility: hidden;
-  transition: visibility 0s linear var(--dur-scene);
-}
-
+/*
+ * On a short screen the copy can reach up over the drink's box. Only its own lines take the pointer,
+ * so the drink's turn buttons beneath stay in reach.
+ */
 .drink-copy {
   position: relative;
   z-index: 2;
+  pointer-events: none;
   width: 100%;
   max-width: 72rem;
   margin: 0 auto;
@@ -106,6 +77,7 @@
 
 .drink-copy > * {
   max-width: 32rem;
+  pointer-events: auto;
 }
 
 .drink-number {
@@ -143,11 +115,6 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
-}
-
-.drink-turn {
-  display: flex;
-  gap: var(--space-2);
 }
 
 /*

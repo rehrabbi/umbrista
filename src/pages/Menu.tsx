@@ -7,7 +7,7 @@ import { cartCount, cartTotal } from '../cart/cartStore'
 import { Picture } from '../media/Picture'
 import { usePrefersReducedMotion } from '../media/usePrefersReducedMotion'
 import { followBar } from '../menu/barProgress'
-import { BarStage, DrinkStage } from '../menu/DrinkStage'
+import { DrinkStage } from '../menu/DrinkStage'
 import { MenuCounter } from '../menu/MenuCounter'
 import { stillOf } from '../menu/stills'
 import { useScenesMayStart } from '../scene/gate'
@@ -63,7 +63,7 @@ function SnackCard({ item, mayLoad }: { item: MenuItem; mayLoad: boolean }) {
 
 /**
  * The bar follows the scroll while motion is allowed: the drinks' sections are measured and the
- * progress is written outside React (barProgress), for the bar's scene. Under reduced motion
+ * progress is written outside React (barProgress), for the drinks' turns. Under reduced motion
  * nothing follows the scroll, and nothing scrubs.
  */
 function useBarScroll(reduced: boolean, bar: RefObject<HTMLElement | null>): void {
@@ -76,8 +76,8 @@ function useBarScroll(reduced: boolean, bar: RefObject<HTMLElement | null>): voi
 
 /**
  * The menu: the counter, every drink standing in a row; then the bar, one drink per screen, each
- * rising into view under the lamp as the visitor scrolls; then the night snacks. Every name, note
- * and price is text and every item can be added to the order, with or without the 3D.
+ * turning once round as the visitor scrolls past it; then the night snacks. Every name, note and
+ * price is text and every item can be added to the order, whether or not a drink's frames load.
  */
 export default function Menu() {
   const reduced = usePrefersReducedMotion()
@@ -116,7 +116,6 @@ export default function Menu() {
         <h2 id={barTitle} className="visually-hidden">
           Coffee
         </h2>
-        {!reduced && <BarStage />}
         {DRINKS.map((item, index) => (
           <DrinkStage key={item.id} item={item} index={index} />
         ))}

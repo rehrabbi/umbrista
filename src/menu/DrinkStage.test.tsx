@@ -1,40 +1,32 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DRINKS } from '../../shared/menu'
 import { CartProvider } from '../cart/CartProvider'
 import { CART_KEY } from '../cart/cartStore'
 import { resetSceneGate } from '../scene/gate'
-import { useFakeIntersectionObserver } from '../test/intersection'
-import { setMatchMedia, setWebGL } from '../test/setup'
+import { frameUrl } from '../sequence/plan'
+import { FakeImage, flushFrames, loadAllFrames, useFakeFrames } from '../test/frames'
+import { setIntersecting, useFakeIntersectionObserver } from '../test/intersection'
+import { setMatchMedia } from '../test/setup'
 import { clearToasts, getToasts } from '../ui/toast-store'
-import {
-  RISE,
-  TURN_STEP,
-  barProgressAt,
-  drinkPose,
-  drinkTurn,
-  liveDrinks,
-  clearDrawnDrinks,
-  resetDrinkTurns,
-  setDrinkDrawn,
-  type DrinkPose,
-} from './barProgress'
+import { barProgress, barProgressAt, drinkTurnAt, liveDrinks } from './barProgress'
 import { DrinkStage } from './DrinkStage'
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
+const PHONE = '(max-width: 720px)'
 const FOG_LINE = DRINKS[1]!
 
 useFakeIntersectionObserver()
+useFakeFrames()
 
 beforeEach(() => {
   resetSceneGate()
-  resetDrinkTurns()
   sessionStorage.clear()
   clearToasts()
 })
 
 afterEach(() => {
-  clearDrawnDrinks()
+  barProgress.set(-1)
   resetSceneGate()
 })
 
@@ -51,6 +43,25 @@ function intent() {
   act(() => {
     window.dispatchEvent(new Event('pointermove'))
   })
+}
+
+/** Intent, the drink's player near the screen, and every frame loaded and drawn. */
+function play(container: HTMLElement): HTMLElement {
+  intent()
+  const figure = container.querySelector<HTMLElement>('figure.frame-sequence')!
+  expect(figure).not.toBeNull()
+  act(() => setIntersecting(figure, true))
+  flushFrames()
+  loadAllFrames()
+  flushFrames()
+  expect(figure).toHaveAttribute('data-live', 'ready')
+  return figure
+}
+
+/** Move the bar to `progress` and draw. */
+function scrollBar(progress: number) {
+  act(() => barProgress.set(progress))
+  flushFrames()
 }
 
 describe('DrinkStage', () => {
@@ -77,96 +88,154 @@ describe('DrinkStage', () => {
     expect(getToasts().at(-1)).toMatchObject({ message: 'Fog Line is in your order.', kind: 'success' })
   })
 
-  it('offers "Turn left" and "Turn right" once its own drink is drawn, and they turn its model', () => {
-    const { container } = renderStage()
-    // The row is held from the first paint, hidden and out of reach, so nothing moves when it appears.
-    const row = container.querySelector('.drink-turn')!
-    expect(row).not.toBeNull()
-    expect(row).toHaveAttribute('inert')
-    expect(screen.queryByRole('button', { name: 'Turn right' })).toBeNull()
-    // Another drink drawing changes nothing here.
-    act(() => setDrinkDrawn('lantern', true))
-    expect(screen.queryByRole('button', { name: 'Turn right' })).toBeNull()
-    expect(container.querySelector('section')).not.toHaveAttribute('data-live')
-    act(() => setDrinkDrawn('fog-line', true))
-    expect(screen.getByRole('group', { name: 'Turn Fog Line' })).toBe(row)
-    expect(row).not.toHaveAttribute('inert')
-    // Its still steps aside (by CSS) only now.
-    expect(container.querySelector('section')).toHaveAttribute('data-live')
-
-    const pose: DrinkPose = { y: 0, angle: 0, visible: false }
-    const before = drinkPose(1.5, 1, drinkTurn('fog-line'), pose).angle
-    fireEvent.click(screen.getByRole('button', { name: 'Turn right' }))
-    expect(drinkTurn('fog-line')).toBeCloseTo(TURN_STEP)
-    expect(drinkPose(1.5, 1, drinkTurn('fog-line'), pose).angle).toBeCloseTo(before + TURN_STEP)
-    fireEvent.click(screen.getByRole('button', { name: 'Turn left' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Turn left' }))
-    expect(drinkPose(1.5, 1, drinkTurn('fog-line'), pose).angle).toBeCloseTo(before - TURN_STEP)
-    // Only this drink turns.
-    expect(drinkTurn('lantern')).toBe(0)
-  })
-
-  it('shows its still, and no turn buttons, under reduced motion', () => {
-    setMatchMedia(REDUCED, true)
-    const { container } = renderStage()
-    intent()
-    act(() => setDrinkDrawn('fog-line', true))
-    expect(container.querySelector('img[src*="/media/drink-fog-line-"]')).not.toBeNull()
-    expect(container.querySelector('section')).not.toHaveAttribute('data-live')
-    expect(container.querySelector('.drink-turn')).toBeNull()
-    // The name and price are simply there: nothing rises.
-    for (const kinetic of container.querySelectorAll('[data-kinetic]')) expect(kinetic).toHaveAttribute('data-state', 'shown')
-  })
-
-  it('shows its still without WebGL', () => {
-    setWebGL(false)
-    const { container } = renderStage()
-    intent()
-    expect(container.querySelector('img[src*="/media/drink-fog-line-"]')).not.toBeNull()
-    expect(screen.queryByRole('button', { name: 'Turn right' })).toBeNull()
-  })
-
-  it('shows the cup’s still for Last Tram, which is the house cup', () => {
-    const { container } = renderStage(DRINKS[0]!, 0)
-    intent()
-    expect(container.querySelector('img[src*="/media/cup-still-"]')).not.toBeNull()
-  })
-
   it('asks for no picture before the visitor shows intent', () => {
     const { container } = renderStage()
     expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('figure')).toBeNull()
+  })
+
+  it('plays its own turn sequence, its frame-0 still first and described', () => {
+    const { container } = renderStage()
+    intent()
+    const figure = container.querySelector('figure.frame-sequence')!
+    const still = within(figure as HTMLElement).getByRole('img', { name: /cortado in a ribbed glass/ })
+    expect(still).toHaveAttribute('src', frameUrl('fog-line', 'd', 0))
+    expect(still).toHaveAttribute('loading', 'lazy')
+    // No boxed media: the edges fade into the page.
+    expect(figure).toHaveAttribute('data-mask', 'soft')
+  })
+
+  it('plays the house cup’s crema turn for Last Tram', () => {
+    const { container } = renderStage(DRINKS[0]!, 0)
+    intent()
+    expect(container.querySelector('figure img')).toHaveAttribute('src', frameUrl('cup-crema', 'd', 0))
+  })
+
+  it('names its turn buttons and its turning surface after the drink', () => {
+    const { container } = renderStage()
+    intent()
+    expect(screen.getByRole('button', { name: 'Turn Fog Line left' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Turn Fog Line right' })).toBeInTheDocument()
+    expect(container.querySelector('figure')).toHaveAccessibleName('Fog Line: use the left and right arrow keys to turn')
+  })
+
+  it('turns once round while its section crosses the screen, and Turn right turns it the way scrolling down does', () => {
+    act(() => barProgress.set(1.5))
+    const { container } = renderStage()
+    const figure = play(container)
+    // Centred on the screen: half way round.
+    expect(figure).toHaveAttribute('data-frame', '30')
+    // Scrolling on turns it to the right: the clip plays backwards (it turns to the left as it plays).
+    scrollBar(1.7)
+    expect(figure).toHaveAttribute('data-frame', '24')
+    scrollBar(1.5)
+    fireEvent.click(screen.getByRole('button', { name: 'Turn Fog Line right' }))
+    flushFrames()
+    expect(figure).toHaveAttribute('data-frame', '27')
+    fireEvent.click(screen.getByRole('button', { name: 'Turn Fog Line left' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Turn Fog Line left' }))
+    flushFrames()
+    expect(figure).toHaveAttribute('data-frame', '33')
+    // The arrow keys on the drink do the same.
+    fireEvent.keyDown(figure, { key: 'ArrowRight' })
+    flushFrames()
+    expect(figure).toHaveAttribute('data-frame', '30')
+  })
+
+  it('wraps round the seam: past the first frame to the last, and back', () => {
+    // Its section just arriving: frame 0, the approved still.
+    act(() => barProgress.set(0.5))
+    const { container } = renderStage()
+    const figure = play(container)
+    expect(figure).toHaveAttribute('data-frame', '0')
+    fireEvent.click(screen.getByRole('button', { name: 'Turn Fog Line right' }))
+    flushFrames()
+    expect(figure).toHaveAttribute('data-frame', '57')
+    fireEvent.click(screen.getByRole('button', { name: 'Turn Fog Line left' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Turn Fog Line left' }))
+    flushFrames()
+    expect(figure).toHaveAttribute('data-frame', '3')
+  })
+
+  it('far from the screen shows its frame-0 still alone, and plays only once it is near', () => {
+    act(() => barProgress.set(5.5))
+    const { container } = renderStage()
+    intent()
+    expect(container.querySelector('figure')).toBeNull()
+    expect(container.querySelector('canvas')).toBeNull()
+    const still = container.querySelector('img')!
+    expect(still).toHaveAttribute('src', frameUrl('fog-line', 'd', 0))
+    expect(still).toHaveAttribute('loading', 'lazy')
+    expect(still).toHaveAttribute('width', '720')
+    expect(still).toHaveAttribute('height', '720')
+    expect(screen.queryByRole('button', { name: 'Turn Fog Line right' })).toBeNull()
+    expect(FakeImage.all).toHaveLength(0)
+
+    // The visitor scrolls up to it: it is the next drink, and its player mounts.
+    act(() => barProgress.set(2.5))
+    expect(container.querySelector('figure.frame-sequence')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Turn Fog Line right' })).toBeInTheDocument()
+    // And away again: the player goes, and its frames with it.
+    act(() => barProgress.set(6.5))
+    expect(container.querySelector('figure')).toBeNull()
+  })
+
+  it('uses the phone tier on a phone', () => {
+    setMatchMedia(PHONE, true)
+    act(() => barProgress.set(5.5))
+    const { container } = renderStage()
+    intent()
+    expect(container.querySelector('img')).toHaveAttribute('src', frameUrl('fog-line', 'm', 0))
+    expect(container.querySelector('img')).toHaveAttribute('width', '360')
+  })
+
+  it('under reduced motion shows its still, never follows the bar, and the buttons step the still', () => {
+    setMatchMedia(REDUCED, true)
+    const subscribe = vi.spyOn(barProgress, 'subscribe')
+    // However far away the bar says it is: under reduced motion nothing follows the scroll.
+    act(() => barProgress.set(5.5))
+    const { container } = renderStage()
+    intent()
+    expect(subscribe).not.toHaveBeenCalled()
+    expect(container.querySelector('canvas')).toBeNull()
+    const still = () => container.querySelector('figure img')!
+    expect(still()).toHaveAttribute('src', frameUrl('fog-line', 'd', 0))
+    fireEvent.click(screen.getByRole('button', { name: 'Turn Fog Line right' }))
+    expect(still()).toHaveAttribute('src', frameUrl('fog-line', 'd', 57))
+    act(() => barProgress.set(1.5))
+    expect(still()).toHaveAttribute('src', frameUrl('fog-line', 'd', 57))
+    expect(FakeImage.all).toHaveLength(0)
+    // The name and price are simply there: nothing rises.
+    for (const kinetic of container.querySelectorAll('[data-kinetic]')) expect(kinetic).toHaveAttribute('data-state', 'shown')
   })
 })
 
 describe('the bar’s motion', () => {
-  const pose: DrinkPose = { y: 0, angle: 0, visible: false }
-
-  it('raises each drink into view as its section arrives, holds it centred, and lifts it away', () => {
-    expect(drinkPose(0.5, 2, 0, pose)).toMatchObject({ visible: false })
-    expect(drinkPose(1.2, 2, 0, pose).y).toBeLessThan(0)
-    expect(drinkPose(2.5, 2, 0, pose)).toMatchObject({ y: 0, visible: true })
-    expect(drinkPose(2.4, 2, 0, pose).y).toBe(0)
-    expect(drinkPose(3.2, 2, 0, pose).y).toBeGreaterThan(0)
-    expect(drinkPose(3.6, 2, 0, pose)).toMatchObject({ y: RISE, visible: false })
-  })
-
-  it('turns each drink with the scroll', () => {
-    const early = drinkPose(2.3, 2, 0, pose).angle
-    const late = drinkPose(2.7, 2, 0, pose).angle
-    expect(late).toBeGreaterThan(early)
-  })
-
-  it('follows the scroll across the drinks’ sections', () => {
+  it('follows the scroll across the drinks’ sections, and on past the last as it leaves', () => {
     const tops = [1000, 1800, 2600]
     const heights = [800, 800, 800]
     expect(barProgressAt(0, tops, heights)).toBe(-1)
+    expect(barProgressAt(600, tops, heights)).toBe(-0.5)
     expect(barProgressAt(1000, tops, heights)).toBe(0)
     expect(barProgressAt(1400, tops, heights)).toBe(0.5)
     expect(barProgressAt(2200, tops, heights)).toBe(1.5)
     expect(barProgressAt(3400, tops, heights)).toBe(3)
+    expect(barProgressAt(3800, tops, heights)).toBe(3.5)
+    expect(barProgressAt(9000, tops, heights)).toBe(4)
   })
 
-  it('keeps the full models of the drink on screen and its neighbours only', () => {
+  it('turns each drink once round from its section arriving on screen to its leaving', () => {
+    // Drink 2 arrives as the bar reaches 1.5 and is gone by 3.5.
+    expect(drinkTurnAt(-1, 2)).toBe(0)
+    expect(drinkTurnAt(1.5, 2)).toBe(0)
+    expect(drinkTurnAt(2, 2)).toBe(0.25)
+    expect(drinkTurnAt(2.5, 2)).toBe(0.5)
+    expect(drinkTurnAt(3.5, 2)).toBe(1)
+    expect(drinkTurnAt(9, 2)).toBe(1)
+    expect(drinkTurnAt(Number.NaN, 2)).toBe(0)
+  })
+
+  it('plays the drink on screen and its neighbours only', () => {
     expect(liveDrinks(-1, 9)).toEqual([0, 1])
     expect(liveDrinks(0.5, 9)).toEqual([0, 1])
     expect(liveDrinks(4.5, 9)).toEqual([3, 4, 5])
