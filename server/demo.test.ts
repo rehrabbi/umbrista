@@ -206,11 +206,11 @@ describe.skipIf(!url)(suiteName('seeding the demo', url), () => {
     await db.owner.query('delete from public.reservations; delete from public.subscribers')
     await db.owner.query(
       `insert into public.reservations (code, night, arrives_at, party, name, phone)
-       values ('UMB-REAL22', '2026-12-01', '2026-12-01T22:00:00Z', 2, 'Real guest', '912345678')`,
+       values ('UMB-REAX22', '2026-12-01', '2026-12-01T22:00:00Z', 2, 'Real guest', '912345678')`,
     )
     await db.owner.query(`insert into public.subscribers (email) values ('real@example.com')`)
     await seedAs(EVENING)
-    expect((await db.owner.query('select code from public.reservations')).rows).toEqual([{ code: 'UMB-REAL22' }])
+    expect((await db.owner.query('select code from public.reservations')).rows).toEqual([{ code: 'UMB-REAX22' }])
     expect((await db.owner.query('select email from public.subscribers')).rows).toEqual([{ email: 'real@example.com' }])
     // And the demo role could not have: it has no privilege on public at all.
     expect(await sqlState(demo.query('delete from public.reservations'))).toBe(PERMISSION_DENIED)

@@ -130,13 +130,13 @@ describe.skipIf(!url)(suiteName('GET /api/cron/nightly', url), () => {
     // Tonight is 2 December, so the night of 2 November is the oldest kept (30 nights) and 1 November goes.
     await db.owner.query(
       `insert into public.reservations (code, night, arrives_at, party, name, phone) values
-         ('UMB-GONE22', '2026-11-01', '2026-11-01T22:00:00Z', 2, 'Old Guest', '912345678'),
+         ('UMB-DEAD22', '2026-11-01', '2026-11-01T22:00:00Z', 2, 'Old Guest', '912345678'),
          ('UMB-KEPT22', '2026-11-02', '2026-11-02T22:00:00Z', 2, 'Kept Guest', '912345678'),
-         ('UMB-SOON22', '2026-12-02', '2026-12-02T22:00:00Z', 2, 'Next Guest', '912345678')`,
+         ('UMB-NEXT22', '2026-12-02', '2026-12-02T22:00:00Z', 2, 'Next Guest', '912345678')`,
     )
     const { rows } = await db.owner.query<{ id: string; code: string }>(
       `insert into public.orders (code, night, pickup_at, name, phone, total) values
-         ('UMB-GONE33', '2026-10-15', '2026-10-15T22:00:00Z', 'Old Guest', '912345678', 340),
+         ('UMB-DEAD33', '2026-10-15', '2026-10-15T22:00:00Z', 'Old Guest', '912345678', 340),
          ('UMB-KEPT33', '2026-11-02', '2026-11-02T22:00:00Z', 'Kept Guest', '912345678', 340)
        returning id, code`,
     )
@@ -186,7 +186,7 @@ describe.skipIf(!url)(suiteName('GET /api/cron/nightly', url), () => {
     expect(await column(`select to_char(night, 'YYYY-MM-DD') from demo.reservations where code = '${DEMO_MARKER}'`)).toEqual(['2026-12-02'])
 
     // The real rows past retention are gone; those inside it stay.
-    expect(await column('select code from public.reservations order by code')).toEqual(['UMB-KEPT22', 'UMB-SOON22'])
+    expect(await column('select code from public.reservations order by code')).toEqual(['UMB-KEPT22', 'UMB-NEXT22'])
     expect(await column('select code from public.orders order by code')).toEqual(['UMB-KEPT33'])
     expect(await column('select count(*)::int from public.order_lines')).toEqual([1])
     expect(await column('select email from public.subscribers')).toEqual(['kept@example.com'])

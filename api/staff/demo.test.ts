@@ -135,11 +135,11 @@ describe.skipIf(!url)(suiteName('the staff demo, against the database', url), ()
     await db.owner.query('delete from public.reservations; delete from public.orders; delete from public.subscribers; delete from public.rate_limits')
     const reserved = await db.owner.query<{ id: string }>(
       `insert into public.reservations (code, night, arrives_at, party, name, phone)
-       values ('UMB-REAL22', '2026-12-01', '2026-12-01T21:30:00Z', 2, 'Real Guest', '912345678') returning id`,
+       values ('UMB-REAX22', '2026-12-01', '2026-12-01T21:30:00Z', 2, 'Real Guest', '912345678') returning id`,
     )
     const ordered = await db.owner.query<{ id: string }>(
       `insert into public.orders (code, night, pickup_at, name, phone, total)
-       values ('UMB-REAL33', '2026-12-01', '2026-12-01T22:00:00Z', 'Real Guest', '912345678', 340) returning id`,
+       values ('UMB-REAX33', '2026-12-01', '2026-12-01T22:00:00Z', 'Real Guest', '912345678', 340) returning id`,
     )
     await db.owner.query(`insert into public.subscribers (email) values ('real@example.com')`)
     realReservation = reserved.rows[0]!.id
@@ -199,7 +199,7 @@ describe.skipIf(!url)(suiteName('the staff demo, against the database', url), ()
 
     for (const kind of ['reservations', 'orders', 'subscribers']) {
       const body = JSON.stringify((await get(kind, headers)).body)
-      expect(body, kind).not.toMatch(/UMB-REAL|Real Guest|real@example\.com/)
+      expect(body, kind).not.toMatch(/UMB-REAX|Real Guest|real@example\.com/)
     }
   })
 
@@ -249,7 +249,7 @@ describe.skipIf(!url)(suiteName('the staff demo, against the database', url), ()
       expect(JSON.stringify(sent.body), kind).not.toMatch(/UMB-DEM|555-01|night\.owl@example\.com/)
     }
     const codes = ((await get('reservations', asStaff)).body as { rows: { code: string }[] }).rows.map((row) => row.code)
-    expect(codes).toEqual(['UMB-REAL22'])
+    expect(codes).toEqual(['UMB-REAX22'])
 
     const table = await demoRow('reservations', DEMO_MARKER)
     const sent = await post({ kind: 'reservations', id: table.id, status: 'seated' }, asStaff)
