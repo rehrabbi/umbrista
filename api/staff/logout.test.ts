@@ -23,6 +23,17 @@ describe('POST /api/staff/logout, without a session', () => {
     expect(db.query).not.toHaveBeenCalled()
   })
 
+  it('needs a JSON body, as every staff POST does, so a plain cross-site form cannot sign anyone out', async () => {
+    const db = { query: vi.fn() }
+    const cookie = 'umbrista_session=' + 'A'.repeat(43)
+    for (const type of ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data; boundary=x']) {
+      const sent = await signOut(logout({ pool: () => db }), { ...SAME_SITE, cookie, 'content-type': type })
+      expect(sent, type).toMatchObject({ status: 400, body: { error: MESSAGES.badRequest } })
+      expect(sent.headers['set-cookie'], type).toBeUndefined()
+    }
+    expect(db.query).not.toHaveBeenCalled()
+  })
+
   it('answers 204 and clears the cookie even when there is no session', async () => {
     const sent = await signOut(logout({ pool: () => ({ query: vi.fn() }) }))
     expect(sent.status).toBe(204)
