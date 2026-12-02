@@ -844,3 +844,21 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
 
 - Whether the old cup should wait for the new one's first frame (as now) or fade at once was
   decided without seeing it; the owner should look at a milk change on a slow connection.
+
+**Fix round 1 (review).**
+
+- **Decide what leaves from what is visible, not from the last state.** The first version always
+  sent the previously chosen cup away. During the wait that cup is an undrawn layer underneath, so
+  a second change (arrowing down the milk radios passes through every option) cut the visible,
+  turned cup without a fade and put the intermediate cup's front-facing still on top. Now a waiting
+  cup stays the leaving one and only the undrawn layer is replaced; picking it again cancels.
+- **Test the path visitors take.** Choosing a milk is itself intent (`pointerdown`, `keydown`), so
+  every real change happens with the gate open. The first tests changed the milk without intent,
+  taking a fallback branch where every fade starts at once, so they could not see the bug and never
+  exercised the 1 s cap. The new tests open the gate first and keep the new cup's frames unloaded.
+- **Swap a picture's source rather than its element.** A new `<img>` is blank until it loads; the
+  same `<img>` with a new `src` keeps showing the old picture meanwhile. Under reduced motion the
+  cup is now one layer with a stable key.
+- `vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })` with `vi.getTimerCount()` proves an
+  unmount leaves no timer behind; React 19 no longer warns about state set after unmount, so a
+  warning cannot.
