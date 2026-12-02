@@ -972,5 +972,24 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
 
 - Per-account lockout on top of the per-visitor limit (a guesser spread over many networks is
   limited only by bcrypt's cost today).
-- Whether staff want the lists to refresh on their own during service; today they load on arrival
-  and after each sign-in.
+- Whether staff want the lists to refresh on their own during service; today they load on arrival,
+  on Refresh, and after a refused change.
+
+**Fix round 1 (the review).**
+
+- **A busy button with nothing said is a dead end.** The sign-in form waited on a callback that
+  never failed: when the session check after a right password found no session, React kept the same
+  form mounted with `sending` still true. The callback now answers with the problem, and the form
+  shows it and frees itself. Every path out of a "busy" state must clear it.
+- **A button that removes itself takes focus with it.** After Seat, the button unmounts and focus
+  falls to the page. The row now remembers the status it had when the 204 came, and once the row
+  shows the new one, focus goes to the next action or the row's header (`tabIndex={-1}`); the change
+  is said through the polite toast region (WCAG 2.4.3 focus order, 4.1.3 status messages).
+- **Pin the property, not a symptom.** bcryptjs answers false at once for a hash that is not 60
+  characters, so a shortened dummy hash would make unknown emails fast again while `getRounds` and
+  the call count stayed green. The test now pins the full hash shape.
+- **Every POST the same way.** Logout skipped the JSON requirement; it now reads the body like the
+  rest, so a plain cross-site form cannot sign anyone out even where Origin is missing.
+- **404 means "not here", whatever was sent.** Capping the id's length in the schema turned a long
+  id into a 400; the schema now takes any value and the function answers 404 for anything that is
+  not a UUID string.

@@ -538,13 +538,14 @@ canvas (`src/sequence/`).
     `Retry-After`), then runs exactly one `verifyPassword`, against `DUMMY_HASH` for an unknown email,
     and answers a wrong password and an unknown email with the same 401 `MESSAGES.signIn` ("That
     email and password do not match."); on success a session, the cookie and 204. `POST logout`
-    deletes the session and clears the cookie, 204 always. `GET me` → `{ demo, name }`. `GET
+    (`{}`, JSON required like every staff POST, 400 otherwise) deletes the session and clears the
+    cookie, 204 with or without a session. `GET me` → `{ demo, name }`. `GET
     list?kind=reservations|orders|subscribers` → `{ tonight, rows }`, reservations and orders from
     `cafeNight(now)` on, by night then time (orders with their lines), sign-ups newest first, 200 rows
     at most. `POST update` (`{ kind, id, status }`) → 204 (changed, or already that status, who and
     when then untouched); 422 for a status the kind does not have or one that would move backwards
     (booked → seated; placed → ready → collected, placed → collected); 404, the same body, for an id
-    that is not a UUID or not a record; status, `now()` and the staff id in one statement. All but
+    that is not a UUID string (of any length or type) or not a record; status, `now()` and the staff id in one statement. All but
     login and logout need a session (401 `MESSAGES.unauthorized`); every staff POST whose `Origin`
     is not the request's own host is 403 (`sameOrigin` in `server/http.ts`); every reply is
     `Cache-Control: no-store`; failures are logged by kind and code only.
@@ -557,15 +558,25 @@ canvas (`src/sequence/`).
     (the app's role can read staff but never add one). Never prints the password or the hash.
   - **Page** (`src/pages/Staff.tsx`, `src/pages/staff/`, `src/api/staff.ts`): signed out, a sign-in
     form (`autocomplete` `username` and `current-password`, nothing blocking a password manager,
-    refusals announced in a `role="alert"` line, the email kept); signed in, one `h1`, "Signed in as
+    refusals announced in a `role="alert"` line, the email kept; if the check after a right password
+    fails or finds no session, the form says so and is free again); signed in, one `h1`, "Signed in as
     …", Sign out, and three tables captioned Reservations, Orders and The list, the code (or email
     address) as each row's header, tonight first, with Seat, Ready and Collected as real buttons
-    named with the code ("Seat UMB-7KQ2XD"). A row changes only after the server's 204; a 401 at
-    any point goes back to sign-in with "Your session has ended". The page renders `<meta
+    named with the code ("Seat UMB-7KQ2XD"). A row changes only after the server's 204; focus then
+    moves to the row's next action, or to its header (`tabIndex={-1}`), and the change is said
+    through the toasts' polite region ("Table UMB-7KQ2XD seated.", "Order UMB-7KQ2XD ready."). A 404
+    or 422 from a change loads that list again; each list has a Refresh button. A 401 at any point
+    goes back to sign-in with "Your session has ended". The page renders `<meta
     name="robots" content="noindex">` (React 19 places it in the head).
     `src/pages/StubPage.tsx` is no longer used by any page; it is left in place.
-  - **Privacy notice**: a "Staff actions" entry: which staff member changed a status and when, kept
-    as long as the reservation or order.
+  - **Privacy notice**: a "Staff accounts" entry (name, email address, a bcrypt hash of the
+    password, kept until the account is removed) and a "Staff actions" entry (which staff member
+    changed a status and when, kept as long as the reservation or order).
+  - **Fix round 1** (the Task 15 review: I1, I2, M1 to M4, M6, M8, M9): the sign-in recovery, the
+    kept focus and announcement, Refresh, the JSON-only logout and the 404 for any non-UUID id, as
+    above; `DUMMY_HASH` is pinned to a full 60-character cost-12 hash (bcryptjs refuses any other
+    length with no work); migration 0005's header says how it would be undone (migrations only go
+    forward); `create-staff` keeps no readline history.
   - **Tests**: `server/password.test.ts`, `server/session.test.ts`, `server/repo/staff.test.ts`,
     `api/staff/{login,logout,me,list,update}.test.ts` (the same-work check counts `verifyPassword`
     calls through the real login handler with a spy, never wall-clock time) and
@@ -588,6 +599,13 @@ Not yet: the staff demo and the nightly job (Task 16).
    `public.` today). The demo role cannot read `public.sessions`, so sessions stay on the app pool.
    A demo session has no staff id: `status_changed_by` stays null in `demo.*`. Review Focus 5: a
    demo session sending a real record's id gets 404 and changes nothing.
+   - **Choose the schema per session** (review M10): pass the dataset (`public` or `demo`) into the
+     repository functions from a fixed map, as `TABLES` does for kinds, rather than rewriting their
+     SQL. Switching only the pool fails safe (the demo role gets 42501 on `public`), but shows nothing.
+   - **The demo role's grants** (review M7): `umbrista_demo` still has table-wide `UPDATE` on
+     `demo.reservations` and `demo.orders` (0002). Once it is known how the nightly reseed runs: if
+     it runs as the owner, narrow the demo role to `UPDATE (status, status_changed_at,
+     status_changed_by)`, as 0005 did for the app role.
 
 **Browser checks for the owner**, parked from S4 and S5:
 
@@ -625,6 +643,17 @@ The e2e tests do so on purpose; nothing off Vercel may rely on it as a limit.
 - (c) **The privacy lede.** At deploy, update the privacy notice's lede ("Once the forms are
   live…") and the sentence "once those features are live", with their test, to say the forms are
   live.
+- (d) **The retention lines need the nightly job** (Task 15 review, M6). A staff session is refused
+  after 7 days, but its row is deleted only by a later sign-in's sweep (at most 100 rows) or by the
+  Task 16 nightly job; the same holds for "30 days after their night" and the 24-hour lines. The
+  privacy notice's retention is literally true only once that job runs, so it must exist before
+  launch (with (b)).
+- (e) **`noindex` for the staff page in the headers** (review M5). The page sets `<meta
+  name="robots" content="noindex">` with script only. When `vercel.json` lands, send
+  `X-Robots-Tag: noindex` for `/staff` and `/api/staff/*` too.
+- (f) **A real sign-in on the preview.** Staff POSTs compare `Origin` with the `Host` header
+  (`sameOrigin`); on Vercel the Host is the site's own domain, but sign in, seat a table and sign
+  out once on the preview deploy to prove it.
 
 **Note for Task 16** (the nightly job): besides the retention in section 3, delete
 `public.rate_limits` rows whose `window_start` is more than 24 hours old (each `hit` sweeps at most
@@ -664,7 +693,9 @@ The database, on a machine that can run Docker (never the owner's PC, which cras
 
 Staff accounts are created from the command line, as the owner: `npm run create-staff -- --email
 <address> --name "<name>"` (it reads `MIGRATE_DATABASE_URL` from `.env` and asks for the password
-twice, hidden, at least 12 characters). There is no sign-up page.
+twice, hidden, at least 12 characters). Run it from PowerShell or Windows Terminal: Git Bash under
+mintty does not present a terminal to Node (`stdin.isTTY` is false), so the script refuses to run
+there (`winpty npm run create-staff -- ...` also works). There is no sign-up page.
 
 ## 6. Owner checkpoints still ahead
 
