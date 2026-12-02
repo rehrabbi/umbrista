@@ -417,11 +417,16 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
     snacks have none. `DRINKS` is the items with a sequence. The `model` field is removed.
   - `src/sequence/store.ts` now holds `mapStore` (moved from `heroProgress.ts`).
   - `src/menu/barProgress.ts` keeps only the bar's progress: `barProgress` (a `createStore`),
-    `drinkOnScreen`, `liveDrinks`, `barProgressAt` (now running on past the last drink to
-    `count + 1`, as it starts at −1), `followBar`, and the new `useDrinkNear(index, count, follow)`,
-    `drinkTurnAt(progress, index)` = `clamp((progress − index + 0.5) / 2, 0, 1)` (once round from
-    the section coming on screen to its leaving, with sections at least a screen tall) and
-    `drinkProgress(index, frames)`, a `mapStore` that rounds to the frame and inverts the turn.
+    `liveDrinks`, `barProgressAt` (now running on past the last drink to `count + 1`, as it starts
+    at −1), `followBar`, and the new `useDrinkNear(index, count, follow)` (subscribed to one shared
+    `mapStore` of the drink on screen, so it hears only when that drink changes; `drinkOnScreen` is
+    private), `drinkTurnAt(progress, index)` and `drinkProgress(index, frames)`, a `mapStore` that
+    rounds to the frame and inverts the turn.
+  - **Turn phase** (fix round 1): `drinkTurnAt` = `(progress − index − 0.5) / 2`, clamped to ±0.5
+    and wrapped into 0..1. A drink whose section is centred shows frame 0, the approved still (so a
+    jump from the counter lands on the frame its still already shows); it is half way round as its
+    section comes on screen and as it leaves, and holds there before and after. This assumes
+    sections about one screen tall (see the browser checks in section 4).
   - **Turn direction**: the clips turn the drinks to the left as they play (checked on `cup-crema`
     and `lantern`: the handle and the rosetta's stem pass from right to left across the front). So
     scrolling down maps to `1 − turn`, and `DrinkStage` reads the `useTurn` offset negated: "Turn
@@ -432,6 +437,9 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
     the left and right arrow keys to turn", alt from `drinkAlt` in `stills.ts`); every other drink
     is a plain lazy `<img>` of frame 0 at the same tier and in the same square. Under reduced motion
     every drink mounts the player (still and buttons only) and `useDrinkNear` subscribes to nothing.
+    A drink whose section holds focus keeps its player too (`useHoldsFocus`), so scrolling away
+    never drops a keyboard user's focus to the page. The hand turn (`useTurn`, read reversed) is
+    held by `DrinkStage`, which never unmounts, so it survives the player going and coming back.
     The square leaves room for the player's button row; `.drink-copy` passes the pointer through so
     the buttons stay reachable on a short phone.
   - `src/menu/MenuCounter.tsx`: the same listbox; each place is `frameUrl(sequence, 'm', 0)` as a
@@ -452,8 +460,20 @@ sequences plan (`docs/plans/2026-12-02-scroll-video-products.md`):
 
 1. **Task S4, the menu's drink turns**: `task/s4-menu`, draft pull request #24 into `develop`,
    with CI verifying (e2e and Lighthouse on `/menu`, which no longer loads `SceneHost` or three).
-   To look at in a browser: the drinks' turn direction and speed, and the turn buttons' place
-   under each drink on a short phone.
+   Fix round 1 (review minors M1 to M4, M7) is pushed. Lighthouse passes on `/menu`; its LCP
+   figure is not in the CI log (the reports are written to the runner's disk, not uploaded).
+   **Browser checks for the owner** (parked from the review):
+   - The drinks' turn direction and speed. Some clips do not turn at a steady speed (on `umbra` the
+     first quarter barely moves, then the handle swings), so with scroll mapped evenly to frames a
+     drink may seem to pause, then swing.
+   - **M5**: on a short phone the copy can reach over the drink; the turn buttons stay reachable
+     (the copy's container lets the pointer through), but a sideways drag that starts on the copy's
+     own lines over the drink scrolls nothing and turns nothing. The buttons and arrow keys work.
+   - **M6**: the turn assumes each drink's section is about one screen tall. In landscape on a short
+     phone (`max-height: 32rem`), or wherever the copy makes a section taller than the screen, and a
+     little on phones (`svh` against `innerHeight`), the front-facing moment drifts from the exact
+     middle and the turn finishes a little before or after the section leaves. If it shows, compute
+     the turn in each section's own pixels instead of in bar units.
 2. **Task S5, Brew's cup for the chosen milk.**
 3. **Task S6, removing the 3D** (three.js, the 3D source files the landing and the menu no longer
    use, the drink models and `npm run models`).

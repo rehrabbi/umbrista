@@ -745,7 +745,8 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
 - **Each drink's turn comes from its own section.** The bar already wrote one progress for the
   whole bar (`barProgress`, in drinks). Each drink maps it to its own turn with `mapStore`, once
   round from the bar at `index − 0.5` (its section's top reaching the bottom of the screen, for a
-  section one screen tall) to `index + 1.5` (its foot leaving the top). Sections are at least a
+  section one screen tall) to `index + 1.5` (its foot leaving the top); fix round 1 below moved the
+  phase so the front faces the visitor at the middle. Sections are at least a
   screen tall, so that span always covers the whole time the drink can be seen. The value is
   rounded to the frame before comparing, so the player hears of it only when the frame changes.
 - **The bar's progress runs on past the end.** It used to stop at the number of drinks, so the
@@ -784,3 +785,20 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
 
 - Whether one turn over two screens of scroll feels right, and whether the turn buttons under
   each drink sit well on a short phone, were set without seeing the page; the owner should look.
+
+**Fix round 1 (review).**
+
+- **Face the visitor at the middle.** The first phase put frame 0 where the section entered, so a
+  centred drink showed the mirror view (frame 30) and a jump from the counter cross-faded from the
+  still to the far side. Shifting the phase by half a turn (`(progress − index − 0.5) / 2`, wrapped)
+  puts the approved still at the middle of the screen; the swap between the lone still and the
+  player now happens half way round, off screen.
+- **Unmounting what holds focus drops focus to the page.** A drink's player unmounts when it is
+  far, taking a focused button with it (WCAG 2.4.3). A section that holds focus now keeps its player
+  (`focusin`/`focusout`, ignoring moves within the section and the window losing focus).
+- **State that must outlive a child belongs to the parent that does not unmount.** The hand turn
+  moved from the player to `DrinkStage`, so it survives the player going and coming back.
+- **Derive the coarse value once.** Nine near-checks reading the raw scroll progress ran on every
+  scroll frame; one `mapStore` of the drink on screen tells them only when it changes.
+- A test comment that promised a release now asserts it: the far drink's frames are asked for, then
+  their sources are cleared when it goes.
