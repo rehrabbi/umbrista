@@ -48,7 +48,12 @@ for (const path of ROUTES) {
   test(`${path} loads with one h1, the honesty note, the CSP and no console errors or CSP violations`, async ({ page }) => {
     const problems: string[] = []
     page.on('console', (message) => {
-      if (message.type() === 'error') problems.push(`console: ${message.text()}`)
+      if (message.type() !== 'error') return
+      // This server is the site alone, with no functions, so the staff page's check for a session
+      // (/api/staff/me) is answered 404 here; staff.spec.ts runs it against the functions.
+      const failedApiCall =
+        message.text().startsWith('Failed to load resource') && new URL(message.location().url, 'http://localhost').pathname.startsWith('/api/')
+      if (!failedApiCall) problems.push(`console: ${message.text()}`)
     })
     page.on('pageerror', (error) => {
       problems.push(`pageerror: ${error.message}`)
