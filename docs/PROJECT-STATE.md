@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-02.
+Last updated: 2026-12-02 (Task 16).
 
 ## 1. Current stage
 
@@ -10,9 +10,10 @@ Last updated: 2026-12-02.
 `docs/specs/2026-12-01-scroll-video-products-design.md`), between Tasks 14 and 15: S1 (the frames),
 S2 (the `FrameSequence` player), S3 (the landing, pull request #23), S4 (the menu, #24) and S5
 (Brew's cup, #25) and S6 (removing the 3D, #26) are merged into `develop`; the site has no
-three.js left. Tasks 0 to 14 are merged into `develop`
-(Task 14, the forms, is pull request #19). **Task 15, Staff** (sign-in and the staff view) is in
-review as pull request #27, on `task/15-staff`. Both `main` and `develop` are protected. The owner
+three.js left. Tasks 0 to 15 are merged into `develop`
+(Task 14, the forms, is pull request #19; Task 15, Staff, is #27, archived as
+`merged/task-15-staff`). **Task 16, the staff demo and the nightly job**, is in review as pull
+request #28, on `task/16-staff-demo`. Both `main` and `develop` are protected. The owner
 approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the landing's order and hero
 (section 2).
 
@@ -514,7 +515,8 @@ canvas (`src/sequence/`).
     used by Brew; left in place to keep the move out of a removal). The masters in `media-src/`
     are untouched.
 
-- Task 15 (pull request #27, in review): staff sign-in and the staff view.
+- Task 15 (pull request #27, merged, archived as `merged/task-15-staff`): staff sign-in and the
+  staff view.
   - **Migration** `0005_status_changes.sql`: `status_changed_at timestamptz` and
     `status_changed_by uuid references public.staff (id) on delete set null` on `public.reservations`
     and `public.orders`; the same two columns, with no foreign key, on `demo.reservations` and
@@ -585,27 +587,77 @@ canvas (`src/sequence/`).
     database, signs out and checks the list is then 401. `e2e/api-server.ts` mounts the five staff
     functions.
 
-Not yet: the staff demo and the nightly job (Task 16).
+- Task 16 (pull request #28, in review): the staff demo and the nightly job.
+  - **The dataset per session** (review M10): `server/repo/staff.ts` takes a `Dataset` (`public` or
+    `demo`) and names its tables from a fixed map (`DATASETS`), never by rewriting SQL;
+    `recordsFor(session, call)` in `server/staff.ts` returns `{ pool, dataset }`: the demo role's pool
+    and `demo` for a demo session, the app's pool and `public` for a real one. Sessions are always
+    read through the app's pool. A demo session's status change leaves `status_changed_by` null. A
+    demo session sending a real record's id, and a real session sending a demo record's id, gets the
+    same 404 as a missing record and changes nothing (Review Focus 5). `StaffDeps.demoPool` lets tests
+    and the e2e server give their own demo pool; by default it is `pool('demo')` (`DEMO_DATABASE_URL`).
+  - **`POST /api/staff/demo`** (`api/staff/demo.ts`): JSON-only and same-origin like every staff POST;
+    `hit(visitorKey(req), 'staff-demo', 20, 3600)` (the 21st is 429 with `Retry-After`); re-seeds the
+    demo if it has drifted from tonight (`ensureDemo`); ends any session the browser already had (its
+    cookie is replaced); then `createSession(null, true)` and the 2-hour cookie, 204. `me` answers a
+    demo session `{ demo: true, name: 'Demo' }`.
+  - **The seed** (`server/demo.ts`): `demoSeed(now)` is a fixed set for the café night current at
+    `now`: 8 reservations tonight and 2 the next night (`UMB-DEMRA2` to `UMB-DEMRK3`), 6 orders tonight
+    (`UMB-DEMPA2` to `UMB-DEMPF7`, priced by `priceOrder`, two with brewed drinks) and 5 sign-ups on
+    `example.com`, joined 1 to 15 nights before. Invented names; phones `555-0101` to `555-0116` (the
+    range set aside for fiction); every time between 21:30 and 01:45 café time, inside every night's
+    opening hours all year. Each record is written as the real forms would send it (the tests parse
+    them with the same schemas). `seedDemo(client, now)` empties `demo.*` and inserts the seed in one
+    transaction on one connection, under an advisory lock (`pg_advisory_xact_lock(1312016)`), as the
+    demo role. `ensureDemo(pool, now)` re-seeds only when `UMB-DEMRA2` is not there for tonight (the
+    spec's "and when it drifts"). `npm run seed-demo` (`scripts/seed-demo.ts`) does it by hand through
+    `DEMO_DATABASE_URL`.
+  - **The nightly job** (`api/cron/nightly.ts`, `GET /api/cron/nightly`): 401 unless `Authorization:
+    Bearer <CRON_SECRET>` (both sides SHA-256-hashed, then `timingSafeEqual`); with `CRON_SECRET`
+    unset, empty or shorter than 16 characters every request is 401 (fail closed). It re-seeds the
+    demo as `umbrista_demo`, then, as `umbrista_app`, deletes reservations and orders whose night is
+    before café night minus 30 (lines cascade), sessions with `expires_at <= now()` (staff and demo),
+    `rate_limits` with `window_start` older than 24 hours and `idempotency_keys` older than 24 hours.
+    Sign-ups are kept. The two halves are independent (one failing does not stop the other) and
+    either failing is a generic 500. It logs only counts. 204; running it twice is harmless.
+  - **`vercel.json`** holds only `crons`: `/api/cron/nightly` at `30 4 * * *`. Vercel's crons are in
+    UTC: 04:30 UTC is 04:30 in Lisbon in winter (UTC+0) and 05:30 in summer (UTC+1), after the 03:00
+    close either way. On the Hobby plan a daily cron may fire at any minute within its hour (04:00 to
+    04:59 UTC), still after closing.
+  - **Migration `0006_nightly.sql`** (review M7): the job never uses the owner. `umbrista_app`
+    already had `DELETE` on every table the job deletes from (0001), so it gets nothing new.
+    `umbrista_demo`'s table-wide `UPDATE` (0002) is narrowed to `UPDATE (status, status_changed_at,
+    status_changed_by)` on `demo.reservations` and `demo.orders`, and taken away on
+    `demo.order_lines` and `demo.subscribers`; the seed only deletes and inserts.
+  - **Page**: signed out, "No account?" and a "Try the staff view" button under the sign-in form
+    (`src/pages/staff/DemoEntry.tsx`; a refusal is said in a `role="alert"` line and the button is
+    free again). In a demo session the same tables and buttons, under a banner, a region named
+    "Demo": "This is the demo: invented records, reset every night.", with "Leave the demo" (the
+    logout call) in place of Sign out.
+  - **Privacy notice**: a demo session belongs to no one (no account, no personal data, only
+    invented records), and every night after closing a scheduled job deletes whatever has passed the
+    limits. The retention values are unchanged.
+  - **Tests**: `server/demo.test.ts` (the seed is deterministic, valid for the real schemas, inside
+    the opening hours across the clock changes, priced like the API; database: demo rows equal the
+    seed, re-seeding puts back changes, a failed seed rolls back, drift, two at once),
+    `api/staff/demo.test.ts` (Review Focus 5 both ways, the 2-hour session, the 21st start is 429),
+    `api/cron/nightly.test.ts` (401 without, with a wrong, and with an unset secret; after the job the
+    demo equals the seed and real rows past retention are gone while those inside stay; twice is
+    harmless; the log holds only counts), `server/migrations.test.ts` (0006's grants),
+    `src/pages/Staff.test.tsx` (the entrance, the banner on the demo screen and never on a real one,
+    leaving) and `e2e/staff-demo.spec.ts` (start, banner and seed rows, seat a demo table, `demo`
+    changed and `public` did not, leave). CI's e2e job now has `DEMO_DATABASE_URL` and sets the demo
+    role's test-only password.
 
 ## 4. Exact next step
 
-1. **Task 15**: review and merge pull request #27, then archive the branch as
-   `merged/task-15-staff`.
-2. **Task 16, the staff demo and the nightly job** (plan Task 16): `POST /api/staff/demo` calls
-   `createSession(null, true)` (2 hours; the cookie from `sessionCookie(token, true)`), and the
-   "Try the staff view" entrance and the demo banner go on the staff page. In `recordsFor`
-   (`server/staff.ts`, marked TASK 16) choose `pool(session.demo ? 'demo' : 'app')`, and give the
-   queries in `server/repo/staff.ts` the `demo` schema's tables for a demo session (they name
-   `public.` today). The demo role cannot read `public.sessions`, so sessions stay on the app pool.
-   A demo session has no staff id: `status_changed_by` stays null in `demo.*`. Review Focus 5: a
-   demo session sending a real record's id gets 404 and changes nothing.
-   - **Choose the schema per session** (review M10): pass the dataset (`public` or `demo`) into the
-     repository functions from a fixed map, as `TABLES` does for kinds, rather than rewriting their
-     SQL. Switching only the pool fails safe (the demo role gets 42501 on `public`), but shows nothing.
-   - **The demo role's grants** (review M7): `umbrista_demo` still has table-wide `UPDATE` on
-     `demo.reservations` and `demo.orders` (0002). Once it is known how the nightly reseed runs: if
-     it runs as the owner, narrow the demo role to `UPDATE (status, status_changed_at,
-     status_changed_by)`, as 0005 did for the app role.
+1. **Task 16**: review and merge pull request #28, then archive the branch as
+   `merged/task-16-staff-demo`.
+2. **Task 17, the launch preparation** (plan Task 17), with the gates below. For the demo and the
+   nightly job, set in Vercel's environment `DEMO_DATABASE_URL` (the demo role's pooled Neon
+   connection string; give `umbrista_demo` its password out of band, as `umbrista_app`) and a random
+   `CRON_SECRET` of at least 16 characters, apply migration 0006, run `npm run seed-demo` once, and
+   check after the first night that the cron ran (Vercel's cron log; the function logs only counts).
 
 **Browser checks for the owner**, parked from S4 and S5:
 
@@ -637,17 +689,19 @@ The e2e tests do so on purpose; nothing off Vercel may rely on it as a limit.
   `ERR_MODULE_NOT_FOUND`. Add `.js` extensions and `moduleResolution: "nodenext"` for that code,
   and prove it with `vercel build` or a preview deploy. The functions also need `DATABASE_URL` and
   `RATE_LIMIT_SECRET` in Vercel's environment.
-- (b) **The nightly job first.** The Task 16 nightly job must exist before the site goes live:
-  without it, deleting idempotency keys and rate-limit rows after 24 hours (as the privacy notice
-  promises) depends on traffic, since only each request's sweep does it.
+- (b) **The nightly job must run.** The job exists (Task 16, `api/cron/nightly.ts`, scheduled in
+  `vercel.json`); without it running, deleting idempotency keys and rate-limit rows after 24 hours
+  (as the privacy notice promises) depends on traffic, since only each request's sweep does it.
+  Before launch: set `CRON_SECRET` in Vercel (without it the job refuses every run, by design) and
+  `DEMO_DATABASE_URL`, and confirm one scheduled run in Vercel's cron log (204).
 - (c) **The privacy lede.** At deploy, update the privacy notice's lede ("Once the forms are
   live…") and the sentence "once those features are live", with their test, to say the forms are
   live.
-- (d) **The retention lines need the nightly job** (Task 15 review, M6). A staff session is refused
-  after 7 days, but its row is deleted only by a later sign-in's sweep (at most 100 rows) or by the
-  Task 16 nightly job; the same holds for "30 days after their night" and the 24-hour lines. The
-  privacy notice's retention is literally true only once that job runs, so it must exist before
-  launch (with (b)).
+- (d) **The retention lines need the nightly job running** (Task 15 review, M6). A staff session is
+  refused after 7 days, but its row is deleted only by a later sign-in's sweep (at most 100 rows) or
+  by the nightly job; the same holds for "30 days after their night" and the 24-hour lines. The
+  privacy notice's retention (and its sentence that a job deletes them every night) is true only
+  once the job runs on Vercel with its cron and `CRON_SECRET` set (with (b)).
 - (e) **`noindex` for the staff page in the headers** (review M5). The page sets `<meta
   name="robots" content="noindex">` with script only. When `vercel.json` lands, send
   `X-Robots-Tag: noindex` for `/staff` and `/api/staff/*` too.
@@ -655,10 +709,10 @@ The e2e tests do so on purpose; nothing off Vercel may rely on it as a limit.
   (`sameOrigin`); on Vercel the Host is the site's own domain, but sign in, seat a table and sign
   out once on the preview deploy to prove it.
 
-**Note for Task 16** (the nightly job): besides the retention in section 3, delete
+**The nightly job** (done in Task 16): besides the retention in section 3, it deletes
 `public.rate_limits` rows whose `window_start` is more than 24 hours old (each `hit` sweeps at most
-100 of them) and `public.idempotency_keys` rows older than 24 hours (each claim sweeps at most 100); the indexes on `window_start`, `created_at`,
-`night` and `expires_at` are there for it.
+100 of them) and `public.idempotency_keys` rows older than 24 hours (each claim sweeps at most
+100); the indexes on `window_start`, `created_at`, `night` and `expires_at` serve it.
 
 "Lighthouse budget" is a required check on `main` and `develop` (the owner, 2026-11-27). Still open
 for the Content Security Policy when `vercel.json` arrives: the sha256 of the one inline script in
@@ -690,6 +744,11 @@ The database, on a machine that can run Docker (never the owner's PC, which cras
    Postgres instance (another container on another port), or expect `DATABASE_URL` and
    `DEMO_DATABASE_URL` to stop working after `npm test` until the passwords are set again as in
    step 3.
+
+5. `npm run seed-demo` fills the staff demo's tables with tonight's invented records, as the demo
+   role through `DEMO_DATABASE_URL` (starting a demo on the staff page also does it when the demo
+   is not current). The nightly job runs on Vercel's cron only, with `CRON_SECRET` (16 characters
+   or more) as its Bearer token; locally its database tests run it (`api/cron/nightly.test.ts`).
 
 Staff accounts are created from the command line, as the owner: `npm run create-staff -- --email
 <address> --name "<name>"` (it reads `MIGRATE_DATABASE_URL` from `.env` and asks for the password

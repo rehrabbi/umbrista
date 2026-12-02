@@ -993,3 +993,69 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
 - **404 means "not here", whatever was sent.** Capping the id's length in the schema turned a long
   id into a 400; the schema now takes any value and the function answers 404 for anything that is
   not a UUID string.
+
+## 2026-12-02: The staff demo and the nightly job (Task 16)
+
+**Decisions and why.**
+
+- **Two locks between the demo and the real records.** A demo session's queries name the `demo`
+  tables (a fixed map from the dataset, never a rewritten string) and run as `umbrista_demo`, which
+  has no privilege on any real table. Either alone would keep a demo session off real rows; both
+  together mean a bug in one is still caught by the other. A real session is held the same way the
+  other round: `public` tables, and a role with nothing in `demo`.
+- **A real id from the demo is "not here".** The demo's update looks the id up in `demo.*` only, so
+  a real record's id is simply missing there: the same 404 body as any unknown id, and no hint that
+  it exists elsewhere (Review Focus 5).
+- **The job without the owner.** The nightly job re-seeds as the demo role (delete and insert in
+  `demo`) and deletes as the app role (it already held those deletes). Giving a deployed function
+  the owner's connection string would make any bug in it able to drop tables. Migration 0006 then
+  narrowed the demo role to the status columns, as 0005 did for the app role (review M7).
+- **Fail closed on the secret.** Without `CRON_SECRET` the job answers 401 to everyone. A missing
+  setting must never turn into an open endpoint that anyone can call to delete data.
+- **Two independent halves.** The re-seed and the deletes run one after the other, each in its own
+  try; a demo that cannot be reached does not stop the deletes the privacy notice promises. Either
+  failing answers 500, so Vercel's cron log shows the failed run.
+- **A seed that looks invented.** Phone numbers in 555-01xx (set aside for fiction), addresses on
+  example.com (reserved for examples), codes all starting `UMB-DEM`. Each record is written as the
+  real forms would send it, and the tests parse them with the same schemas, so the demo can never
+  hold something the real site would refuse.
+- **Re-seed when it drifts.** The spec asks for the demo to reset nightly "and when it drifts".
+  Starting a demo checks one marker row (tonight's first reservation); if it is not there for
+  tonight, the demo is re-seeded first. A current demo is left alone, so one reviewer's changes are
+  not wiped by the next reviewer's start.
+
+**Concepts.**
+
+- **Vercel crons run in UTC.** Lisbon is UTC+0 in winter and UTC+1 in summer, so 04:30 UTC is 04:30
+  or 05:30 café time: after the 03:00 close in both. On the Hobby plan a daily cron may fire any
+  minute within its hour.
+- **A transaction needs one connection.** `begin` and `commit` sent through a pool can land on two
+  different connections. The seed takes one client from the pool and returns it afterwards.
+- **`pg_advisory_xact_lock`** serialises two seeds: the second waits until the first commits, then
+  (under READ COMMITTED, each statement sees what was committed before it began) deletes what the
+  first wrote and writes its own, instead of colliding on the unique codes.
+- **`unnest` for bulk inserts**: one statement with one array per column inserts many rows with
+  parameters only, no string-built `VALUES` lists.
+- **Constant-time comparison of a secret**: hash both sides first, then `timingSafeEqual`, so the
+  time taken depends neither on where the strings differ nor on their lengths.
+
+**Security lessons.**
+
+- A cron endpoint is a public URL. Only the secret makes it the cron's; anything less (a user agent,
+  a header Vercel sets) can be sent by anyone.
+- The job's log is counts only: "deleted 3 reservations", never which ones.
+
+**Debugging lessons.**
+
+- The database tests failed on CI with `reservations_code_check`: hand-written test codes such as
+  `UMB-REAL22` and `UMB-GONE22` used L and O, which the code alphabet leaves out on purpose. Test data
+  must pass the same checks as real data; the seed's own codes were checked by a unit test, the test
+  fixtures were not.
+
+**Questions to revisit.**
+
+- Whether the demo should seed one or two records already seated or ready, so a reviewer sees every
+  status without pressing anything.
+- Vercel's Hobby crons are not guaranteed to the minute and are not retried; the demo's drift
+  check covers a missed re-seed, but a missed delete waits a day. Worth an alert at launch if the
+  cron log shows a failure.
