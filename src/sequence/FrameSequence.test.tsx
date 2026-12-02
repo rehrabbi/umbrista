@@ -169,6 +169,14 @@ describe('FrameSequence', () => {
     expect(FakeImage.all).toHaveLength(0)
   })
 
+  it('loads its still eagerly unless told it is below the fold', () => {
+    const eager = renderSequence()
+    expect(eager.container.querySelector('img')).toHaveAttribute('loading', 'eager')
+    eager.unmount()
+    const lazy = renderSequence({ loading: 'lazy' })
+    expect(lazy.container.querySelector('img')).toHaveAttribute('loading', 'lazy')
+  })
+
   it('uses the phone tier at 720 px wide or narrower', () => {
     setMatchMedia(PHONE, true)
     renderSequence()

@@ -62,6 +62,8 @@ export interface FrameSequenceProps {
   fit?: Fit
   /** `soft` (the default) fades the edges into the page; `none` when it sits on matching navy. */
   mask?: 'soft' | 'none'
+  /** How the still loads: `eager` (the default) on the first screen, `lazy` below the fold. */
+  loading?: 'eager' | 'lazy'
   className?: string
 }
 
@@ -73,6 +75,7 @@ export function FrameSequence({
   turnLabels = DEFAULT_LABELS,
   fit = 'cover',
   mask = 'soft',
+  loading = 'eager',
   className,
 }: FrameSequenceProps) {
   const reduced = usePrefersReducedMotion()
@@ -141,6 +144,7 @@ export function FrameSequence({
           width={width}
           height={height}
           decoding="async"
+          loading={loading}
           draggable={false}
         />
         {live && (
