@@ -128,19 +128,19 @@ masters stay in Higgsfield and are found again by their job IDs; only web deriva
 | Crema macro with backlit steam | Poster for "The craft" | Nano Banana 2, 4K still | `ddba398f` | 2026-11-26 |
 | Steam loop: six silent seconds, locked camera, first frame equals last | "The craft" | Seedance 2.5, 1080p (draft `560af24b` first) | `bf93d379` | 2026-11-26 |
 | Studio cup and saucer on navy | Reference for the cup model | Nano Banana 2, 4K still | `b22ab85d` | 2026-11-26 |
-| The cup and saucer as a 3D model, PBR textures, about 30,000 triangles | Hero cup, Brew-your-own | Meshy image to 3D, from a 1024 px copy of the studio still | `404fdaa5` | 2026-11-26 |
-| Fog Line, a cortado in a ribbed glass, as a 3D model | The 3D menu (bar and counter) | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `4e47911f`) | `b7778784` | 2026-11-26 |
-| Lantern, a flat white with a rosetta in a wide ceramic cup, as a 3D model | The 3D menu (bar and counter) | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `acc984ef`) | `e412534b` | 2026-11-26 |
-| Sodium, a honey and orange-zest latte in a glass mug, as a 3D model | The 3D menu (bar and counter) | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `9725fba7`) | `a5574b1f` | 2026-11-26 |
-| Night Ferry, a cold brew on an ice block in a tumbler, as a 3D model | The 3D menu (bar and counter) | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `3bbd818e`) | `323d60e2` | 2026-11-26 |
-| Low Tide, an espresso tonic in a highball, as a 3D model | The 3D menu (bar and counter) | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `0b9ff5c5`) | `3592da41` | 2026-11-26 |
-| Umbra, a dark mocha in a matte charcoal cup, as a 3D model | The 3D menu (bar and counter) | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `601704a2`) | `f24c4c58` | 2026-11-26 |
-| Wet Cobble, an iced latte with a swirl in a tall glass, as a 3D model | The 3D menu (bar and counter) | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `cc923592`) | `a91a8a2c` | 2026-11-26 |
-| Three O'Clock, an affogato in a ceramic bowl, as a 3D model | The 3D menu (bar and counter) | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `b24bd4ac`) | `7f2c3835` | 2026-11-26 |
+| The cup and saucer as a 3D model, PBR textures, about 30,000 triangles | Hero cup, Brew-your-own; retired in S6 | Meshy image to 3D, from a 1024 px copy of the studio still | `404fdaa5` | 2026-11-26 |
+| Fog Line, a cortado in a ribbed glass, as a 3D model | The 3D menu (bar and counter); retired in S6 | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `4e47911f`) | `b7778784` | 2026-11-26 |
+| Lantern, a flat white with a rosetta in a wide ceramic cup, as a 3D model | The 3D menu (bar and counter); retired in S6 | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `acc984ef`) | `e412534b` | 2026-11-26 |
+| Sodium, a honey and orange-zest latte in a glass mug, as a 3D model | The 3D menu (bar and counter); retired in S6 | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `9725fba7`) | `a5574b1f` | 2026-11-26 |
+| Night Ferry, a cold brew on an ice block in a tumbler, as a 3D model | The 3D menu (bar and counter); retired in S6 | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `3bbd818e`) | `323d60e2` | 2026-11-26 |
+| Low Tide, an espresso tonic in a highball, as a 3D model | The 3D menu (bar and counter); retired in S6 | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `0b9ff5c5`) | `3592da41` | 2026-11-26 |
+| Umbra, a dark mocha in a matte charcoal cup, as a 3D model | The 3D menu (bar and counter); retired in S6 | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `601704a2`) | `f24c4c58` | 2026-11-26 |
+| Wet Cobble, an iced latte with a swirl in a tall glass, as a 3D model | The 3D menu (bar and counter); retired in S6 | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `cc923592`) | `a91a8a2c` | 2026-11-26 |
+| Three O'Clock, an affogato in a ceramic bowl, as a 3D model | The 3D menu (bar and counter); retired in S6 | Meshy image to 3D, from its studio still (Nano Banana 2, 4K, `b24bd4ac`) | `7f2c3835` | 2026-11-26 |
 | Three O'Clock in a glass bowl, still and 3D model | Not used: the model came out an opaque ceramic, so the owner had it remade in ceramic | Nano Banana 2, 4K still (`6cf76b9e`); Meshy image to 3D | `495a93b2` | 2026-11-26 |
-| Coffee surface 1, from above: the espresso's crema | The cup's coffee surface (the cup chapter) | Nano Banana 2, 4K still | `aee4a370` | 2026-11-27 |
-| Coffee surface 2, from above: the milk blooming up through the crema | The cup's coffee surface (dusk on the street) | Nano Banana 2, 4K still | `5db64658` | 2026-11-27 |
-| Coffee surface 3, from above: a wide rosetta with a foam "lamp cord" and a round dot | The cup's coffee surface (the window, and aged for the last cup) | Nano Banana 2, 4K still | `8389ae19` | 2026-11-27 |
+| Coffee surface 1, from above: the espresso's crema | The cup's coffee surface (the cup chapter); retired in S6 | Nano Banana 2, 4K still | `aee4a370` | 2026-11-27 |
+| Coffee surface 2, from above: the milk blooming up through the crema | The cup's coffee surface (dusk on the street); retired in S6 | Nano Banana 2, 4K still | `5db64658` | 2026-11-27 |
+| Coffee surface 3, from above: a wide rosetta with a foam "lamp cord" and a round dot | The cup's coffee surface (the window, and aged for the last cup); retired in S6 | Nano Banana 2, 4K still | `8389ae19` | 2026-11-27 |
 | Coffee surface 4, from above: the last cup | Not used: the owner chose to age surface 3 live instead | Nano Banana 2, 4K still | `6fc56cef` | 2026-11-27 |
 | Burnt custard tart, studio still on the seamless navy set | Menu, the night snacks | Nano Banana 2, 4K still | `550fcdae` | 2026-11-28 |
 | Olive oil and orange cake, studio still on the seamless navy set | Menu, the night snacks | Nano Banana 2, 4K still | `99018d8b` | 2026-11-28 |
@@ -174,6 +174,14 @@ masters stay in Higgsfield and are found again by their job IDs; only web deriva
 
 Notes:
 
+- **The 3D models are retired** (Task S6, 2026-12-02). The live 3D (the hero cup, the 3D menu and
+  Brew's cup) gave way to the product sequences (the last note), so the repository no longer holds
+  the models' web copies (`public/models/`), `npm run models`, `npm run cup-still`, the cup's still,
+  the drinks' stills or the coffee-surface textures. The masters are kept: the cup and the drinks'
+  models, the drinks' studio stills and the surfaces stay in the git-ignored `media-src/` and in
+  Higgsfield under their job IDs, and the studio stills are still each turn's first and last
+  frame. The notes on the models, the cup's still, the surfaces and the drinks' web copies below
+  are the record of what was shipped before S6.
 - The cup's design (a flared low body, thin rim, rounded loop handle, plain white glaze) is
   Umbrista's own, written into the brief; nothing copies a real product.
 - The model's back and underside are inferred from one view. Where the foot meets the saucer, the

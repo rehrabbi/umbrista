@@ -8,8 +8,9 @@ goes quiet: rain on glass, moonlight, steam glowing under warm lamps.
 
 The site sets out to show three things at once:
 
-- **Craft.** A cinematic, interactive site with real-time 3D: a living background, a scroll
-  journey through the café's night, a hero cup to play with, and a brew-your-own configurator.
+- **Craft.** A cinematic, interactive site: a scroll journey through the café's night, with the
+  hero cup and every drink filmed turning and played frame by frame as the visitor scrolls or
+  drags, and a brew-your-own configurator.
 - **Engineering.** Fast, accessible and secure, with a real backend, tests and a professionally
   run repository.
 - **Originality.** Nothing that looks generated, templated or like every other coffee site.
@@ -17,22 +18,19 @@ The site sets out to show three things at once:
 ## Status
 
 **In development.** The design, the plan, the repository foundation, the app scaffold with CI, the
-brand and the site shell (navigation, footer, a page for every route) are done. The two clocks (the
-visitor's dusk with a "See it at night" switch, and the café's hours in café time) are built and in
-review. The media and 3D foundation is done: responsive photographs, silent video loops and a WebGL
-host that falls back to the photograph, and the landing's living background (rain on the glass, a
-lamp that follows the pointer, a night grade). The landing's scroll journey is built (Task 9): the
-crema film as a full-screen hero with the promise rising letter by letter, then the 3D hero cup,
-which stays on screen through the cup, street, window and last-cup chapters while its coffee turns
-from espresso to latte art to the last cup. The eight menu drinks are compressed as web 3D models,
-a full and a light version each (Task 9b). The menu with the order-ahead cart (Task 10) and
-Brew-your-own (Task 11) are built; the menu's drinks now turn as films played frame by frame as the
-visitor scrolls, in place of its 3D (Task S4), Brew-your-own's cup is a film of the chosen milk's
-cup, turned by hand (Task S5, in review), and Story, Visit (with an illustrated map of Calvessa and
-tonight's hours), the Journal and the full privacy notice are built (Task 12). The backend's
-foundation (the database schema with a separate demo dataset, input checks, rate limits and error
-replies) is built (Task 13). Reserve, Order ahead and Join the list, with their functions, are in
-review (Task 14); Staff comes next (Task 15). There is no live site yet.
+brand and the site shell (navigation, footer, a page for every route) are done, with the two clocks
+(the visitor's dusk with a "See it at night" switch, and the café's hours in café time) and
+responsive photographs and silent video loops. The landing's scroll journey opens on the crema film
+as a full-screen hero with the promise rising letter by letter; then one film of the house cup,
+from the crema through the pour and the rosetta to the last cup, plays frame by frame on a pinned
+stage as the visitor scrolls through the remaining chapters. On the menu, with its order-ahead
+cart, each drink turns once as its section passes, and the visitor can turn it by hand (drag,
+arrow keys or buttons); Brew-your-own's cup is the film of the chosen milk's cup, turned by hand.
+Story, Visit (with an illustrated map of Calvessa and tonight's hours), the Journal and the full
+privacy notice are built, and so are the backend's foundation (the database schema with a separate
+demo dataset, input checks, rate limits and error replies) and Reserve, Order ahead and Join the
+list, with their functions. The site's earlier real-time 3D (three.js) has been removed in favour
+of the films (Task S6, in review). Staff comes next (Task 15). There is no live site yet.
 
 ## Running it
 
@@ -46,12 +44,11 @@ npm run preview                   # serve the built site locally
 npm test                          # unit tests (Vitest)
 npm run lint                      # oxlint
 npm run media                     # rebuild public/media/ and src/media/manifest.ts from the local masters (needs ffmpeg)
-npm run models                    # compress the 3D models in media-src/ into public/models/ (meshopt, WebP)
-npm run cup-still                 # render the hero cup's still from its model into media-src/ (needs a GPU)
+npm run frames -- --only <id>     # cut one product film from media-src/sequences/ into public/sequences/ (needs ffmpeg)
 npm run typecheck                 # tsc -b
 npx playwright install chromium   # once, then:
 npm run e2e                       # end-to-end smoke test (Playwright)
-npm run build && npx lhci autorun # Lighthouse budget on / and /menu (mobile): performance, LCP and CLS
+npm run build && npx lhci autorun # Lighthouse budget on /, /menu and /visit (mobile): performance, LCP and CLS
 ```
 
 The backend needs Postgres 17. `docker compose up -d` starts one on 127.0.0.1, with the settings
@@ -68,20 +65,21 @@ poster) and described by the generated `src/media/manifest.ts`. The full-size ma
 repository: keep local copies in `media-src/` (git-ignored) and run `npm run media` to rebuild the
 derivatives. It needs `ffmpeg` on your PATH, skips files that already exist, and rebuilds everything
 with `npm run media -- --force`. The output is deterministic, so a rebuild leaves `git status` clean.
-The menu's drinks and night snacks have stills too, from their studio masters in `media-src/drinks/`
-and `media-src/snacks/` (AVIF and WebP at 640 and 1280 px); every encode runs on one thread.
+The night snacks have stills too, from their studio masters in `media-src/snacks/` (AVIF and WebP
+at 640 and 1280 px); every encode runs on one thread.
 
-The cup's 3D model works the same way: its master stays in `media-src/cup.glb`, and `npm run
-models` writes the compressed copy to `public/models/cup.glb` (one list entry per model in
-`scripts/models.mjs`). The drinks' masters stay in `media-src/drinks/`, and each becomes
-`public/models/drinks/<id>.glb` and a light `<id>-lite.glb`; `npm run models -- fog-line lantern`
-builds only those. The cup's still is rendered from that model by `npm run cup-still`, then
-made into web copies by `npm run media`.
+The hero cup, the menu's drinks and Brew-your-own's cups are films, played frame by frame by
+scroll and drag on a canvas. Their masters stay in `media-src/sequences/`, and `npm run frames`
+cuts each into numbered WebP frames at two sizes (`public/sequences/<id>/d/` for desktops, `m/` for
+phones) and writes `src/sequence/manifest.ts`. Run it one film at a time (`npm run frames -- --only
+lantern`); like `npm run media` it needs `ffmpeg`, runs on one thread and gives the same bytes on a
+re-cut.
 
 ## Planned stack
 
 - Vite, React and TypeScript, with React Router.
-- Three.js through React Three Fiber and drei, with custom GLSL shaders.
+- Product films played frame by frame on a 2D canvas (the plan's three.js scenes were replaced
+  by them; see the [scroll-played sequences design](docs/specs/2026-12-01-scroll-video-products-design.md)).
 - GSAP ScrollTrigger and Lenis for scroll choreography; Motion for interface motion.
 - Vercel serverless functions in TypeScript in front of Neon Postgres.
 - Vitest, Testing Library and Playwright for tests; GitHub Actions for CI.

@@ -6,17 +6,14 @@ Last updated: 2026-12-02.
 
 ## 1. Current stage
 
-**Task 14, Reserve, order ahead and join the list**, built on `task/14-forms`, draft pull request
-#19 into `develop`, with CI verifying (its Postgres 17 services run the database tests and the
-forms end to end). Tasks 0 to 13 are merged into `develop` (Task 13, the backend foundation, is
-pull request #18). Both `main` and `develop` are protected. The owner approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the
-landing's order and hero (section 2).
-
 **Scroll-played product sequences** (plan `docs/plans/2026-12-02-scroll-video-products.md`, spec
 `docs/specs/2026-12-01-scroll-video-products-design.md`), between Tasks 14 and 15: S1 (the frames),
-S2 (the `FrameSequence` player), S3 (the landing, pull request #23) and S4 (the menu, pull request
-#24) are merged into `develop`. **S5, Brew's cup for the chosen milk**, is on `task/s5-brew`, draft pull
-request #25 into `develop`, with CI verifying (fix round 1 pushed).
+S2 (the `FrameSequence` player), S3 (the landing, pull request #23), S4 (the menu, #24) and S5
+(Brew's cup, #25) and S6 (removing the 3D, #26) are merged into `develop`; the site has no
+three.js left. Tasks 0 to 14 are merged into `develop`
+(Task 14, the forms, is pull request #19). Both `main` and `develop` are protected. The owner
+approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the landing's order and hero
+(section 2).
 
 ## 2. Locked decisions
 
@@ -29,6 +26,10 @@ From design section 4 (decided by the owner):
   base: generated stills, loops and a 3D cup under live WebGL effects ([ADR 0002](adr/0002-photoreal-media.md)).
 - A **3D menu** (owner, 2026-11-26): a 3D counter plus a scroll-through bar, every drink its own
   generated model (plan Task 9b, each on the owner's go); the landing cup transforms on scroll.
+- **Superseded by the product sequences** (owner decision 2026-12-01, the scroll-played sequences
+  spec): the two decisions above are delivered as generated product films played frame by frame
+  by scroll and drag on a 2D canvas, not as live 3D. S3 to S5 replaced each place; S6 removes
+  three.js, the 3D code and the models. The photoreal base stands.
 - Visitor actions: reserve a table, order ahead for pickup, join the list, just explore. Forms save
   to a real, free backend.
 - Repository: public, `rehrabbi/umbrista`, MIT licence. Hosting: Vercel. Database: Neon Postgres,
@@ -61,8 +62,10 @@ From design section 4 (decided by the owner):
 - Workflow as in section 3 of [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md).
 
 Stack (design section 5, [ADR 0001](adr/0001-stack-and-3d-approach.md)): Vite, React, TypeScript,
-React Router; Three.js with React Three Fiber, drei and custom GLSL; GSAP ScrollTrigger, Lenis and
-Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwright.
+React Router; GSAP ScrollTrigger, Lenis and Motion; Vercel functions with Neon Postgres; Vitest,
+Testing Library and Playwright. Three.js with React Three Fiber, drei and custom GLSL was the
+original choice for the 3D; it is removed in S6, and the products are frame sequences on a 2D
+canvas (`src/sequence/`).
 
 ## 3. What is built
 
@@ -347,7 +350,7 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
   - **Local database**: `docker-compose.yml` (Postgres 17 on 127.0.0.1, its password from `.env`)
     and `.env.example` (every server variable, placeholders only). Never run on the owner's PC.
 
-- Task 14, on `task/14-forms` (pull request #19): Reserve, Order ahead and Join the list.
+- Task 14, merged into `develop` (pull request #19): Reserve, Order ahead and Join the list.
   - **Functions** (`api/`): `POST /api/reservations` → `201 { code }`, `POST /api/orders` →
     `201 { code, pickupAt, total }` (total in hundredths of a crown, the server's own),
     `POST /api/subscribers` → `201 {}` for a new and a known address alike. Each file exports a
@@ -390,7 +393,7 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
     `umbrista_app` a test-only password. `.vercelignore` keeps `api/**/*.test.ts` out of the
     deploy. `.gitleaksignore` lists one made-up test UUID by fingerprint.
 
-- Task S3, on `task/s3-landing` (pull request #23): the landing's hero sequence.
+- Task S3, merged into `develop` (pull request #23): the landing's hero sequence.
   - `src/pages/landing/heroProgress.ts`: `heroAt(journey)` = `clamp((journey − 1) / 4, 0, 1)` and
     `heroProgress`, a store derived from `journeyProgress` (`mapStore`) that tells its listeners
     only when the mapped value changes and listens to the journey only while it has listeners.
@@ -411,7 +414,7 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
     tests in `e2e/landing-media.spec.ts` and `e2e/landing-chapter.spec.ts` are rewritten for the
     sequence.
 
-- Task S4, on `task/s4-menu` (pull request #24): the menu's drink turns.
+- Task S4, merged into `develop` (pull request #24): the menu's drink turns.
   - `shared/menu.ts`: `sequence?: SequenceId` per item (a type-only import, so the file stays free
     of runtime imports for the server). Each drink names its own turn; Last Tram is `cup-crema`;
     snacks have none. `DRINKS` is the items with a sequence. The `model` field is removed.
@@ -451,7 +454,7 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
   - The menu's drink stills (`drink-<id>`, `cup-still` for Last Tram) are no longer read by the menu;
     the items' `still` field and the files stay (snacks still use theirs).
 
-- Task S5, on `task/s5-brew`: Brew's cup for the chosen milk.
+- Task S5, merged into `develop` (pull request #25): Brew's cup for the chosen milk.
   - `src/scene/cup/brewSurface.ts` now holds only `sequenceForMilk(milk)` and the `CupSequence`
     type: `none` → `cup-crema`, `spot` → `cup-bloom`, `whole` and `oat` → `cup-rosetta`, anything
     else → `cup-crema`. `brewSurface`, `blendBrew` and `GRADED_CREMA` (the roast's grade tint) had
@@ -481,35 +484,61 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
   - Brew no longer imports `SceneHost` or any 3D. No e2e pointed at Brew's 3D; `e2e/forms.spec.ts`
     is unchanged.
 
+- Task S6 (pull request #26, merged): the 3D removed. Every
+  file was removed only once nothing outside the removed set imported it (`git grep`).
+  - **Removed code**: `src/scene/SceneHost.tsx` (with its CSS and both tests), `SceneCanvas.tsx`,
+    `SceneBoundary.tsx`, `nightRoom.ts`, `quality.ts`, `scene-quality.ts`, `scene-ready.ts`,
+    `visibility.ts` (with their tests), all of `src/scene/background/`, `src/scene/journey/Journey.tsx`
+    (and test), and in `src/scene/cup/` `HeroCup`, `useCupModel`, `liquidSurface`, `liquidLook`,
+    `physics`, `CupControls` and `cupInput` (with their tests and CSS); `src/test/r3f.tsx` and
+    `e2e/software-gl.ts`. In `chapters.ts` the camera path (`camera`, `Orbit`, `CUP_REST`,
+    `CUP_STILL_VIEW`, `orbitAt`) and the street's lamps (`DUSK`, `lampAt`, `lampsAt`) are gone;
+    `progress.ts` loses `useJourneyProgress`. `src/test/setup.ts` no longer fakes WebGL
+    (`setWebGL` is gone; every canvas context is null unless a test stands one in).
+  - **Removed media and scripts**: `public/models/`, `scripts/models.mjs`, `scripts/cup-still/`,
+    and the stills nothing reads any more: `cup-still`, the eight `drink-<id>` stills and the three
+    `surface-*` textures, from `public/media/`, `src/media/manifest.ts` (no more texture kind) and
+    `scripts/media.mjs` (which no longer makes transparent stills); the drinks' `still` field in
+    `shared/menu.ts` (snacks keep theirs).
+  - **Removed dependencies**: `three`, `@react-three/fiber`, `@react-three/drei`, `@types/three`
+    and `@gltf-transform/cli` (with `npm uninstall --package-lock-only`: only `package.json` and
+    the lockfile changed, 235 packages fewer), the `models` and `cup-still` scripts, and the raised
+    `chunkSizeWarningLimit` in `vite.config.ts`.
+  - **CI**: Playwright no longer launches Chromium with SwiftShader (`--use-angle=swiftshader`,
+    `--enable-unsafe-swiftshader`): no page needs WebGL. The Lighthouse job's comment about the
+    missing GPU is gone. No job or required check is renamed.
+  - **Kept**: `src/scene/gate.ts` (the intent gate, used by every sequence; `src/scene/` still
+    holds `journey/` and `cup/`, so it stays where it is), `src/scene/journey/chapters.ts` and
+    `progress.ts` (the landing reads them), and `src/scene/cup/brewSurface.ts` (`sequenceForMilk`,
+    used by Brew; left in place to keep the move out of a removal). The masters in `media-src/`
+    are untouched.
+
 Not yet: Staff (Task 15) and the nightly job (Task 16).
 
 ## 4. Exact next step
 
-Task 14 is merged (pull request #19). Next, in this order, from the scroll-played product
-sequences plan (`docs/plans/2026-12-02-scroll-video-products.md`):
+1. **Task 15, Staff** (plan Task 15 in `docs/plans/2026-11-26-umbrista.md`): sign-in, the
+   three lists and the demo entrance, on `server/action.ts`'s patterns, `pool('demo')` for demo
+   sessions, and `fail`/`MESSAGES`.
 
-1. **Task S5, Brew's cup for the chosen milk**: `task/s5-brew`, draft pull request #25 into
-   `develop`, with CI verifying; fix round 1 (review I1, I2, M1, M2, M4, M5) is pushed. **Browser checks for the owner**: the cross-fade on a milk change
-   (the old cup waits for the new one's first frame, at most a second), and the cup's size and the
-   soft mask beside the form on a phone and a wide screen.
-2. **Task S4, the menu's drink turns**, is merged (pull request #24). Lighthouse passes on `/menu`; its LCP
-   figure is not in the CI log (the reports are written to the runner's disk, not uploaded).
-   **Browser checks for the owner** (parked from the review):
-   - The drinks' turn direction and speed. Some clips do not turn at a steady speed (on `umbra` the
-     first quarter barely moves, then the handle swings), so with scroll mapped evenly to frames a
-     drink may seem to pause, then swing.
-   - **M5**: on a short phone the copy can reach over the drink; the turn buttons stay reachable
-     (the copy's container lets the pointer through), but a sideways drag that starts on the copy's
-     own lines over the drink scrolls nothing and turns nothing. The buttons and arrow keys work.
-   - **M6**: the turn assumes each drink's section is about one screen tall. In landscape on a short
-     phone (`max-height: 32rem`), or wherever the copy makes a section taller than the screen, and a
-     little on phones (`svh` against `innerHeight`), the front-facing moment drifts from the exact
-     middle and the turn finishes a little before or after the section leaves. If it shows, compute
-     the turn in each section's own pixels instead of in bar units.
-3. **Task S6, removing the 3D** (three.js, the 3D source files the landing, the menu and Brew no
-   longer use, the drink models and `npm run models`).
-4. Then **Task 15, Staff** (plan Task 15): sign-in, the three lists and the demo entrance, on
-   `server/action.ts`'s patterns, `pool('demo')` for demo sessions, and `fail`/`MESSAGES`.
+**Browser checks for the owner**, parked from S4 and S5:
+
+- **S5**: the cross-fade on a milk change (the old cup waits for the new one's first frame, at
+  most a second), and the cup's size and the soft mask beside the form on a phone and a wide
+  screen.
+- **S4**: Lighthouse passes on `/menu`; its LCP figure is not in the CI log (the reports are
+  written to the runner's disk, not uploaded).
+  - The drinks' turn direction and speed. Some clips do not turn at a steady speed (on `umbra` the
+    first quarter barely moves, then the handle swings), so with scroll mapped evenly to frames a
+    drink may seem to pause, then swing.
+  - **M5**: on a short phone the copy can reach over the drink; the turn buttons stay reachable
+    (the copy's container lets the pointer through), but a sideways drag that starts on the copy's
+    own lines over the drink scrolls nothing and turns nothing. The buttons and arrow keys work.
+  - **M6**: the turn assumes each drink's section is about one screen tall. In landscape on a short
+    phone (`max-height: 32rem`), or wherever the copy makes a section taller than the screen, and a
+    little on phones (`svh` against `innerHeight`), the front-facing moment drifts from the exact
+    middle and the turn finishes a little before or after the section leaves. If it shows, compute
+    the turn in each section's own pixels instead of in bar units.
 
 `x-real-ip` can be trusted only behind Vercel, whose edge sets it. Anywhere else, the forms' test
 server included, a client can send any `x-real-ip` it likes and so pick its own rate-limit key.
@@ -534,10 +563,11 @@ The e2e tests do so on purpose; nothing off Vercel may rely on it as a limit.
 100 of them) and `public.idempotency_keys` rows older than 24 hours (each claim sweeps at most 100); the indexes on `window_start`, `created_at`,
 `night` and `expires_at` are there for it.
 
-The brewed colours on a GPU (Task 11) are still to look at (the menu's 3D, and with it its frame times, is gone). "Lighthouse budget" is a required check on `main` and `develop` (the owner, 2026-11-27). Still open for the Content Security Policy when `vercel.json`
-arrives: `'wasm-unsafe-eval'` in `script-src` for the meshopt decoder, and the sha256 of the one
-inline script in `index.html` (the hero poster's preload on `/`, added at build by
-`vite.config.ts`). Also the 16 px favicon in a real browser tab.
+"Lighthouse budget" is a required check on `main` and `develop` (the owner, 2026-11-27). Still open
+for the Content Security Policy when `vercel.json` arrives: the sha256 of the one inline script in
+`index.html` (the hero poster's preload on `/`, added at build by `vite.config.ts`). With the meshopt
+decoder gone, `script-src` no longer needs `'wasm-unsafe-eval'`. Also the 16 px favicon in a real
+browser tab.
 
 ## 5. Bring-up on a new machine
 

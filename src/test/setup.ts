@@ -45,7 +45,7 @@ export function changeMatchMedia(query: string, matches: boolean): void {
   }
 }
 
-// jsdom has no ResizeObserver; Lenis and the 3D canvas need one to exist.
+// jsdom has no ResizeObserver; Lenis and the menu's bar need one to exist.
 class ResizeObserverStub {
   observe(): void {}
   unobserve(): void {}
@@ -53,17 +53,8 @@ class ResizeObserverStub {
 }
 window.ResizeObserver ??= ResizeObserverStub
 
-let webglAvailable = true
-
-/** Make a canvas report WebGL as available (a minimal context object) or missing (null). */
-export function setWebGL(available: boolean): void {
-  webglAvailable = available
-}
-
-HTMLCanvasElement.prototype.getContext = function getContext(this: HTMLCanvasElement, contextId: string) {
-  if (contextId === 'webgl2' || contextId === 'webgl') {
-    return webglAvailable ? ({ canvas: this } as unknown as WebGLRenderingContext) : null
-  }
+// jsdom has no canvas: every context is missing, quietly, unless a test stands one in.
+HTMLCanvasElement.prototype.getContext = function getContext() {
   return null
 } as HTMLCanvasElement['getContext']
 
@@ -71,7 +62,6 @@ beforeEach(() => {
   mediaMatches = {}
   mediaListeners.clear()
   installMatchMedia()
-  setWebGL(true)
 })
 
 // Vitest globals are off, so Testing Library cannot register its own cleanup.

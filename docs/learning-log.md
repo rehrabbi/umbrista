@@ -862,3 +862,48 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
 - `vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })` with `vi.getTimerCount()` proves an
   unmount leaves no timer behind; React 19 no longer warns about state set after unmount, so a
   warning cannot.
+
+## 2026-12-02: Removing the 3D (Task S6)
+
+**Decisions and why.**
+
+- **Delete by importer, not by folder.** A file went only once `git grep` showed that nothing
+  outside the set being removed imported it. `src/scene/` was not emptied: `gate.ts` (the intent
+  gate every sequence waits on), `journey/chapters.ts` and `journey/progress.ts` (the landing's
+  journey) and `cup/brewSurface.ts` (Brew's `sequenceForMilk`) still have importers, so they stay,
+  and in place: moving them would have mixed a rename into a removal.
+- **Exports that only the 3D read go too.** `chapters.ts` kept its chapters and `chapterAt`, but
+  lost the camera path (`camera`, `Orbit`, `CUP_REST`, `orbitAt`) and the street's lamps (`DUSK`,
+  `lampAt`, `lampsAt`); `progress.ts` lost `useJourneyProgress`. Their only readers were `HeroCup`,
+  `Journey` and `liquidLook`.
+- **Media goes when nothing reads it.** The drinks' stills and the cup's still stopped being shown
+  in S4 (each drink's place is frame 0 of its turn), and the coffee-surface textures only ever fed
+  the 3D cup's shader. They leave `public/media/`, the manifest (its texture kind with them) and
+  `scripts/media.mjs`; the snacks' stills, the street, the window and the crema stay. The masters
+  stay in `media-src/`.
+- **Dependencies removed without installing.** `npm uninstall <packages> --package-lock-only`
+  rewrites `package.json` and the lockfile and touches nothing in `node_modules/`, so the owner's
+  PC did no install; CI's `npm ci` is the real proof. Checked by comparing the two lockfiles'
+  package lists: 235 entries removed, none added, none upgraded.
+- **No more SwiftShader in e2e.** Playwright launched Chromium with a software WebGL only so the 3D
+  host could mount in CI. No page asks for WebGL now, so the flags went.
+
+**Concepts.**
+
+- **Tree shaking already did most of it.** Once S5 merged, nothing reachable from `main.tsx`
+  imported three, so the production bundle should already have been free of it; this task removes
+  the source, the tests and the install weight rather than shipped bytes. The pull request records
+  CI's JavaScript sizes before and after, which is the check of that claim.
+- **`--package-lock-only`** is how to change dependencies on a machine that cannot afford an
+  install: the lockfile is resolved from the registry metadata alone.
+- **A test stub outlives its reason.** `src/test/setup.ts` faked a WebGL context for every test;
+  with no WebGL user left it now returns no context at all. jsdom has no canvas of its own, so a
+  test that draws still stands in a 2D context itself (`src/test/frames.ts`).
+
+**Questions to revisit.**
+
+- The chapters' `still` and `loop` fields (the street and window photographs on chapters 3 and 4)
+  are no longer read by the landing, which shows hero frames there; they are data, not 3D, so they
+  stayed. Whether to drop them is a small landing clean-up, not part of removing the 3D.
+- Three page tests still assert there is no `[data-scene-host]` on the page. They can never fail
+  now; they were left as they are rather than weaken the suites in a removal.

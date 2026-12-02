@@ -66,10 +66,6 @@ function preloadHeroPoster(): Plugin {
 
 export default defineConfig({
   plugins: [react(), preloadFirstScreenFonts(), preloadHeroPoster()],
-  build: {
-    // The 3D canvas (three and R3F) is one lazy chunk of about 900 kB, loaded after first paint.
-    chunkSizeWarningLimit: 1000,
-  },
   test: {
     exclude: ['e2e/**', 'node_modules/**', 'dist/**'],
     // Two projects: the page code under jsdom with its browser stubs, and the server code under

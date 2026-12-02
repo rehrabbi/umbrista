@@ -1,9 +1,7 @@
-import { useSyncExternalStore } from 'react'
-
 /*
  * How far the visitor is through the scroll journey (see chapters.ts for the units). The landing's
- * scroll choreography writes it; the scene inside the canvas reads it. It lives outside React so
- * a scroll frame re-renders only the scene that reads it, never the page around it.
+ * scroll choreography writes it; the hero sequence reads it (src/pages/landing/heroProgress.ts). It
+ * lives outside React so a scroll frame redraws only the canvas that reads it, never the page around it.
  */
 let value = 0
 const listeners = new Set<() => void>()
@@ -23,8 +21,4 @@ export const journeyProgress = {
     for (const listener of listeners) listener()
   },
   subscribe,
-}
-
-export function useJourneyProgress(): number {
-  return useSyncExternalStore(subscribe, journeyProgress.get, journeyProgress.get)
 }
