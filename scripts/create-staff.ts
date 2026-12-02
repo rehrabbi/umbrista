@@ -41,7 +41,8 @@ function terminal() {
       callback()
     },
   })
-  const lines = createInterface({ input: stdin, output, terminal: true })
+  // No history: readline would otherwise keep each line typed, the password among them, in memory.
+  const lines = createInterface({ input: stdin, output, terminal: true, historySize: 0 })
   return {
     async hidden(question: string): Promise<string> {
       stdout.write(question)
