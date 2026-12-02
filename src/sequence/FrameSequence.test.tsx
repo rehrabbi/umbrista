@@ -308,6 +308,54 @@ describe('FrameSequence', () => {
     expect(context.drawImage).toHaveBeenLastCalledWith(again, 150, 0, 300, 300)
   })
 
+  it('starts clean when it is given another sequence: no old frame, not ready, a fresh canvas', () => {
+    const progress = createStore(0.5)
+    const { container, figure, rerender } = renderSequence({}, progress)
+    intent()
+    act(() => setIntersecting(figure, true))
+    flush()
+    loadFrame(30)
+    flush()
+    const before = container.querySelector('canvas')!
+    expect(figure).toHaveAttribute('data-live', 'ready')
+    rerender(<FrameSequence id="lantern" progress={progress} alt="A lantern" />)
+    const after = container.querySelector('canvas')!
+    expect(after).not.toBe(before)
+    expect(figure).not.toHaveAttribute('data-frame')
+    expect(figure).not.toHaveAttribute('data-live')
+    expect(container.querySelector('img')).toHaveAttribute('alt', 'A lantern')
+    expect(container.querySelector('img')).toHaveAttribute('src', frameUrl('lantern', 'd', 0))
+    act(() => setIntersecting(figure, true))
+    flush()
+    const lantern = FakeImage.all.findLast((image) => image.src === frameUrl('lantern', 'd', 30))!
+    act(() => lantern.onload?.())
+    flush()
+    expect(lastDrawn()).toBe(lantern)
+    expect(figure).toHaveAttribute('data-frame', '30')
+    expect(figure).toHaveAttribute('data-live', 'ready')
+  })
+
+  it('starts clean when the viewport crosses into the phone tier', () => {
+    const { container, figure } = renderSequence()
+    intent()
+    act(() => setIntersecting(figure, true))
+    flush()
+    loadFrame(0)
+    flush()
+    const before = container.querySelector('canvas')!
+    act(() => changeMatchMedia(PHONE, true))
+    expect(container.querySelector('canvas')).not.toBe(before)
+    expect(figure).not.toHaveAttribute('data-frame')
+    expect(figure).not.toHaveAttribute('data-live')
+    act(() => setIntersecting(figure, true))
+    flush()
+    const phone = imageFor(0, 'm')
+    act(() => phone.onload?.())
+    flush()
+    expect(lastDrawn()).toBe(phone)
+    expect(figure).toHaveAttribute('data-live', 'ready')
+  })
+
   it('lets go of its frames when far off screen, and loads them again on return', () => {
     const { figure, progress } = renderSequence()
     intent()

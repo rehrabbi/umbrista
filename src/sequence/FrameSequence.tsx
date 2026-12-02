@@ -86,7 +86,10 @@ export function FrameSequence({
   const turning = turn && !reduced ? turn : undefined
   const offset = turning?.offset
 
-  const [ready, setReady] = useState(false)
+  // Ready belongs to one sequence at one tier: given another, the player starts clean.
+  const scene = `${id}/${tier}`
+  const [readyScene, setReadyScene] = useState<string | null>(null)
+  const ready = readyScene === scene
   const figureRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -96,7 +99,8 @@ export function FrameSequence({
     if (!live || !figure || !canvas) return
     const context = canvas.getContext('2d')
     if (!context) return
-    return play({ figure, canvas, context, id, tier, progress, offset, fit, onReady: () => setReady(true) })
+    const onReady = () => setReadyScene(`${id}/${tier}`)
+    return play({ figure, canvas, context, id, tier, progress, offset, fit, onReady })
   }, [live, id, tier, progress, offset, fit])
 
   const shown = live && ready
@@ -137,6 +141,8 @@ export function FrameSequence({
         />
         {live && (
           <canvas
+            // A fresh, blank canvas for each sequence and tier, so no old frame is left showing.
+            key={scene}
             ref={canvasRef}
             className="frame-sequence__canvas"
             role="img"
@@ -278,6 +284,7 @@ function play({ figure, canvas, context, id, tier, progress, offset, fit, onRead
 
   return () => {
     sleep()
+    delete figure.dataset.frame
     nearby?.disconnect()
     resizes.disconnect()
     density?.removeEventListener('change', densityChanged)
