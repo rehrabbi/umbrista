@@ -289,9 +289,18 @@
   }
 }
 
-/* On a wide screen the hero covers the stage; the copy keeps to the left, over the scrim. */
-@media (min-width: 60rem) {
-  .journey .chapter-copy > * {
-    max-width: min(36rem, 40vw);
+/*
+ * A screen wider than it is tall, at any width: the cup stands right of centre (CupStage.css), so
+ * the copy keeps to a column on the left, no wider than 34% of the screen, which ends before the
+ * cup's saucer begins on any screen at least 1.22 times as wide as it is tall.
+ */
+@media (orientation: landscape) {
+  .journey[data-motion='scroll'] .chapter-copy {
+    margin-left: 0;
+    padding-left: 4vw;
+  }
+
+  .journey[data-motion='scroll'] .chapter-copy > * {
+    max-width: min(36rem, 34vw);
   }
 }

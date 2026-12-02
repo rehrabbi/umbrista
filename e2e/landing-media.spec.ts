@@ -94,16 +94,22 @@ test('the hero sequence fills the screen edge to edge on the page navy, with no 
   expect(box!.x).toBe(0)
   expect(box!.width).toBe(1440)
   expect(Math.round(box!.height)).toBe(900)
-  for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(canvas![key] - box![key])).toBeLessThanOrEqual(1)
+  // The film covers a stage-sized box shifted a fifth to the right, clear of the copy on the left.
+  expect(Math.abs(canvas!.x - 1440 * 0.2)).toBeLessThanOrEqual(1)
+  expect(Math.abs(canvas!.width - 1440)).toBeLessThanOrEqual(1)
+  expect(Math.abs(canvas!.y - box!.y)).toBeLessThanOrEqual(1)
+  expect(Math.abs(canvas!.height - box!.height)).toBeLessThanOrEqual(1)
   for (const element of [stage, stage.locator('figure'), stage.locator('.frame-sequence__media')]) {
     expect(await element.evaluate((el) => getComputedStyle(el).borderRadius)).toBe('0px')
   }
   // The stage never takes a click, a selection or a scroll from the copy over it.
   expect(await stage.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe('none')
+  // Night-dark in both themes: the frames' navy behind them, light text over them.
+  expect(await stage.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(13, 20, 40)')
   expect(problems).toEqual([])
 })
 
-test('on a phone held upright the whole cup is shown, letterboxed on the navy', async ({ page }) => {
+test('on a phone held upright the whole film is shown at 16:9, full width, with no bars', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
   await bringHeroNear(page)
@@ -115,6 +121,27 @@ test('on a phone held upright the whole cup is shown, letterboxed on the navy', 
   const box = await page.locator('.cup-stage').boundingBox()
   expect(box!.x).toBe(0)
   expect(box!.width).toBe(390)
+  const film = await figure.boundingBox()
+  expect(film!.width).toBe(390)
+  expect(Math.abs(film!.height - (390 * 9) / 16)).toBeLessThanOrEqual(1)
+})
+
+test('at a medium width the headlines keep clear of the cup', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 600 })
+  await page.goto('/')
+  await bringHeroNear(page)
+  // The saucer spans 28% to 72% of the frame; the frame covers a stage-sized box shifted a fifth right.
+  const saucerLeft = await page.locator('.cup-stage canvas').evaluate((canvas) => {
+    const box = canvas.getBoundingClientRect()
+    const frameWidth = Math.max(box.width, (box.height * 16) / 9)
+    return box.left + box.width / 2 - frameWidth * 0.22
+  })
+  for (const id of ['cup', 'dusk', 'window', 'last-cup']) {
+    const right = await page
+      .locator(`section[data-chapter="${id}"] .chapter-line`)
+      .evaluate((line) => line.getBoundingClientRect().right)
+    expect(right, id).toBeLessThanOrEqual(saucerLeft)
+  }
 })
 
 test('under reduced motion each chapter shows its own still of the hero, and there is no canvas', async ({ page }) => {
