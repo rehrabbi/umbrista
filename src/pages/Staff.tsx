@@ -11,7 +11,15 @@ import './Staff.css'
 const SESSION_LOST =
   'The sign in did not finish: the session did not reach the server. Check that this site may keep cookies, then sign in again.'
 
-type State = { kind: 'checking' } | { kind: 'signedOut'; notice: string | null } | { kind: 'signedIn'; me: StaffMe }
+/**
+ * What the page shows. `focus` says the view has just changed under the visitor (they signed in or
+ * out, or started or left the demo), so the new view takes focus; on arrival it stays where the
+ * route put it.
+ */
+type State =
+  | { kind: 'checking' }
+  | { kind: 'signedOut'; notice: string | null; focus: boolean }
+  | { kind: 'signedIn'; me: StaffMe; focus: boolean }
 
 /**
  * The staff page: the sign-in form and the way into the demo, or, once signed in, tonight's
@@ -27,10 +35,10 @@ export default function Staff() {
     let current = true
     whoIsSignedIn()
       .then((me) => {
-        if (current) setState(me ? { kind: 'signedIn', me } : { kind: 'signedOut', notice: null })
+        if (current) setState(me ? { kind: 'signedIn', me, focus: false } : { kind: 'signedOut', notice: null, focus: false })
       })
       .catch((error: unknown) => {
-        if (current) setState({ kind: 'signedOut', notice: error instanceof Error ? error.message : null })
+        if (current) setState({ kind: 'signedOut', notice: error instanceof Error ? error.message : null, focus: false })
       })
     return () => {
       current = false
@@ -45,7 +53,7 @@ export default function Staff() {
     try {
       const me = await whoIsSignedIn()
       if (me) {
-        setState({ kind: 'signedIn', me })
+        setState({ kind: 'signedIn', me, focus: true })
         return null
       }
       return SESSION_LOST
@@ -64,11 +72,11 @@ export default function Staff() {
         </p>
       ) : state.kind === 'signedOut' ? (
         <>
-          <SignIn notice={state.notice} onSignedIn={signedIn} />
+          <SignIn notice={state.notice} focus={state.focus} onSignedIn={signedIn} />
           <DemoEntry onStarted={signedIn} />
         </>
       ) : (
-        <StaffView me={state.me} onSignedOut={(notice) => setState({ kind: 'signedOut', notice })} />
+        <StaffView me={state.me} focus={state.focus} onSignedOut={(notice) => setState({ kind: 'signedOut', notice, focus: true })} />
       )}
     </div>
   )

@@ -406,3 +406,60 @@ describe('Staff, the demo', () => {
     expect(screen.queryByRole('region', { name: 'Demo' })).toBeNull()
   })
 })
+
+describe('Staff, where focus goes when the view changes', () => {
+  it('moves focus to the demo banner once the demo starts', async () => {
+    let demo = false
+    server({
+      ...LISTS,
+      'GET /api/staff/me': () => (demo ? reply(200, { demo: true, name: 'Demo' }) : reply(401, {})),
+      'POST /api/staff/demo': () => {
+        demo = true
+        return reply(204)
+      },
+    })
+    renderStaff()
+    await userEvent.click(await screen.findByRole('button', { name: 'Try the staff view' }))
+    const banner = await screen.findByRole('region', { name: 'Demo' })
+    await waitFor(() => expect(document.activeElement).toBe(banner))
+  })
+
+  it('moves focus to the sign-in form’s first field once the demo is left', async () => {
+    server({ ...inDemo, 'POST /api/staff/logout': () => reply(204) })
+    renderStaff()
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave the demo' }))
+    const email = await screen.findByLabelText('Email address')
+    await waitFor(() => expect(document.activeElement).toBe(email))
+  })
+
+  it('moves focus to who is signed in once a staff member signs in, and back to the form on signing out', async () => {
+    let session = false
+    server({
+      ...LISTS,
+      'GET /api/staff/me': () => (session ? reply(200, { demo: false, name: 'Mara Quint' }) : reply(401, {})),
+      'POST /api/staff/login': () => {
+        session = true
+        return reply(204)
+      },
+      'POST /api/staff/logout': () => reply(204),
+    })
+    renderStaff()
+    await userEvent.type(await screen.findByLabelText('Email address'), 'mara@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'correct horse battery staple')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    const who = (await screen.findByText(/Signed in as/)).closest<HTMLElement>('.staff-who')
+    await waitFor(() => expect(document.activeElement).toBe(who))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    const email = await screen.findByLabelText('Email address')
+    await waitFor(() => expect(document.activeElement).toBe(email))
+  })
+
+  it('leaves focus alone when the page first opens', async () => {
+    server(inDemo)
+    renderStaff()
+    const banner = await screen.findByRole('region', { name: 'Demo' })
+    await screen.findByRole('button', { name: 'Seat UMB-FAST22' })
+    expect(document.activeElement).not.toBe(banner)
+  })
+})

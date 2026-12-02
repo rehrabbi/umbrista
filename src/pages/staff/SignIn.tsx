@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { fieldErrors } from '../../../shared/schemas'
 import { LoginInput } from '../../../shared/staff'
 import { StaffError, signIn } from '../../api/staff'
@@ -13,13 +13,28 @@ import { focusFirstError } from '../forms'
  *
  * `onSignedIn` runs after the server accepts the password, and answers with a problem to show if
  * the page still cannot see a session (null when all is well): the form is then free again.
+ * With `focus` (the staff view or the demo has just closed), the email field takes focus, so a
+ * keyboard or screen reader user is not left on a button that is gone.
  */
-export function SignIn({ notice, onSignedIn }: { notice: string | null; onSignedIn: () => Promise<string | null> }) {
+export function SignIn({
+  notice,
+  focus = false,
+  onSignedIn,
+}: {
+  notice: string | null
+  focus?: boolean
+  onSignedIn: () => Promise<string | null>
+}) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fields, setFields] = useState<Record<string, string>>({})
   const [problem, setProblem] = useState<string | null>(notice)
   const [sending, setSending] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+
+  useEffect(() => {
+    if (focus) formRef.current?.querySelector<HTMLInputElement>('input[name="email"]')?.focus()
+  }, [focus])
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -47,7 +62,7 @@ export function SignIn({ notice, onSignedIn }: { notice: string | null; onSigned
   }
 
   return (
-    <form className="form staff-sign-in" noValidate onSubmit={submit}>
+    <form ref={formRef} className="form staff-sign-in" noValidate onSubmit={submit}>
       <p className="page-lede">For the café’s staff. Sign in with the email address and password the café gave you.</p>
       {problem ? (
         <p className="staff-problem" role="alert">
