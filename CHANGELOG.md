@@ -155,3 +155,12 @@ once the whole site is built.
   location prompt, and a "See it at night" button overrides it. The café's hours follow Calvessa:
   open from its computed sunset until 03:00 café time, shown as "Opens tonight at ..." or "Open now,
   until 03:00" on the landing and Visit pages.
+
+### Removed
+
+- The real-time 3D, now that the landing, the menu and Brew-your-own all play product films: the
+  three.js and React Three Fiber code (the 3D host, the hero cup, the living background, the 3D
+  drinks and their controls), the libraries themselves, the compressed 3D models, the cup's
+  rendered still, the drinks' stills and the coffee-surface textures, with `npm run models` and
+  `npm run cup-still`. The site no longer creates a WebGL context anywhere. The masters are kept
+  outside the repository.
