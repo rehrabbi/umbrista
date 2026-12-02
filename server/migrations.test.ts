@@ -10,6 +10,7 @@ const MIGRATIONS = [
   '0003_harden.sql',
   '0004_idempotency_request.sql',
   '0005_status_changes.sql',
+  '0006_nightly.sql',
 ]
 const PUBLIC_TABLES = ['idempotency_keys', 'order_lines', 'orders', 'rate_limits', 'reservations', 'sessions', 'staff', 'subscribers']
 const DEMO_TABLES = ['order_lines', 'orders', 'reservations', 'subscribers']
@@ -202,6 +203,44 @@ describe.skipIf(!url)(suiteName('migrations', url), () => {
     await db.owner.query('delete from public.staff where id = $1', [staff[0]?.id])
     const { rows } = await db.owner.query('select status, status_changed_by from public.reservations where id = $1', [id])
     expect(rows).toEqual([{ status: 'seated', status_changed_by: null }])
+  })
+
+  it('let umbrista_demo change only the status and its who and when in demo, and delete and insert there', async () => {
+    const { rows: booked } = await db.owner.query<{ id: string }>(
+      `insert into demo.reservations (code, night, arrives_at, party, name, phone)
+       values ('UMB-DEMRA2', '2026-12-01', '2026-12-01T21:30:00Z', 2, 'Ada Morrow', '555-0101') returning id`,
+    )
+    const id = booked[0]?.id
+    const demo = await as('umbrista_demo')
+    await expect(
+      demo.query(`update demo.reservations set status = 'seated', status_changed_at = now(), status_changed_by = null where id = $1`, [id]),
+    ).resolves.toMatchObject({ rowCount: 1 })
+    for (const change of ["name = 'Teo'", 'party = 3', "night = '2026-12-02'", "code = 'UMB-DEMRB3'"]) {
+      expect(await sqlState(demo.query(`update demo.reservations set ${change} where id = $1`, [id])), change).toBe(PERMISSION_DENIED)
+    }
+    expect(await sqlState(demo.query('update demo.orders set total = 0'))).toBe(PERMISSION_DENIED)
+    expect(await sqlState(demo.query('update demo.order_lines set qty = 1'))).toBe(PERMISSION_DENIED)
+    expect(await sqlState(demo.query(`update demo.subscribers set email = 'x@example.com'`))).toBe(PERMISSION_DENIED)
+
+    // The seed deletes and inserts on every demo table.
+    const { rows } = await db.owner.query<{ table: string; del: boolean; ins: boolean }>(
+      `select t as table,
+              has_table_privilege('umbrista_demo', 'demo.' || t, 'DELETE') as del,
+              has_table_privilege('umbrista_demo', 'demo.' || t, 'INSERT') as ins
+       from unnest($1::text[]) as t order by t`,
+      [DEMO_TABLES],
+    )
+    expect(rows).toEqual(DEMO_TABLES.map((table) => ({ table, del: true, ins: true })))
+    await db.owner.query('delete from demo.reservations')
+  })
+
+  it('let umbrista_app delete what the nightly job deletes, and never a staff account', async () => {
+    const { rows } = await db.owner.query<{ table: string; del: boolean }>(
+      `select t as table, has_table_privilege('umbrista_app', 'public.' || t, 'DELETE') as del
+       from unnest($1::text[]) as t order by t`,
+      [PUBLIC_TABLES],
+    )
+    expect(rows).toEqual(PUBLIC_TABLES.map((table) => ({ table, del: table !== 'staff' })))
   })
 
   it("leave the owner's later functions unexecutable until granted", async () => {
