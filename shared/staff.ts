@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod.js'
 
 /*
  * What the staff view and its functions agree on: the sign-in request, the three lists, the

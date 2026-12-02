@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './zod.js'
 import { BEANS, METHODS, MILKS, ROASTS } from './brew.js'
 import { MENU } from './menu.js'
 
