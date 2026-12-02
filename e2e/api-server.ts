@@ -5,13 +5,18 @@ import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { orders } from '../api/orders'
 import { reservations } from '../api/reservations'
+import { list } from '../api/staff/list'
+import { login } from '../api/staff/login'
+import { logout } from '../api/staff/logout'
+import { me } from '../api/staff/me'
+import { update } from '../api/staff/update'
 import { subscribers } from '../api/subscribers'
 import { MESSAGES, fail } from '../server/http'
 import { API_PORT, E2E_NOW } from './forms-env'
 
 /*
- * The forms' end-to-end server, for tests only (`vercel dev` is not used in CI): the built site
- * from dist/ and the three functions from api/, on one origin, as Vercel serves them.
+ * The forms' and the staff view's end-to-end server, for tests only (`vercel dev` is not used in
+ * CI): the built site from dist/ and the functions from api/, on one origin, as Vercel serves them.
  *
  *   npx tsx e2e/api-server.ts
  *
@@ -28,6 +33,11 @@ const FUNCTIONS: Record<string, (req: IncomingMessage, res: ServerResponse) => P
   '/api/reservations': reservations(deps),
   '/api/orders': orders(deps),
   '/api/subscribers': subscribers(deps),
+  '/api/staff/login': login(deps),
+  '/api/staff/logout': logout(deps),
+  '/api/staff/me': me(deps),
+  '/api/staff/list': list(deps),
+  '/api/staff/update': update(deps),
 }
 
 const TYPES: Record<string, string> = {

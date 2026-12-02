@@ -13,6 +13,8 @@ export type Reply = Pick<ServerResponse, 'statusCode' | 'setHeader' | 'end'>
 export const MESSAGES = {
   badRequest: 'That request could not be read.',
   unauthorized: 'Please sign in first.',
+  signIn: 'That email and password do not match.',
+  crossSite: 'That request came from another site.',
   notFound: 'Nothing here.',
   method: 'That is not allowed here.',
   tooLarge: 'That request is too large.',
@@ -32,6 +34,8 @@ function generic(status: number): PublicMessage {
   switch (status) {
     case 401:
       return MESSAGES.unauthorized
+    case 403:
+      return MESSAGES.crossSite
     case 404:
       return MESSAGES.notFound
     case 405:
@@ -56,6 +60,14 @@ export function json(res: Reply, status: number, body: unknown): void {
   res.end(JSON.stringify(body))
 }
 
+/** Sends 204 No Content: done, nothing to say. */
+export function noContent(res: Reply): void {
+  res.statusCode = 204
+  res.setHeader('Cache-Control', 'no-store')
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.end()
+}
+
 /**
  * Sends `{ error }` with `status`. The message must be one of `MESSAGES`; the type says so, and at
  * run time anything else (an error's text, the input) is replaced by the generic message for the
@@ -72,6 +84,8 @@ export function fail(res: Reply, status: number, message: PublicMessage): void {
  */
 export interface ApiRequest extends AsyncIterable<Buffer | string> {
   method?: string | undefined
+  /** The path and query string, as Node and Vercel both give it. */
+  url?: string | undefined
   headers: IncomingHttpHeaders
   socket?: { remoteAddress?: string | undefined } | undefined
   body?: unknown
@@ -127,4 +141,28 @@ export async function readJson(req: ApiRequest, limit: number = MAX_BODY): Promi
     chunks.push(bytes)
   }
   return parse(Buffer.concat(chunks).toString('utf8'))
+}
+
+/**
+ * Whether a request may change something here: it has no Origin header (not sent by a browser, or
+ * a same-origin GET), or its Origin is this request's own host. A browser always sends Origin with
+ * a cross-site POST, so a page on another site cannot act with a staff member's cookie, whatever
+ * SameSite does. The host is compared as the request names it (on Vercel, the site's own domain).
+ */
+export function sameOrigin(headers: IncomingHttpHeaders): boolean {
+  const { origin, host } = headers
+  if (origin === undefined) return true
+  if (typeof origin !== 'string' || typeof host !== 'string' || host === '') return false
+  try {
+    return new URL(origin).host === host.toLowerCase()
+  } catch {
+    return false
+  }
+}
+
+/** What a failure is, for the function's own log: its kind and code, never its message or the request. */
+export function errorLabel(error: unknown): string {
+  if (!(error instanceof Error)) return typeof error
+  const code = (error as { code?: unknown }).code
+  return typeof code === 'string' ? `${error.name} ${code}` : error.name
 }

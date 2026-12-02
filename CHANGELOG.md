@@ -9,6 +9,20 @@ once the whole site is built.
 
 ### Added
 
+- Staff sign-in and the staff view, at `/staff`. Staff sign in with an email address and a
+  password (no sign-up: the owner adds staff accounts from the command line with
+  `npm run create-staff`). Signed in, they see tonight's reservations and orders first, then later
+  nights, and the list's sign-ups, newest first, in three tables, and can seat a table or mark an
+  order ready or collected; nothing moves backwards, and each change records which staff member
+  made it and when. Passwords are kept only as bcrypt hashes; the session is a random code in a
+  cookie scripts cannot read, of which the server keeps only a hash, for 7 days. A wrong password
+  and an unknown email get the same answer after the same work, and 10 sign-in attempts per
+  visitor in 15 minutes is the most allowed. After a change, focus stays in the row and the change
+  is announced to screen readers; each list has a Refresh button, and a change someone else already
+  made loads the list again. The page is not indexed by search engines.
+- The privacy notice now says what a staff account holds (a name, an email address and a bcrypt
+  hash of the password) and that a staff action records which staff member changed a status and
+  when, kept as long as the reservation or order.
 - Reserve, Order ahead and Join the list now work, through the site's own functions. Reserve takes
   a night (tonight or up to 30 nights ahead), an arrival time while the café is open that night, the
   party (up to 8), a name and a phone number, and confirms with a code such as `UMB-7KQ2XD`. Order

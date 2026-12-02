@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream'
 import { describe, expect, it } from 'vitest'
-import { BodyError, MAX_BODY, MESSAGES, fail, json, readJson, type ApiRequest, type Reply } from './http'
+import { BodyError, MAX_BODY, MESSAGES, fail, json, noContent, readJson, sameOrigin, type ApiRequest, type Reply } from './http'
 
 /** A stand-in for the function's response: records what was set and sent. */
 function reply(): Reply & { headers: Record<string, string>; body: string } {
@@ -131,5 +131,39 @@ describe('readJson', () => {
       },
     })
     expect(await refusal(readJson(failing))).toBe(400)
+  })
+})
+
+describe('noContent', () => {
+  it('sends 204 with no body, never cached or sniffed', () => {
+    const res = reply()
+    noContent(res)
+    expect(res.statusCode).toBe(204)
+    expect(res.headers['cache-control']).toBe('no-store')
+    expect(res.headers['x-content-type-options']).toBe('nosniff')
+    expect(res.body).toBe('')
+  })
+})
+
+describe('sameOrigin', () => {
+  it('accepts a request with no Origin header, or one from its own host', () => {
+    expect(sameOrigin({ host: 'umbrista.example' })).toBe(true)
+    expect(sameOrigin({ host: 'umbrista.example', origin: 'https://umbrista.example' })).toBe(true)
+    expect(sameOrigin({ host: 'localhost:4174', origin: 'http://localhost:4174' })).toBe(true)
+    expect(sameOrigin({ host: 'Umbrista.Example', origin: 'https://umbrista.example' })).toBe(true)
+  })
+
+  it('refuses an Origin from any other host or port, or one that is not a URL', () => {
+    expect(sameOrigin({ host: 'umbrista.example', origin: 'https://evil.example' })).toBe(false)
+    expect(sameOrigin({ host: 'umbrista.example', origin: 'https://umbrista.example.evil.example' })).toBe(false)
+    expect(sameOrigin({ host: 'localhost:4174', origin: 'http://localhost:4173' })).toBe(false)
+    expect(sameOrigin({ host: 'umbrista.example', origin: 'null' })).toBe(false)
+    expect(sameOrigin({ origin: 'https://umbrista.example' })).toBe(false)
+  })
+
+  it('answers a refused request with its own fixed message', () => {
+    const res = reply()
+    fail(res, 403, MESSAGES.crossSite)
+    expect(JSON.parse(res.body)).toEqual({ error: MESSAGES.crossSite })
   })
 })

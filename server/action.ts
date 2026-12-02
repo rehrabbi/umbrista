@@ -2,7 +2,7 @@ import type pg from 'pg'
 import type { z } from 'zod'
 import { fieldErrors } from '../shared/schemas'
 import { pool } from './db'
-import { BodyError, MESSAGES, fail, json, readJson, type ApiRequest, type Reply } from './http'
+import { BodyError, MESSAGES, errorLabel, fail, json, readJson, type ApiRequest, type Reply } from './http'
 import { fingerprint, idempotencyKey, once, storedReply } from './idempotency'
 import { hit, visitorKey } from './ratelimit'
 
@@ -41,13 +41,6 @@ export interface ActionDeps {
 }
 
 const HOUR = 3600
-
-/** What a failure is, for the function's own log: its kind and code, never its message or the request. */
-function label(error: unknown): string {
-  if (!(error instanceof Error)) return typeof error
-  const code = (error as { code?: unknown }).code
-  return typeof code === 'string' ? `${error.name} ${code}` : error.name
-}
 
 export function action<Input, Ready>(spec: ActionSpec<Input, Ready>, deps: ActionDeps = {}) {
   const now = deps.now ?? (() => new Date())
@@ -94,7 +87,7 @@ export function action<Input, Ready>(spec: ActionSpec<Input, Ready>, deps: Actio
       if (result.kind === 'mismatch') return fail(res, 422, MESSAGES.keyReused)
       return json(res, result.reply.status, result.reply.body)
     } catch (error) {
-      console.error(`POST /api/${spec.scope} failed: ${label(error)}`)
+      console.error(`POST /api/${spec.scope} failed: ${errorLabel(error)}`)
       return fail(res, 500, MESSAGES.server)
     }
   }

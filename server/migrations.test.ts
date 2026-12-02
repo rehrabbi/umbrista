@@ -4,7 +4,13 @@ import { migrate } from '../scripts/migrate'
 import { SKIP_MESSAGE, createTestDatabase, sqlState, suiteName, testDatabaseUrl, type TestDatabase, type TestRole } from './test-db'
 
 const PERMISSION_DENIED = '42501'
-const MIGRATIONS = ['0001_init.sql', '0002_demo.sql', '0003_harden.sql', '0004_idempotency_request.sql']
+const MIGRATIONS = [
+  '0001_init.sql',
+  '0002_demo.sql',
+  '0003_harden.sql',
+  '0004_idempotency_request.sql',
+  '0005_status_changes.sql',
+]
 const PUBLIC_TABLES = ['idempotency_keys', 'order_lines', 'orders', 'rate_limits', 'reservations', 'sessions', 'staff', 'subscribers']
 const DEMO_TABLES = ['order_lines', 'orders', 'reservations', 'subscribers']
 
@@ -152,6 +158,50 @@ describe.skipIf(!url)(suiteName('migrations', url), () => {
               has_schema_privilege('umbrista_demo', 'public', 'CREATE') as demo`,
     )
     expect(rows[0]).toEqual({ app: false, demo: false })
+  })
+
+  it('record who changed a status and when, in the real tables and the demo copies', async () => {
+    const { rows } = await db.owner.query<{ schema: string; table: string; column: string; type: string }>(
+      `select table_schema as schema, table_name as table, column_name as column, data_type as type
+       from information_schema.columns
+       where table_name in ('reservations', 'orders') and column_name like 'status_changed_%'
+       order by table_schema, table_name, column_name`,
+    )
+    expect(rows).toEqual(
+      ['demo', 'public'].flatMap((schema) =>
+        ['orders', 'reservations'].flatMap((table) => [
+          { schema, table, column: 'status_changed_at', type: 'timestamp with time zone' },
+          { schema, table, column: 'status_changed_by', type: 'uuid' },
+        ]),
+      ),
+    )
+  })
+
+  it('let umbrista_app change only the status and its who and when on reservations and orders', async () => {
+    const { rows: staff } = await db.owner.query<{ id: string }>(
+      `insert into public.staff (email, name, password_hash) values ('mara@example.com', 'Mara', 'x') returning id`,
+    )
+    const { rows: booked } = await db.owner.query<{ id: string }>(
+      `insert into public.reservations (code, night, arrives_at, party, name, phone)
+       values ('UMB-SEAT22', '2026-12-01', '2026-12-01T21:00:00Z', 2, 'Ines', '912345678') returning id`,
+    )
+    const id = booked[0]?.id
+    const app = await as('umbrista_app')
+    await expect(
+      app.query(
+        `update public.reservations set status = 'seated', status_changed_at = now(), status_changed_by = $2 where id = $1`,
+        [id, staff[0]?.id],
+      ),
+    ).resolves.toMatchObject({ rowCount: 1 })
+    for (const change of ["name = 'Teo'", "party = 3", "night = '2026-12-02'"]) {
+      expect(await sqlState(app.query(`update public.reservations set ${change} where id = $1`, [id])), change).toBe(PERMISSION_DENIED)
+    }
+    expect(await sqlState(app.query(`update public.orders set total = 0`))).toBe(PERMISSION_DENIED)
+
+    // Deleting the staff member keeps the record and forgets who changed it.
+    await db.owner.query('delete from public.staff where id = $1', [staff[0]?.id])
+    const { rows } = await db.owner.query('select status, status_changed_by from public.reservations where id = $1', [id])
+    expect(rows).toEqual([{ status: 'seated', status_changed_by: null }])
   })
 
   it("leave the owner's later functions unexecutable until granted", async () => {

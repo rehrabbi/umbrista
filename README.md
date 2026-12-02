@@ -30,7 +30,9 @@ Story, Visit (with an illustrated map of Calvessa and tonight's hours), the Jour
 privacy notice are built, and so are the backend's foundation (the database schema with a separate
 demo dataset, input checks, rate limits and error replies) and Reserve, Order ahead and Join the
 list, with their functions. The site's earlier real-time 3D (three.js) has been removed in favour
-of the films (Task S6, in review). Staff comes next (Task 15). There is no live site yet.
+of the films. Staff sign-in and the staff view (tonight's reservations, orders and sign-ups, with
+seating and order status) are in review (Task 15); the staff demo and the nightly clean-up come next
+(Task 16). There is no live site yet.
 
 ## Running it
 
@@ -53,7 +55,8 @@ npm run build && npx lhci autorun # Lighthouse budget on /, /menu and /visit (mo
 
 The backend needs Postgres 17. `docker compose up -d` starts one on 127.0.0.1, with the settings
 from `.env` (copy [`.env.example`](.env.example)); `npm run migrate` applies the schema in
-`db/migrations/` as the owner role. The database tests run when `TEST_DATABASE_URL` points at a
+`db/migrations/` as the owner role, and `npm run create-staff -- --email <address> --name "<name>"`
+adds a staff account (it asks for the password, hidden). The database tests run when `TEST_DATABASE_URL` points at a
 local Postgres and skip, saying so, when it is unset. The full bring-up, roles and passwords
 included, is in [`docs/PROJECT-STATE.md`](docs/PROJECT-STATE.md), section 5.
 

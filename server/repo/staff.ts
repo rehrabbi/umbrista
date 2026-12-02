@@ -1,0 +1,115 @@
+import { stepsTo, type NewStatus, type OrderRow, type ReservationRow, type StatusKind, type SubscriberRow } from '../../shared/staff'
+import type { Queryable } from '../ratelimit'
+
+/*
+ * The staff view's reads and writes: staff accounts, the three lists, and status changes. Every
+ * query is parameterised; the only names put into SQL are the two fixed table names below.
+ */
+
+/** The most rows one list sends. */
+export const LIST_LIMIT = 200
+
+/** A staff member's sign-in details, found by email whatever its case. */
+export async function findStaff(db: Queryable, email: string): Promise<{ id: string; passwordHash: string } | null> {
+  const { rows } = await db.query<{ id: string; password_hash: string }>(
+    'select id, password_hash from public.staff where lower(email) = lower($1)',
+    [email],
+  )
+  const row = rows[0]
+  return row ? { id: row.id, passwordHash: row.password_hash } : null
+}
+
+/** A staff member's name, or null if there is no such staff member. */
+export async function staffName(db: Queryable, id: string): Promise<string | null> {
+  const { rows } = await db.query<{ name: string }>('select name from public.staff where id = $1', [id])
+  return rows[0]?.name ?? null
+}
+
+/**
+ * Adds a staff account (scripts/create-staff.ts, as the owner: the app's role cannot). Returns its
+ * id. An email already taken, whatever its case, throws Postgres's unique violation (23505).
+ */
+export async function insertStaff(db: Queryable, staff: { email: string; name: string; passwordHash: string }): Promise<string> {
+  const { rows } = await db.query<{ id: string }>(
+    'insert into public.staff (email, name, password_hash) values ($1, $2, $3) returning id',
+    [staff.email, staff.name, staff.passwordHash],
+  )
+  const id = rows[0]?.id
+  if (!id) throw new Error('The staff insert returned no row.')
+  return id
+}
+
+/** Reservations from café night `from` on: tonight first, then each later night, by time. */
+export async function listReservations(db: Queryable, from: string): Promise<ReservationRow[]> {
+  const { rows } = await db.query<Omit<ReservationRow, 'arrivesAt'> & { arrives_at: Date }>(
+    `select id, code, to_char(night, 'YYYY-MM-DD') as night, arrives_at, party, name, phone, status
+     from public.reservations
+     where night >= $1::date
+     order by night, arrives_at, code
+     limit ${LIST_LIMIT}`,
+    [from],
+  )
+  return rows.map(({ arrives_at, ...row }) => ({ ...row, arrivesAt: arrives_at.toISOString() }))
+}
+
+/** Orders from café night `from` on, with their lines: tonight first, by pickup time. */
+export async function listOrders(db: Queryable, from: string): Promise<OrderRow[]> {
+  const { rows } = await db.query<Omit<OrderRow, 'pickupAt'> & { pickup_at: Date }>(
+    `select o.id, o.code, to_char(o.night, 'YYYY-MM-DD') as night, o.pickup_at, o.name, o.phone, o.total, o.status,
+       coalesce(
+         (select json_agg(json_build_object('name', l.name, 'qty', l.qty) order by l.line)
+          from public.order_lines l where l.order_id = o.id),
+         '[]'::json
+       ) as lines
+     from public.orders o
+     where o.night >= $1::date
+     order by o.night, o.pickup_at, o.code
+     limit ${LIST_LIMIT}`,
+    [from],
+  )
+  return rows.map(({ pickup_at, ...row }) => ({ ...row, pickupAt: pickup_at.toISOString() }))
+}
+
+/** The list, newest sign-up first. */
+export async function listSubscribers(db: Queryable): Promise<SubscriberRow[]> {
+  const { rows } = await db.query<{ id: string; email: string; created_at: Date }>(
+    `select id, email, created_at from public.subscribers order by created_at desc, id limit ${LIST_LIMIT}`,
+  )
+  return rows.map((row) => ({ id: row.id, email: row.email, joinedAt: row.created_at.toISOString() }))
+}
+
+const TABLES: Record<StatusKind, string> = { reservations: 'public.reservations', orders: 'public.orders' }
+
+/**
+ * What a status change did: `changed` (set, with who and when), `same` (it already had that
+ * status; who and when are left as they were), `refused` (it would move backwards) or `missing`
+ * (no such record).
+ */
+export type StatusChange = 'changed' | 'same' | 'refused' | 'missing'
+
+/**
+ * Sets record `id`'s status to `status`, by staff member `staffId`, now: status, who and when in
+ * one statement, and only from a status it may follow (shared/staff.ts). `id` must be a UUID and
+ * `status` one the kind has; the caller checks both.
+ */
+export async function changeStatus(
+  db: Queryable,
+  kind: StatusKind,
+  id: string,
+  status: NewStatus,
+  staffId: string,
+): Promise<StatusChange> {
+  const from = stepsTo(kind, status)
+  if (!from) throw new RangeError('That status is not one this kind of record has.')
+  const table = TABLES[kind]
+  const updated = await db.query(
+    `update ${table} set status = $2, status_changed_at = now(), status_changed_by = $3
+     where id = $1 and status = any($4::text[])`,
+    [id, status, staffId, from],
+  )
+  if (updated.rowCount === 1) return 'changed'
+  const { rows } = await db.query<{ status: string }>(`select status from ${table} where id = $1`, [id])
+  const current = rows[0]?.status
+  if (current === undefined) return 'missing'
+  return current === status ? 'same' : 'refused'
+}
