@@ -1,58 +1,60 @@
 /*
- * The cup's stage: one screen tall, sticky for the length of the cup's chapters, laid over them
- * (the negative margin gives its height back, so the first chapter starts at the same place). Only
- * the cup's own square takes pointer input; the rest lets clicks, selection and scrolling through.
- *
- * The cup's box: on a phone held upright, the upper part of the screen; on a wide screen, or a
- * phone turned sideways, the right half. The still is contained in the box and the canvas frames
- * the same square, centred in it.
+ * The hero cup's stage: one screen tall, sticky for the length of chapters 2 to 5 (the pin), laid
+ * behind them (the negative margin gives its height back, so the first of them starts at the same
+ * place). It sits on the page navy and takes no pointer input, so the copy over it reads, selects
+ * and scrolls as usual. Every size here is fixed by the screen, never by the frames, so nothing
+ * shifts as they load.
  */
 .cup-stage {
-  --cup-top: 3svh;
-  --cup-left: 4vw;
-  --cup-width: 92vw;
-  --cup-height: 42svh;
-  --cup-side: min(var(--cup-width), var(--cup-height));
-
   position: sticky;
   top: 0;
-  z-index: 1;
   height: 100svh;
   margin-bottom: -100svh;
+  overflow: hidden;
+  background: var(--color-bg);
   pointer-events: none;
 }
 
-.cup-scene {
+/* A wide screen: the sequence covers the whole stage, edge to edge. */
+.cup-stage .cup-sequence {
   position: absolute;
-  top: var(--cup-top);
-  left: var(--cup-left);
-  width: var(--cup-width);
-  height: var(--cup-height);
+  inset: 0;
 }
 
-.cup-scene.scene-host {
-  background: transparent;
+.cup-stage .cup-sequence .frame-sequence__media,
+.cup-stage .cup-sequence .frame-sequence__still {
+  height: 100%;
 }
 
-.cup-scene .scene-still {
-  object-fit: contain;
-}
-
-/* Only the cup's own square turns the cup. */
-.cup-scene-drag {
+/*
+ * The scrim: the page colour, strongest low and left under the chapter headlines, clear towards
+ * the cup. It is the page colour, so it follows night and day with the tokens.
+ */
+.cup-stage::after {
+  content: '';
   position: absolute;
-  top: calc(var(--cup-top) + (var(--cup-height) - var(--cup-side)) / 2);
-  left: calc(var(--cup-left) + (var(--cup-width) - var(--cup-side)) / 2);
-  width: var(--cup-side);
-  height: var(--cup-side);
-  pointer-events: auto;
+  inset: 0;
+  background:
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-bg) 85%, transparent) 0%,
+      color-mix(in srgb, var(--color-bg) 30%, transparent) 35%,
+      transparent 60%
+    ),
+    linear-gradient(to right, color-mix(in srgb, var(--color-bg) 80%, transparent), transparent 55%);
 }
 
-@media (min-width: 60rem), (orientation: landscape) and (max-height: 32rem) {
-  .cup-stage {
-    --cup-top: 8svh;
-    --cup-left: 50vw;
-    --cup-width: 47vw;
-    --cup-height: 84svh;
+/*
+ * A screen held upright: the whole cup and saucer, letterboxed on the navy in the upper part of the
+ * screen, with the headlines below it; the scrim only behind them.
+ */
+@media (orientation: portrait) {
+  .cup-stage .cup-sequence {
+    inset: 4svh 0 auto;
+    height: 52svh;
+  }
+
+  .cup-stage::after {
+    background: linear-gradient(to top, color-mix(in srgb, var(--color-bg) 85%, transparent) 0%, transparent 45%);
   }
 }
