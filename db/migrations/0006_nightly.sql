@@ -16,12 +16,20 @@
 -- tables, its UPDATE on demo.reservations and demo.orders is narrowed to the status and its who and
 -- when, and taken away on demo.order_lines and demo.subscribers, which nothing updates.
 --
+-- umbrista_demo could also run public.demo_session(token_hash) (0002), so it could look up its own
+-- session. Sessions are read through umbrista_app instead (server/session.ts), so nothing calls it.
+-- The grant is revoked: umbrista_demo has no privilege on any table or function in public. The
+-- function stays, executable by the owner only.
+--
 -- Migrations only go forward (there are no down files). Undoing this one is a new migration that
--- grants umbrista_app DELETE on public.subscribers and public.order_lines and umbrista_demo
--- table-wide UPDATE on the four demo tables again. Rolling the code back without that is safe: no
--- older code deletes from those two tables or updates any other column of a demo table.
+-- grants umbrista_app DELETE on public.subscribers and public.order_lines, umbrista_demo
+-- table-wide UPDATE on the four demo tables and EXECUTE on public.demo_session again. Rolling the code back without that is safe: no
+-- older code deletes from those two tables, updates any other column of a demo table or calls
+-- demo_session.
 
 revoke delete on public.subscribers, public.order_lines from umbrista_app;
 
 revoke update on demo.reservations, demo.orders, demo.order_lines, demo.subscribers from umbrista_demo;
 grant update (status, status_changed_at, status_changed_by) on demo.reservations, demo.orders to umbrista_demo;
+
+revoke execute on function public.demo_session(text) from umbrista_demo;

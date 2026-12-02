@@ -6,8 +6,8 @@ import pg from 'pg'
  * - `app`, from DATABASE_URL: the role `umbrista_app`, which reads and writes the real tables in
  *   `public` and has no access to the `demo` schema at all;
  * - `demo`, from DEMO_DATABASE_URL: the role `umbrista_demo`, which has only the `demo` tables and
- *   one function to look up its own session, so a bug in a staff function in a demo session cannot
- *   reach real data.
+ *   no privilege on any table or function in `public` (sessions are read through `app`), so a bug
+ *   in a staff function in a demo session cannot reach real data.
  *
  * Migrations run as the owner role instead (scripts/migrate.ts), never through these pools. On
  * Vercel each function instance keeps its pool between requests, so the pools are small; Neon's

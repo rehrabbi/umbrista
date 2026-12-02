@@ -110,7 +110,7 @@ describe.skipIf(!url)(suiteName('migrations', url), () => {
     expect(await sqlState(app.query("select public.demo_session('x')"))).toBe(PERMISSION_DENIED)
   })
 
-  it('let umbrista_demo look up only a live demo session, through demo_session', async () => {
+  it('let umbrista_demo run nothing in public, not even demo_session, while the function still answers for its owner', async () => {
     const { rows } = await db.owner.query<{ id: string }>(
       `insert into public.staff (email, name, password_hash) values ('teo@example.com', 'Teo', 'x') returning id`,
     )
@@ -122,8 +122,15 @@ describe.skipIf(!url)(suiteName('migrations', url), () => {
       [hash(1), hash(2), hash(3), rows[0]?.id],
     )
     const demo = await as('umbrista_demo')
+    expect(await sqlState(demo.query('select public.demo_session($1)', [hash(1)]))).toBe(PERMISSION_DENIED)
+    const { rows: grants } = await db.owner.query<{ app: boolean; demo: boolean }>(
+      `select has_function_privilege('umbrista_app', 'public.demo_session(text)', 'EXECUTE') as app,
+              has_function_privilege('umbrista_demo', 'public.demo_session(text)', 'EXECUTE') as demo`,
+    )
+    expect(grants[0]).toEqual({ app: false, demo: false })
+    // The function itself is unchanged: live demo sessions only.
     const live = async (token: string) =>
-      (await demo.query<{ live: boolean }>('select public.demo_session($1) as live', [token])).rows[0]?.live
+      (await db.owner.query<{ live: boolean }>('select public.demo_session($1) as live', [token])).rows[0]?.live
     expect(await live(hash(1))).toBe(true)
     expect(await live(hash(2))).toBe(false)
     expect(await live(hash(3))).toBe(false)
