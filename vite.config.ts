@@ -1,4 +1,6 @@
 /// <reference types="vitest/config" />
+import { writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
 import { MEDIA } from './src/media/manifest'
@@ -36,15 +38,23 @@ function preloadFirstScreenFonts(): Plugin {
 /** The landing hero's poster: the page's largest image, and the one it is judged by. */
 const HERO_POSTER = 'steam-loop-poster'
 
+/** The page every route but `/` is served: index.html without the landing's preload (vercel.json). */
+const SPA_PAGE = 'spa.html'
+
+/** A value made safe inside a double-quoted HTML attribute. */
+const quote = (value: string) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;')
+
 /**
  * Preloads the landing hero's poster from the HTML, so the browser starts on it at once instead of
- * after the app's script has run and rendered the `<picture>`. Only on `/`: index.html serves every
- * route, so a tiny script in the head adds the preload when the path is the landing's. Its srcset
- * and sizes are the picture's own AVIF source, so the same file is used, not a second one.
- * A Content Security Policy must allow this one inline script by its sha256 hash.
+ * after the app's script has run and rendered the `<picture>`. Only on `/`, and with no script (the
+ * Content Security Policy allows none inline): the build writes the page twice. index.html, which
+ * serves `/`, carries the preload as a plain `<link>`; spa.html, the same page without it, serves
+ * every other route through vercel.json's rewrite, so no other page fetches the landing's image.
+ * The preload's srcset and sizes are the picture's own AVIF source, so the same file is used, not a
+ * second one. Build only.
  */
 function preloadHeroPoster(): Plugin {
-  const link = {
+  const attributes = {
     rel: 'preload',
     as: 'image',
     type: 'image/avif',
@@ -52,14 +62,24 @@ function preloadHeroPoster(): Plugin {
     imagesizes: '100vw',
     fetchpriority: 'high',
   }
-  const script = `if(location.pathname==='/'){var l=document.createElement('link');${Object.entries(link)
-    .map(([key, value]) => `l.setAttribute(${JSON.stringify(key)},${JSON.stringify(value)});`)
-    .join('')}document.head.appendChild(l)}`
+  const link = `<link ${Object.entries(attributes)
+    .map(([key, value]) => `${key}="${quote(value)}"`)
+    .join(' ')}>`
+  const CHARSET = /<meta charset="[^"]*"\s*\/?>/i
+
   return {
     name: 'umbrista:preload-hero-poster',
-    transformIndexHtml: {
-      order: 'post',
-      handler: () => [{ tag: 'script', children: script, injectTo: 'head-prepend' as const }],
+    apply: 'build',
+    // After every file is written, so the page here is the final one, whatever order the hooks run in.
+    async writeBundle(options, bundle) {
+      const page = bundle['index.html']
+      if (!options.dir || page?.type !== 'asset' || typeof page.source !== 'string') {
+        return this.error('preload-hero-poster: the build wrote no index.html to copy')
+      }
+      const html = page.source
+      if (!CHARSET.test(html)) return this.error('preload-hero-poster: index.html has no <meta charset> to put the preload after')
+      await writeFile(join(options.dir, SPA_PAGE), html)
+      await writeFile(join(options.dir, 'index.html'), html.replace(CHARSET, (charset) => `${charset}\n    ${link}`))
     },
   }
 }
