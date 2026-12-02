@@ -3,11 +3,37 @@ import type { Queryable } from '../ratelimit'
 
 /*
  * The staff view's reads and writes: staff accounts, the three lists, and status changes. Every
- * query is parameterised; the only names put into SQL are the two fixed table names below.
+ * query is parameterised; the only names put into SQL are the fixed table names below.
+ *
+ * The lists and status changes read and write one dataset: the real records in `public`, or the
+ * staff demo's invented ones in `demo` (plan Task 16). The caller names the dataset and the tables
+ * come from the fixed map below, never from rewriting the SQL; server/staff.ts picks the dataset
+ * and the matching database role for each session.
  */
 
 /** The most rows one list sends. */
 export const LIST_LIMIT = 200
+
+/** Which records: the real ones, or the demo's. */
+export type Dataset = 'public' | 'demo'
+
+interface Tables {
+  reservations: string
+  orders: string
+  orderLines: string
+  subscribers: string
+}
+
+const DATASETS: Readonly<Record<Dataset, Readonly<Tables>>> = {
+  public: { reservations: 'public.reservations', orders: 'public.orders', orderLines: 'public.order_lines', subscribers: 'public.subscribers' },
+  demo: { reservations: 'demo.reservations', orders: 'demo.orders', orderLines: 'demo.order_lines', subscribers: 'demo.subscribers' },
+}
+
+/** The tables of `dataset`. Throws for anything that is not one, so no other name reaches the SQL. */
+function tablesOf(dataset: Dataset): Readonly<Tables> {
+  if (!Object.hasOwn(DATASETS, dataset)) throw new RangeError('That is not a dataset.')
+  return DATASETS[dataset]
+}
 
 /** A staff member's sign-in details, found by email whatever its case. */
 export async function findStaff(db: Queryable, email: string): Promise<{ id: string; passwordHash: string } | null> {
@@ -39,11 +65,12 @@ export async function insertStaff(db: Queryable, staff: { email: string; name: s
   return id
 }
 
-/** Reservations from café night `from` on: tonight first, then each later night, by time. */
-export async function listReservations(db: Queryable, from: string): Promise<ReservationRow[]> {
+/** Reservations in `dataset` from café night `from` on: tonight first, then each later night, by time. */
+export async function listReservations(db: Queryable, dataset: Dataset, from: string): Promise<ReservationRow[]> {
+  const { reservations } = tablesOf(dataset)
   const { rows } = await db.query<Omit<ReservationRow, 'arrivesAt'> & { arrives_at: Date }>(
     `select id, code, to_char(night, 'YYYY-MM-DD') as night, arrives_at, party, name, phone, status
-     from public.reservations
+     from ${reservations}
      where night >= $1::date
      order by night, arrives_at, code
      limit ${LIST_LIMIT}`,
@@ -52,16 +79,17 @@ export async function listReservations(db: Queryable, from: string): Promise<Res
   return rows.map(({ arrives_at, ...row }) => ({ ...row, arrivesAt: arrives_at.toISOString() }))
 }
 
-/** Orders from café night `from` on, with their lines: tonight first, by pickup time. */
-export async function listOrders(db: Queryable, from: string): Promise<OrderRow[]> {
+/** Orders in `dataset` from café night `from` on, with their lines: tonight first, by pickup time. */
+export async function listOrders(db: Queryable, dataset: Dataset, from: string): Promise<OrderRow[]> {
+  const { orders, orderLines } = tablesOf(dataset)
   const { rows } = await db.query<Omit<OrderRow, 'pickupAt'> & { pickup_at: Date }>(
     `select o.id, o.code, to_char(o.night, 'YYYY-MM-DD') as night, o.pickup_at, o.name, o.phone, o.total, o.status,
        coalesce(
          (select json_agg(json_build_object('name', l.name, 'qty', l.qty) order by l.line)
-          from public.order_lines l where l.order_id = o.id),
+          from ${orderLines} l where l.order_id = o.id),
          '[]'::json
        ) as lines
-     from public.orders o
+     from ${orders} o
      where o.night >= $1::date
      order by o.night, o.pickup_at, o.code
      limit ${LIST_LIMIT}`,
@@ -70,15 +98,14 @@ export async function listOrders(db: Queryable, from: string): Promise<OrderRow[
   return rows.map(({ pickup_at, ...row }) => ({ ...row, pickupAt: pickup_at.toISOString() }))
 }
 
-/** The list, newest sign-up first. */
-export async function listSubscribers(db: Queryable): Promise<SubscriberRow[]> {
+/** The list in `dataset`, newest sign-up first. */
+export async function listSubscribers(db: Queryable, dataset: Dataset): Promise<SubscriberRow[]> {
+  const { subscribers } = tablesOf(dataset)
   const { rows } = await db.query<{ id: string; email: string; created_at: Date }>(
-    `select id, email, created_at from public.subscribers order by created_at desc, id limit ${LIST_LIMIT}`,
+    `select id, email, created_at from ${subscribers} order by created_at desc, id limit ${LIST_LIMIT}`,
   )
   return rows.map((row) => ({ id: row.id, email: row.email, joinedAt: row.created_at.toISOString() }))
 }
-
-const TABLES: Record<StatusKind, string> = { reservations: 'public.reservations', orders: 'public.orders' }
 
 /**
  * What a status change did: `changed` (set, with who and when), `same` (it already had that
@@ -88,20 +115,23 @@ const TABLES: Record<StatusKind, string> = { reservations: 'public.reservations'
 export type StatusChange = 'changed' | 'same' | 'refused' | 'missing'
 
 /**
- * Sets record `id`'s status to `status`, by staff member `staffId`, now: status, who and when in
- * one statement, and only from a status it may follow (shared/staff.ts). `id` must be a UUID and
- * `status` one the kind has; the caller checks both.
+ * Sets record `id`'s status in `dataset` to `status`, by staff member `staffId`, now: status, who
+ * and when in one statement, and only from a status it may follow (shared/staff.ts). `id` must be a
+ * UUID and `status` one the kind has; the caller checks both. A demo session has no staff member,
+ * so in the demo `staffId` is null and who stays empty. An id from the other dataset is `missing`.
  */
 export async function changeStatus(
   db: Queryable,
+  dataset: Dataset,
   kind: StatusKind,
   id: string,
   status: NewStatus,
-  staffId: string,
+  staffId: string | null,
 ): Promise<StatusChange> {
   const from = stepsTo(kind, status)
   if (!from) throw new RangeError('That status is not one this kind of record has.')
-  const table = TABLES[kind]
+  const tables = tablesOf(dataset)
+  const table = kind === 'reservations' ? tables.reservations : tables.orders
   const updated = await db.query(
     `update ${table} set status = $2, status_changed_at = now(), status_changed_by = $3
      where id = $1 and status = any($4::text[])`,

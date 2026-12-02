@@ -1,6 +1,7 @@
 import { pool } from './db'
 import { MESSAGES, errorLabel, fail, sameOrigin, type ApiRequest, type Reply } from './http'
 import type { Queryable } from './ratelimit'
+import type { Dataset } from './repo/staff'
 import { readSession, type Session } from './session'
 
 /*
@@ -15,6 +16,8 @@ export interface StaffDeps {
   now?: () => Date
   /** The app's pool: sessions, staff accounts and, for a real session, the records. */
   pool?: () => Queryable
+  /** The demo role's pool: a demo session's records, and nothing else. */
+  demoPool?: () => Queryable
   /** How a password is checked (tests count the calls). */
   verify?: (password: string, hash: string) => Promise<boolean>
 }
@@ -22,7 +25,10 @@ export interface StaffDeps {
 export interface StaffCall {
   req: ApiRequest
   res: Reply
+  /** The app's pool. */
   db: Queryable
+  /** The demo role's pool, made only when a demo session needs it. */
+  demoDb: () => Queryable
   now: Date
 }
 
@@ -36,6 +42,7 @@ type Method = 'GET' | 'POST'
 export function staffFunction(path: string, method: Method, deps: StaffDeps, run: (call: StaffCall) => Promise<void>) {
   const now = deps.now ?? (() => new Date())
   const db = deps.pool ?? (() => pool('app'))
+  const demoDb = deps.demoPool ?? (() => pool('demo'))
 
   return async function handler(req: ApiRequest, res: Reply): Promise<void> {
     if (req.method !== method) {
@@ -44,7 +51,7 @@ export function staffFunction(path: string, method: Method, deps: StaffDeps, run
     }
     if (method === 'POST' && !sameOrigin(req.headers)) return fail(res, 403, MESSAGES.crossSite)
     try {
-      await run({ req, res, db: db(), now: now() })
+      await run({ req, res, db: db(), demoDb, now: now() })
     } catch (error) {
       console.error(`${method} ${path} failed: ${errorLabel(error)}`)
       fail(res, 500, MESSAGES.server)
@@ -61,15 +68,20 @@ export function signedInFunction(path: string, method: Method, deps: StaffDeps, 
   })
 }
 
+/** Where a session's records are: the database role to ask, and the dataset it may read and change. */
+export interface Records {
+  pool: Queryable
+  dataset: Dataset
+}
+
 /**
- * The database a session's records (the three lists, and status changes) come from, or null if
- * the session may not see any.
- *
- * TASK 16 (the demo): this is the one place a demo session is told apart. A demo session must read
- * and change only the demo dataset, through `pool(session.demo ? 'demo' : 'app')` and the demo
- * schema's tables. Until then a demo session gets no records at all, so it can never reach real ones.
+ * Where a session's records (the three lists, and status changes) come from. This is the one place
+ * a demo session is told apart: a demo session reads and changes only the `demo` dataset, through
+ * the demo role's pool, which has no privilege on any real table; a real session reads and changes
+ * only `public`, through the app's role, which has none in `demo`. Each side is held apart twice:
+ * by the tables named and by the role's grants. Sessions themselves are always read through the
+ * app's pool (the demo role cannot read `public.sessions`).
  */
-export function recordsFor(session: Session, call: StaffCall): Queryable | null {
-  if (session.demo) return null
-  return call.db
+export function recordsFor(session: Session, call: StaffCall): Records {
+  return session.demo ? { pool: call.demoDb(), dataset: 'demo' } : { pool: call.db, dataset: 'public' }
 }
