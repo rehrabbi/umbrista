@@ -233,8 +233,18 @@ function play({ figure, canvas, context, id, tier, progress, offset, fit, onRead
   const resizes = new ResizeObserver(resized)
   resizes.observe(canvas)
   // Moving to a screen with another pixel ratio changes no CSS size, so the observer misses it.
-  const density = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`)
-  density.addEventListener('change', resized)
+  // The query names one ratio, so each change rebuilds it for the new ratio before redrawing.
+  let density: MediaQueryList | null = null
+  const watchDensity = () => {
+    density?.removeEventListener('change', densityChanged)
+    density = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`)
+    density.addEventListener('change', densityChanged)
+  }
+  function densityChanged(): void {
+    watchDensity()
+    resized()
+  }
+  watchDensity()
 
   let nearby: IntersectionObserver | null = null
   if (typeof IntersectionObserver === 'undefined') wake()
@@ -255,7 +265,7 @@ function play({ figure, canvas, context, id, tier, progress, offset, fit, onRead
     sleep()
     nearby?.disconnect()
     resizes.disconnect()
-    density.removeEventListener('change', resized)
+    density?.removeEventListener('change', densityChanged)
   }
 }
 

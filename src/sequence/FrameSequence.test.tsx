@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { resetSceneGate } from '../scene/gate'
 import { setIntersecting, useFakeIntersectionObserver } from '../test/intersection'
-import { setMatchMedia } from '../test/setup'
+import { changeMatchMedia, setMatchMedia } from '../test/setup'
 import { FrameSequence, type FrameSequenceProps } from './FrameSequence'
 import { frameUrl } from './plan'
 import { createStore, type Store } from './store'
@@ -257,6 +257,29 @@ describe('FrameSequence', () => {
     expect(canvas.width).toBe(800)
     expect(context.drawImage.mock.calls.length).toBe(draws + 1)
     expect(lastDrawn()).toBe(zero)
+  })
+
+  it('redraws each time the pixel ratio changes, not only the first', () => {
+    const ratio = vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(1)
+    vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 300, height: 300 } as DOMRect)
+    const { container, figure } = renderSequence()
+    intent()
+    act(() => setIntersecting(figure, true))
+    flush()
+    loadFrame(0)
+    flush()
+    const canvas = container.querySelector('canvas')!
+    expect(canvas.width).toBe(300)
+    // Dragged to a denser screen: the 1x query stops matching.
+    ratio.mockReturnValue(2)
+    act(() => changeMatchMedia('(resolution: 1dppx)', false))
+    flush()
+    expect(canvas.width).toBe(600)
+    // And back again: the watch follows the 2x query now.
+    ratio.mockReturnValue(1.5)
+    act(() => changeMatchMedia('(resolution: 2dppx)', false))
+    flush()
+    expect(canvas.width).toBe(450)
   })
 
   it('cover crops the frame to fill; contain letterboxes it on the page navy', () => {
