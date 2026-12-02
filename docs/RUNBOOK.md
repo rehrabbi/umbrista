@@ -110,7 +110,8 @@ Paste it where it goes at once, then clear the clipboard and its history as abov
 
    Then the same for `umbrista_demo`, with one difference at step 4: its pooled string is
    `DEMO_DATABASE_URL`, and it goes **both** into Vercel **and** into your local `.env` (replace the
-   empty `DEMO_DATABASE_URL=` line in an editor), before step 5. Section 3 needs it there to seed the
+   existing `DEMO_DATABASE_URL=` line, which holds a localhost placeholder from `.env.example`, in
+   an editor; do not add a second one), before step 5. Section 3 needs it there to seed the
    demo, and once the variable is removed the password cannot be read back from anywhere: Vercel's
    sensitive variables are write-only.
 
@@ -197,14 +198,14 @@ more secret to make and guard, for checks the browser already does.) In PowerShe
    a function runs on Vercel's own runtime and compiler, which CI's `npm run check:functions`
    only imitates. A 500 with `ERR_MODULE_NOT_FOUND` in the function's log means the ES module
    loading still fails there (section 6).
-2. **Only the listed methods.** In the preview's Console:
+2. **Only the listed methods.** In the preview's Console (Chrome may first ask you to type
+   `allow pasting`), paste this one line:
 
    ```js
-   const put = await fetch('/api/orders', { method: 'PUT' }); [put.status, put.headers.get('allow')]
-   const del = await fetch('/api/staff/me', { method: 'DELETE' }); [del.status, del.headers.get('allow')]
+   for (const [url, method] of [['/api/orders', 'PUT'], ['/api/staff/me', 'DELETE']]) { const r = await fetch(url, { method }); console.log(url, method, r.status, r.headers.get('allow')) }
    ```
 
-   They answer `[405, 'POST']` and `[405, 'GET']`. On production:
+   It prints `405 POST` for the orders line and `405 GET` for the staff line. On production:
    `curl.exe -s -o NUL -w "%{http_code}\n" -X PUT https://<site>/api/orders` prints `405`, and
    `curl.exe -s -D - -o NUL -X DELETE https://<site>/api/staff/me` shows `allow: GET`.
 3. **A missing file is a 404.** `/assets/does-not-exist.js` (and `/media/does-not-exist.avif`)
