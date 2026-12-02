@@ -52,6 +52,8 @@ interface DrinkTurnProps {
   item: MenuItem
   sequence: SequenceId
   index: number
+  /** The visitor's own turn, kept by the drink's section so it outlasts this player. */
+  turn: Turn
 }
 
 /**
@@ -59,11 +61,9 @@ interface DrinkTurnProps {
  * "Turn left" and "Turn right" buttons. Mounted only while the drink is on screen or next to it, so
  * only those load frames; unmounting lets its frames go.
  */
-function DrinkTurn({ item, sequence, index }: DrinkTurnProps) {
-  const { frames, loop } = SEQUENCES[sequence]
+function DrinkTurn({ item, sequence, index, turn }: DrinkTurnProps) {
+  const { frames } = SEQUENCES[sequence]
   const progress = useMemo(() => drinkProgress(index, frames), [index, frames])
-  const forwards = useTurn({ count: frames, loop })
-  const turn = useMemo(() => reversed(forwards), [forwards])
   return (
     <FrameSequence
       id={sequence}
@@ -124,6 +124,11 @@ export function DrinkStage({ item, index }: DrinkStageProps) {
   const arrived = useArrived(ref)
   const headingId = useId()
   const sequence = item.sequence
+  const entry = sequence === undefined ? undefined : SEQUENCES[sequence]
+  // Held here, where it is never unmounted, so a drink turned by hand is still turned when the
+  // visitor comes back to it after its player has gone.
+  const forwards = useTurn({ count: entry?.frames ?? 1, loop: entry?.loop ?? true })
+  const turn = useMemo(() => reversed(forwards), [forwards])
   const rise = !reduced && arrived
   // Under reduced motion the player is only the still and its buttons: every drink has one.
   const playing = reduced || near
@@ -140,7 +145,11 @@ export function DrinkStage({ item, index }: DrinkStageProps) {
       <div className="drink-media">
         {sequence &&
           mayLoad &&
-          (playing ? <DrinkTurn item={item} sequence={sequence} index={index} /> : <DrinkStill item={item} sequence={sequence} />)}
+          (playing ? (
+            <DrinkTurn item={item} sequence={sequence} index={index} turn={turn} />
+          ) : (
+            <DrinkStill item={item} sequence={sequence} />
+          ))}
       </div>
       <div className="drink-copy">
         <p className="drink-number" aria-hidden="true">

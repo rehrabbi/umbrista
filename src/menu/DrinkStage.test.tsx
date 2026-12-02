@@ -157,6 +157,26 @@ describe('DrinkStage', () => {
     expect(figure).toHaveAttribute('data-frame', '3')
   })
 
+  it('keeps a turn by hand when the drink goes far away and comes back', () => {
+    act(() => barProgress.set(1.5))
+    const { container } = renderStage()
+    const figure = play(container)
+    fireEvent.click(screen.getByRole('button', { name: 'Turn Fog Line right' }))
+    flushFrames()
+    expect(figure).toHaveAttribute('data-frame', '57')
+    // Far away: its player and frames go.
+    act(() => barProgress.set(5.5))
+    expect(container.querySelector('figure')).toBeNull()
+    // Back again: a new player, still turned as the visitor left it.
+    act(() => barProgress.set(1.5))
+    const again = container.querySelector<HTMLElement>('figure.frame-sequence')!
+    act(() => setIntersecting(again, true))
+    flushFrames()
+    loadAllFrames()
+    flushFrames()
+    expect(again).toHaveAttribute('data-frame', '57')
+  })
+
   it('far from the screen shows its frame-0 still alone, and plays only once it is near', () => {
     act(() => barProgress.set(5.5))
     const { container } = renderStage()
