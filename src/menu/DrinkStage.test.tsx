@@ -157,6 +157,28 @@ describe('DrinkStage', () => {
     expect(figure).toHaveAttribute('data-frame', '3')
   })
 
+  it('keeps its player while focus is in it, however far the bar moves, and lets it go when focus leaves', () => {
+    act(() => barProgress.set(1.5))
+    const { container } = render(
+      <CartProvider>
+        <button type="button">Elsewhere</button>
+        <DrinkStage item={FOG_LINE} index={1} />
+      </CartProvider>,
+    )
+    intent()
+    const right = screen.getByRole('button', { name: 'Turn Fog Line right' })
+    act(() => right.focus())
+    // The visitor scrolls away with the keyboard: the drink is far, but focus is still on its button.
+    act(() => barProgress.set(5.5))
+    expect(container.querySelector('figure.frame-sequence')).not.toBeNull()
+    expect(right).toBeInTheDocument()
+    expect(document.activeElement).toBe(right)
+    // Focus moves on: now the far drink's player goes.
+    act(() => screen.getByRole('button', { name: 'Elsewhere' }).focus())
+    expect(container.querySelector('figure')).toBeNull()
+    expect(container.querySelector('img')).toHaveAttribute('src', frameUrl('fog-line', 'd', 0))
+  })
+
   it('keeps a turn by hand when the drink goes far away and comes back', () => {
     act(() => barProgress.set(1.5))
     const { container } = renderStage()

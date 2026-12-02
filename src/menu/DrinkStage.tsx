@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type RefObject } from 'react'
 import { DRINKS, type MenuItem } from '../../shared/menu'
 import { formatPrice } from '../../shared/money'
 import { useAddToOrder } from '../cart/CartProvider'
@@ -32,6 +32,27 @@ function useArrived(ref: RefObject<Element | null>): boolean {
     return () => observer.disconnect()
   }, [ref, arrived])
   return arrived
+}
+
+/**
+ * Does focus sit anywhere in the element? Kept while focus moves within it, and while the window
+ * itself is away (focus comes back to the same place); lost when focus moves anywhere else.
+ */
+function useHoldsFocus(): [boolean, { onFocus: () => void; onBlur: (event: FocusEvent<HTMLElement>) => void }] {
+  const [holds, setHolds] = useState(false)
+  const handlers = useMemo(
+    () => ({
+      onFocus: () => setHolds(true),
+      onBlur: (event: FocusEvent<HTMLElement>) => {
+        const next = event.relatedTarget
+        if (next instanceof Node && event.currentTarget.contains(next)) return
+        if (next === null && !document.hasFocus()) return
+        setHolds(false)
+      },
+    }),
+    [],
+  )
+  return [holds, handlers]
 }
 
 /**
@@ -130,8 +151,10 @@ export function DrinkStage({ item, index }: DrinkStageProps) {
   const forwards = useTurn({ count: entry?.frames ?? 1, loop: entry?.loop ?? true })
   const turn = useMemo(() => reversed(forwards), [forwards])
   const rise = !reduced && arrived
-  // Under reduced motion the player is only the still and its buttons: every drink has one.
-  const playing = reduced || near
+  const [holdsFocus, focusHandlers] = useHoldsFocus()
+  // Under reduced motion the player is only the still and its buttons: every drink has one. A drink
+  // the visitor's focus is in keeps its player, so scrolling away never drops focus to the page.
+  const playing = reduced || near || holdsFocus
 
   return (
     <section
@@ -141,6 +164,7 @@ export function DrinkStage({ item, index }: DrinkStageProps) {
       data-arrived={arrived ? '' : undefined}
       aria-labelledby={headingId}
       className="drink"
+      {...focusHandlers}
     >
       <div className="drink-media">
         {sequence &&
