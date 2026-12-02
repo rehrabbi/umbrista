@@ -1,7 +1,9 @@
 /*
  * The menu, as the owner approved it on 2026-11-26: nine drinks and three night snacks. Prices are in
- * hundredths of a crown (shared/money.ts). Pure, with no imports: the server prices orders from it.
+ * hundredths of a crown (shared/money.ts). Pure, with no runtime imports: the server prices orders from it.
  */
+
+import type { SequenceId } from '../src/sequence/manifest'
 
 export type MenuCategory = 'coffee' | 'night-drinks' | 'small-plates'
 
@@ -19,6 +21,11 @@ export interface MenuItem {
    * public/models/drinks/<name>.glb with its light version <name>-lite.glb.
    */
   model?: string
+  /**
+   * A drink's turn, by name in src/sequence/manifest.ts: one slow turn of it, played by scroll and
+   * drag on the menu (public/sequences/<name>/). Its first frame is the drink's approved still.
+   */
+  sequence?: SequenceId
   /** Its photograph, by name in src/media/manifest.ts. Unset for an item with no photograph. */
   still?: string
 }
@@ -38,6 +45,7 @@ export const MENU: readonly MenuItem[] = [
     price: 280,
     category: 'coffee',
     model: 'cup',
+    sequence: 'cup-crema',
     still: 'cup-still',
   },
   {
@@ -47,6 +55,7 @@ export const MENU: readonly MenuItem[] = [
     price: 340,
     category: 'coffee',
     model: 'fog-line',
+    sequence: 'fog-line',
     still: 'drink-fog-line',
   },
   {
@@ -56,6 +65,7 @@ export const MENU: readonly MenuItem[] = [
     price: 420,
     category: 'coffee',
     model: 'lantern',
+    sequence: 'lantern',
     still: 'drink-lantern',
   },
   {
@@ -65,6 +75,7 @@ export const MENU: readonly MenuItem[] = [
     price: 460,
     category: 'coffee',
     model: 'sodium',
+    sequence: 'sodium',
     still: 'drink-sodium',
   },
   {
@@ -74,6 +85,7 @@ export const MENU: readonly MenuItem[] = [
     price: 480,
     category: 'coffee',
     model: 'night-ferry',
+    sequence: 'night-ferry',
     still: 'drink-night-ferry',
   },
   {
@@ -83,6 +95,7 @@ export const MENU: readonly MenuItem[] = [
     price: 520,
     category: 'coffee',
     model: 'low-tide',
+    sequence: 'low-tide',
     still: 'drink-low-tide',
   },
   {
@@ -92,6 +105,7 @@ export const MENU: readonly MenuItem[] = [
     price: 490,
     category: 'coffee',
     model: 'umbra',
+    sequence: 'umbra',
     still: 'drink-umbra',
   },
   {
@@ -101,6 +115,7 @@ export const MENU: readonly MenuItem[] = [
     price: 470,
     category: 'coffee',
     model: 'wet-cobble',
+    sequence: 'wet-cobble',
     still: 'drink-wet-cobble',
   },
   {
@@ -110,6 +125,7 @@ export const MENU: readonly MenuItem[] = [
     price: 540,
     category: 'coffee',
     model: 'three-oclock',
+    sequence: 'three-oclock',
     still: 'drink-three-oclock',
   },
   {
@@ -138,8 +154,8 @@ export const MENU: readonly MenuItem[] = [
   },
 ]
 
-/** The drinks with a 3D model, in menu order: the bar and the counter. */
-export const DRINKS: readonly MenuItem[] = MENU.filter((item) => item.model !== undefined)
+/** The drinks with a turn sequence, in menu order: the bar and the counter. */
+export const DRINKS: readonly MenuItem[] = MENU.filter((item) => item.sequence !== undefined)
 
 /** An item by its id, or undefined. */
 export function menuItem(id: string): MenuItem | undefined {
