@@ -6,7 +6,7 @@ import { changeMatchMedia, setMatchMedia } from '../test/setup'
 import { FrameSequence, type FrameSequenceProps } from './FrameSequence'
 import { frameUrl } from './plan'
 import { createStore, type Store } from './store'
-import { INTENT_PX, turnStep, useTurn } from './useTurn'
+import { createTurn, INTENT_PX, turnStep, useTurn } from './useTurn'
 
 const ALT = 'A cup of crema turning on the bar'
 const REDUCED = '(prefers-reduced-motion: reduce)'
@@ -127,6 +127,18 @@ function failPending(): void {
   act(() => {
     for (const image of FakeImage.all.filter((candidate) => candidate.onerror)) image.onerror?.()
   })
+}
+
+/** Wraps a store's subscribe so each subscription's stop function is a spy, in order. */
+function watchSubscriptions(store: Store<number>): Mock[] {
+  const subscribe = store.subscribe
+  const stops: Mock[] = []
+  vi.spyOn(store, 'subscribe').mockImplementation((listener) => {
+    const stop = vi.fn(subscribe(listener))
+    stops.push(stop)
+    return stop
+  })
+  return stops
 }
 
 function lastDrawn(): unknown {
@@ -368,7 +380,9 @@ describe('FrameSequence', () => {
   })
 
   it('lets go of its frames when far off screen, and loads them again on return', () => {
-    const { figure, progress } = renderSequence()
+    const progress = createStore(0)
+    const stops = watchSubscriptions(progress)
+    const { figure } = renderSequence({}, progress)
     intent()
     act(() => setIntersecting(figure, true))
     flush()
@@ -384,6 +398,8 @@ describe('FrameSequence', () => {
     expect(canvas.height).toBe(0)
     expect(figure).not.toHaveAttribute('data-frame')
     // Far away it no longer follows the store.
+    expect(stops).toHaveLength(1)
+    expect(stops[0]).toHaveBeenCalledTimes(1)
     act(() => progress.set(0.5))
     expect(frames.size).toBe(0)
     const asked = FakeImage.all.length
@@ -395,6 +411,49 @@ describe('FrameSequence', () => {
     expect(lastDrawn()).toBe(thirty)
     expect(figure).toHaveAttribute('data-frame', '30')
     expect(canvas.width).toBeGreaterThan(0)
+  })
+
+  it('on unmount lets go of everything it watched', () => {
+    const disconnect = vi.spyOn(window.IntersectionObserver.prototype, 'disconnect')
+    const realMatchMedia = window.matchMedia
+    const added: unknown[] = []
+    const removed: unknown[] = []
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => {
+      const list = realMatchMedia(query)
+      if (!query.startsWith('(resolution')) return list
+      const add = list.addEventListener.bind(list)
+      const remove = list.removeEventListener.bind(list)
+      list.addEventListener = ((type: string, listener: EventListener) => {
+        added.push(listener)
+        add(type, listener)
+      }) as MediaQueryList['addEventListener']
+      list.removeEventListener = ((type: string, listener: EventListener) => {
+        removed.push(listener)
+        remove(type, listener)
+      }) as MediaQueryList['removeEventListener']
+      return list
+    })
+    const progress = createStore(0)
+    const offset = createStore(0)
+    const progressStops = watchSubscriptions(progress)
+    const offsetStops = watchSubscriptions(offset)
+    const turn = createTurn(offset, { count: 60, loop: true })
+    const { figure, unmount } = renderSequence({ turn, turnLabels: LABELS }, progress)
+    intent()
+    act(() => setIntersecting(figure, true))
+    flush()
+    loadFrame(0)
+    flush()
+    expect(progressStops).toHaveLength(1)
+    expect(offsetStops).toHaveLength(1)
+    expect(added.length).toBeGreaterThan(0)
+    const before = disconnect.mock.calls.length
+    unmount()
+    expect(progressStops[0]).toHaveBeenCalledTimes(1)
+    expect(offsetStops[0]).toHaveBeenCalledTimes(1)
+    expect(disconnect.mock.calls.length).toBeGreaterThan(before)
+    expect(removed).toEqual(added)
+    expect(frames.size).toBe(0)
   })
 
   it('under reduced motion shows only the still and never follows the store', () => {
