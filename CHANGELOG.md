@@ -97,6 +97,16 @@ once the whole site is built.
 
 ### Changed
 
+- The menu's drinks now turn as product films played frame by frame. In the bar, each drink turns
+  once round as its screen scrolls past, to the right as the visitor scrolls down, and turns by hand
+  with a sideways drag, the arrow keys, or its own "Turn left" and "Turn right" buttons, all the way
+  round and on past where it started. Only the drink on screen and the ones either side of it load
+  their frames; every other drink shows the first frame of its turn, the approved still, and nothing
+  of the drinks loads before the visitor's first intent. The counter shows each drink as that first
+  frame and still works by keyboard. With reduced motion every drink is its still, turned a step at a
+  time only by its buttons, and nothing follows the scroll. The menu's live 3D bar and counter are
+  gone, and the menu no longer loads any 3D.
+
 - The landing's second to fifth chapters now play one product film frame by frame as the visitor
   scrolls: the house espresso under the lamp, the milk pouring in and blooming into a rosetta, and
   the last cup, half drunk. Chapters 3 and 4 are now "The pour" and "The rosetta", in new words. The

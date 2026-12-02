@@ -13,9 +13,10 @@ pull request #18). Both `main` and `develop` are protected. The owner approved a
 landing's order and hero (section 2).
 
 **Scroll-played product sequences** (plan `docs/plans/2026-12-02-scroll-video-products.md`, spec
-`docs/specs/2026-12-01-scroll-video-products-design.md`), between Tasks 14 and 15: S1 (the frames)
-and S2 (the `FrameSequence` player) are merged into `develop`. **S3, the landing**, is on
-`task/s3-landing`, draft pull request #23 into `develop`, with CI verifying.
+`docs/specs/2026-12-01-scroll-video-products-design.md`), between Tasks 14 and 15: S1 (the frames),
+S2 (the `FrameSequence` player) and S3 (the landing, pull request #23) are merged into `develop`.
+**S4, the menu's drink turns**, is on `task/s4-menu`, draft pull request #24 into `develop`, with CI
+verifying.
 
 ## 2. Locked decisions
 
@@ -227,6 +228,9 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
   - **Stills**: `npm run media` makes `drink-<id>` and `snack-<id>` (AVIF and WebP, 640 and 1280
     px) from the studio masters; Last Tram uses `cup-still`. Every still encode now decodes and scales on one thread.
   - **Lighthouse**: `lighthouserc.json` measures `/menu` beside `/`.
+  - **Replaced in S4**: the 3D bar and counter (`BarStage`, `BarScene`, `CounterScene`,
+    `sceneParts.tsx`, `useDrinkModel`) and the menu items' `model` field are gone; see Task S4 below.
+    The drink models under `public/models/drinks/` and `npm run models` stay until S6.
   - **No pour** (controller ruling, 2026-11-28): the owner rejected a drawn milk "stick" on the hero
     cup (2026-11-27), so the menu draws no pour either; a drink rising, turning and warming under the
     lamp stands in for "pours or fills". The models are single meshes with the drink baked in.
@@ -407,6 +411,38 @@ Motion; Vercel functions with Neon Postgres; Vitest, Testing Library and Playwri
     tests in `e2e/landing-media.spec.ts` and `e2e/landing-chapter.spec.ts` are rewritten for the
     sequence.
 
+- Task S4, on `task/s4-menu` (pull request #24): the menu's drink turns.
+  - `shared/menu.ts`: `sequence?: SequenceId` per item (a type-only import, so the file stays free
+    of runtime imports for the server). Each drink names its own turn; Last Tram is `cup-crema`;
+    snacks have none. `DRINKS` is the items with a sequence. The `model` field is removed.
+  - `src/sequence/store.ts` now holds `mapStore` (moved from `heroProgress.ts`).
+  - `src/menu/barProgress.ts` keeps only the bar's progress: `barProgress` (a `createStore`),
+    `drinkOnScreen`, `liveDrinks`, `barProgressAt` (now running on past the last drink to
+    `count + 1`, as it starts at −1), `followBar`, and the new `useDrinkNear(index, count, follow)`,
+    `drinkTurnAt(progress, index)` = `clamp((progress − index + 0.5) / 2, 0, 1)` (once round from
+    the section coming on screen to its leaving, with sections at least a screen tall) and
+    `drinkProgress(index, frames)`, a `mapStore` that rounds to the frame and inverts the turn.
+  - **Turn direction**: the clips turn the drinks to the left as they play (checked on `cup-crema`
+    and `lantern`: the handle and the rosetta's stem pass from right to left across the front). So
+    scrolling down maps to `1 − turn`, and `DrinkStage` reads the `useTurn` offset negated: "Turn
+    right", a drag to the right and the right arrow key all play the clip backwards, the same way
+    scrolling down does.
+  - `src/menu/DrinkStage.tsx`: after the intent gate, the drink on screen and its neighbours mount
+    `FrameSequence` (`loading="lazy"`, soft mask, labels "Turn {name} left/right" and "{name}: use
+    the left and right arrow keys to turn", alt from `drinkAlt` in `stills.ts`); every other drink
+    is a plain lazy `<img>` of frame 0 at the same tier and in the same square. Under reduced motion
+    every drink mounts the player (still and buttons only) and `useDrinkNear` subscribes to nothing.
+    The square leaves room for the player's button row; `.drink-copy` passes the pointer through so
+    the buttons stay reachable on a short phone.
+  - `src/menu/MenuCounter.tsx`: the same listbox; each place is `frameUrl(sequence, 'm', 0)` as a
+    lazy `<img>` (360 × 360). No canvas.
+  - Tests: `src/test/frames.ts` (fake images, 2D context and animation frames for pages that play
+    sequences); `DrinkStage`, `MenuCounter` and `Menu` tests rewritten (the page test spies on
+    `createFrameLoader`); `e2e/menu.spec.ts` is new. No existing e2e tested the 3D menu; the forms
+    test's note that the menu reads the clock is corrected.
+  - The menu's drink stills (`drink-<id>`, `cup-still` for Last Tram) are no longer read by the menu;
+    the items' `still` field and the files stay (snacks still use theirs).
+
 Not yet: Staff (Task 15) and the nightly job (Task 16).
 
 ## 4. Exact next step
@@ -414,15 +450,14 @@ Not yet: Staff (Task 15) and the nightly job (Task 16).
 Task 14 is merged (pull request #19). Next, in this order, from the scroll-played product
 sequences plan (`docs/plans/2026-12-02-scroll-video-products.md`):
 
-1. **Task S3, the landing's hero sequence**: `task/s3-landing`, pull request #23 into `develop`,
-   in review after fix round 1. Its one red check is the Lighthouse budget on `/menu` (LCP just
-   over 2.5 s): the landing no longer pulls `SceneHost` into the first bundle, so `/menu` now
-   fetches it as a chunk of its own. S4 removes `SceneHost` from the menu.
-2. **Task S4, the menu's drink turns**, built on top of `task/s3-landing` (stacked), which turns
-   that check green again; S3 and S4 then merge in order.
-3. **Task S5, Brew's cup for the chosen milk.**
-4. **Task S6, removing the 3D** (three.js and the 3D source files the landing no longer uses).
-5. Then **Task 15, Staff** (plan Task 15): sign-in, the three lists and the demo entrance, on
+1. **Task S4, the menu's drink turns**: `task/s4-menu`, draft pull request #24 into `develop`,
+   with CI verifying (e2e and Lighthouse on `/menu`, which no longer loads `SceneHost` or three).
+   To look at in a browser: the drinks' turn direction and speed, and the turn buttons' place
+   under each drink on a short phone.
+2. **Task S5, Brew's cup for the chosen milk.**
+3. **Task S6, removing the 3D** (three.js, the 3D source files the landing and the menu no longer
+   use, the drink models and `npm run models`).
+4. Then **Task 15, Staff** (plan Task 15): sign-in, the three lists and the demo entrance, on
    `server/action.ts`'s patterns, `pool('demo')` for demo sessions, and `fail`/`MESSAGES`.
 
 `x-real-ip` can be trusted only behind Vercel, whose edge sets it. Anywhere else, the forms' test
@@ -448,7 +483,7 @@ The e2e tests do so on purpose; nothing off Vercel may rely on it as a limit.
 100 of them) and `public.idempotency_keys` rows older than 24 hours (each claim sweeps at most 100); the indexes on `window_start`, `created_at`,
 `night` and `expires_at` are there for it.
 
-The menu's frame times on a GPU (Task 10) and the brewed colours on a GPU (Task 11) are still to look at. "Lighthouse budget" is a required check on `main` and `develop` (the owner, 2026-11-27). Still open for the Content Security Policy when `vercel.json`
+The brewed colours on a GPU (Task 11) are still to look at (the menu's 3D, and with it its frame times, is gone). "Lighthouse budget" is a required check on `main` and `develop` (the owner, 2026-11-27). Still open for the Content Security Policy when `vercel.json`
 arrives: `'wasm-unsafe-eval'` in `script-src` for the meshopt decoder, and the sha256 of the one
 inline script in `index.html` (the hero poster's preload on `/`, added at build by
 `vite.config.ts`). Also the 16 px favicon in a real browser tab.

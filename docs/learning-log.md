@@ -737,3 +737,50 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
   the cup's rim. The film's box now sits a fifth of the screen to the right (its left edge faded)
   and the copy keeps to a 34% column on the left: the saucer spans 28% to 72% of the frame, so the
   column ends before the saucer on any screen at least 1.22 times as wide as it is tall.
+
+## 2026-12-02: The menu's drink turns (Task S4)
+
+**Decisions and why.**
+
+- **Each drink's turn comes from its own section.** The bar already wrote one progress for the
+  whole bar (`barProgress`, in drinks). Each drink maps it to its own turn with `mapStore`, once
+  round from the bar at `index − 0.5` (its section's top reaching the bottom of the screen, for a
+  section one screen tall) to `index + 1.5` (its foot leaving the top). Sections are at least a
+  screen tall, so that span always covers the whole time the drink can be seen. The value is
+  rounded to the frame before comparing, so the player hears of it only when the frame changes.
+- **The bar's progress runs on past the end.** It used to stop at the number of drinks, so the
+  last drink would have frozen three-quarters round while its section was still on screen. It now
+  runs on for one more section, as it already started a section early before the bar.
+- **Invert the mapping, not the clip.** The clips turn each drink to the left as they play (the
+  cup's handle comes round from the right to the front). A turn to the right, and scrolling down,
+  should match the old 3D bar (whose angle grew with the scroll and with "Turn right"), so both play
+  the clip backwards: the scroll maps to `1 − turn`, and the hand turn's offset is read negated, so a
+  drag to the right moves the drink's front to the right, under the finger.
+- **Only near drinks mount a player.** The drink on screen and its neighbours mount
+  `FrameSequence`; leaving unmounts it, which releases the frames. The others are a plain lazy
+  `<img>` of frame 0, at the same tier and in the same square, so the player arriving moves
+  nothing and fetches no new still. Under reduced motion every drink mounts the player, which is
+  then only its still and buttons, so every drink can still be stepped round.
+- **Wait for intent, as before.** Nothing of a drink is in the first paint; the page's largest
+  paint stays the heading and its text.
+
+**Concepts.**
+
+- A derived store that listens to its source only while it has listeners costs nothing for the
+  six drinks that are not playing: they never subscribe.
+- `useSyncExternalStore` with a do-nothing `subscribe` reads a store once and never re-renders
+  from it, which is how a reduced-motion drink avoids following the scroll at all.
+- `container-type: size` brings layout containment, which makes the element a stacking context:
+  a `z-index` inside it cannot lift a child above a sibling outside it. Letting the pointer through
+  the overlapping copy (`pointer-events: none` on the container, `auto` on its lines) keeps the
+  turn buttons reachable without changing what is painted on top.
+
+**Debugging lessons.**
+
+- A loader's `release` clears every image's `src`, so a test that wants to know which sequences
+  were asked for must record them before the player that asked goes away.
+
+**Questions to revisit.**
+
+- Whether one turn over two screens of scroll feels right, and whether the turn buttons under
+  each drink sit well on a short phone, were set without seeing the page; the owner should look.
