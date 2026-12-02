@@ -907,3 +907,70 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
   stayed. Whether to drop them is a small landing clean-up, not part of removing the 3D.
 - Three page tests still assert there is no `[data-scene-host]` on the page. They can never fail
   now; they were left as they are rather than weaken the suites in a removal.
+
+## 2026-12-02: Staff sign-in and the staff view (Task 15)
+
+**Decisions and why.**
+
+- **Sessions on the server, a random token in the cookie.** The cookie holds 32 random bytes and
+  nothing else; the database keeps only their SHA-256. Signing out deletes the row, so a copied
+  cookie stops working at once, which a signed token (a JWT) cannot do without a deny list. SHA-256
+  is enough here, unlike for passwords: the token has 256 bits of randomness, so there is nothing
+  to guess, and the lookup must be one indexed equality.
+- **A fixed 7 days, never renewed.** The privacy notice says staff sessions last 7 days; sliding
+  renewal would make that untrue.
+- **The same work for an unknown email.** Sign-in always runs one bcrypt compare: against the
+  staff member's hash, or against a dummy hash at the same cost. Without it, an unknown email
+  answers in microseconds and a known one in a quarter of a second, and the difference lists the
+  staff. The test counts the compares with a spy through the real handler instead of timing them:
+  timing tests are flaky on shared CI runners, and the property is "one compare each", not "about
+  equal milliseconds".
+- **The rate limit before bcrypt.** Every attempt counts, wrong or right, before the expensive
+  compare, so the limit also caps the CPU a guesser can spend.
+- **Who and when in the same statement as the status.** `update ... set status, status_changed_at =
+  now(), status_changed_by = $staff where id = $id and status = any($allowed)` makes the change and
+  its record one act, and the `status = any(...)` guard means a status never moves backwards even
+  if two staff press at once. Setting the status a record already has is a 204 that changes
+  nothing, so a double press is harmless.
+- **The app role narrowed.** 0001 gave the app role `UPDATE` on whole tables. Migration 0005 takes
+  that back on reservations and orders and grants only the three status columns: a bug in a
+  function now cannot rewrite a guest's name or an order's total.
+- **One place for the demo.** `recordsFor` in `server/staff.ts` decides which records a session may
+  touch. Task 16 changes that one function; until then a demo session gets none, so it can never
+  see real rows.
+
+**Concepts.**
+
+- bcrypt's cost is a power of two: cost 12 is 4096 rounds of its key setup. Tests use cost 4 to stay
+  quick; the dummy hash and production use 12. bcrypt reads only the first 72 bytes of a password,
+  so `create-staff` refuses longer ones rather than silently ignoring the rest.
+- `SameSite=Lax` keeps the cookie off another site's POST, and the `Origin` check refuses such a
+  POST even where a browser treats SameSite differently: two independent locks.
+- Column privileges: `GRANT UPDATE (a, b) ON t` lets a role change only those columns; `UPDATE ...
+  WHERE` also needs `SELECT` on the columns it reads, which the app role has.
+- React 19 places a `<meta>` rendered anywhere in a component into the document head, so a single
+  page can say `noindex` without touching `index.html`.
+
+**Security lessons.**
+
+- A sign-in reply must not say which half was wrong. The same 401 body for both, the same work for
+  both, and nothing in the log (the failure log names the error's kind and code only).
+- A cookie that scripts cannot read means the page cannot know whether it is signed in; it asks
+  `GET /api/staff/me` on arrival instead.
+- A terminal prompt for a password must mute the echo, and must not accept the password as an
+  argument (it would land in shell history and the process list).
+
+**Debugging lessons.**
+
+- A test's `afterEach` that removed React's hoisted `<meta>` from the head broke React's own
+  unmount (it tried to remove a node already gone). Leave elements React manages to React.
+- oxlint's React rules flag a ref written during render and a synchronous `setState` in an effect;
+  the fixes are a ref updated in an effect, and setting "loading" only from the retry button (the
+  first load starts in that state).
+
+**Questions to revisit.**
+
+- Per-account lockout on top of the per-visitor limit (a guesser spread over many networks is
+  limited only by bcrypt's cost today).
+- Whether staff want the lists to refresh on their own during service; today they load on arrival
+  and after each sign-in.
