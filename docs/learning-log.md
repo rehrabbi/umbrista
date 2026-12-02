@@ -723,9 +723,9 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
   (ScrollTrigger `top center` to `bottom center`), but a sticky element pins at the screen's
   edges. With the stage's whole height given back, it pinned half a screen after the hero had
   started and let go half a screen before it ended, so the first and last 15 frames played while
-  it slid. Giving back half its height, and adding half a screen after the last chapter (a box
-  inside the journey, since a sticky element stays within its parent's content and padding box
-  only up to its bottom edge), lines the pin up with the measurement.
+  it slid. Giving back half its height, and adding half a screen after the last chapter, lines the
+  pin up with the measurement. The half screen is a box inside the journey, not padding: a sticky
+  element stays inside its parent's content box, so bottom padding would not lengthen the pin.
 - **A dark film needs a dark page under it in both themes.** By day the page colour is light, so
   the stage and its scrim laid a grey wash over the night frames. Re-declaring the night colour
   roles on `.journey` keeps everything inside dark and its text light, because every colour there
