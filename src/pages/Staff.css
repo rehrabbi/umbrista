@@ -93,3 +93,9 @@
   padding-inline: var(--space-4);
   white-space: nowrap;
 }
+
+/* A row's header takes focus after its last action goes, so a keyboard user keeps their place. */
+.staff-table th[scope='row']:focus {
+  outline: 2px solid var(--color-signal);
+  outline-offset: -2px;
+}

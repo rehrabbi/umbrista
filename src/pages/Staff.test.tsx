@@ -243,6 +243,27 @@ describe('Staff, signed in', () => {
     expect(screen.queryByRole('button', { name: 'Seat UMB-FAST22' })).toBeNull()
   })
 
+  it('after seating, keeps focus on the row and announces the change politely', async () => {
+    server({ ...signedIn, 'POST /api/staff/update': () => reply(204) })
+    renderStaff()
+    const seat = await screen.findByRole('button', { name: 'Seat UMB-FAST22' })
+    seat.focus()
+    await userEvent.keyboard('{Enter}')
+    const header = await screen.findByRole('rowheader', { name: 'UMB-FAST22' })
+    await waitFor(() => expect(document.activeElement).toBe(header))
+    expect(within(screen.getByRole('status')).getByText('Table UMB-FAST22 seated.')).toBeInTheDocument()
+  })
+
+  it('after Ready, moves focus to the order’s next action and announces it', async () => {
+    server({ ...signedIn, 'POST /api/staff/update': () => reply(204) })
+    renderStaff()
+    const ready = await screen.findByRole('button', { name: 'Ready UMB-BREW22' })
+    ready.focus()
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Collected UMB-BREW22' })))
+    expect(within(screen.getByRole('status')).getByText('Order UMB-BREW22 ready.')).toBeInTheDocument()
+  })
+
   it('leaves the row as it was when the change is refused, and says so', async () => {
     server({ ...signedIn, 'POST /api/staff/update': () => reply(422, { error: 'Some details need another look.' }) })
     renderStaff()

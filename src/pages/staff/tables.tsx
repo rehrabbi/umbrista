@@ -4,6 +4,7 @@ import { formatTotal } from '../../../shared/money'
 import type { ListKind, NewStatus, OrderRow, ReservationRow, StatusKind, SubscriberRow } from '../../../shared/staff'
 import { changeStatus, fetchList } from '../../api/staff'
 import { Button } from '../../ui/Button'
+import { toast } from '../../ui/toast-store'
 import { nightLabel } from '../forms'
 
 /*
@@ -167,6 +168,36 @@ function StatusButton({
   )
 }
 
+/**
+ * Keeps a keyboard user's place after a status change, whose button then goes away: once the
+ * row shows its new status, focus moves to the row's next action, or else to the row's header.
+ * `changed()` is called when the server has said 204, before the row updates.
+ */
+function useKeptFocus(status: string) {
+  const header = useRef<HTMLTableCellElement>(null)
+  const actions = useRef<HTMLDivElement>(null)
+  /** The status the row had when a change was confirmed, until the row shows the new one. */
+  const from = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (from.current === null || from.current === status) return
+    from.current = null
+    const next = actions.current?.querySelector('button') ?? header.current
+    next?.focus()
+  }, [status])
+
+  const changed = useCallback(() => {
+    from.current = status
+  }, [status])
+
+  return { header, actions, changed }
+}
+
+/** Says a change aloud through the toasts' polite region ("Table UMB-7KQ2XD seated."). */
+function announce(message: string): void {
+  toast(message, { kind: 'success' })
+}
+
 function ReservationLine({
   reservation,
   tonight,
@@ -178,9 +209,12 @@ function ReservationLine({
   onSeated: () => void
   onError: OnError
 }) {
+  const { header, actions, changed } = useKeptFocus(reservation.status)
   return (
     <tr>
-      <th scope="row">{reservation.code}</th>
+      <th scope="row" ref={header} tabIndex={-1}>
+        {reservation.code}
+      </th>
       <td>{nightLabel(reservation.night, tonight)}</td>
       <td>{clockTime(new Date(reservation.arrivesAt))}</td>
       <td>{reservation.party}</td>
@@ -188,17 +222,23 @@ function ReservationLine({
       <td>{reservation.phone}</td>
       <td>{STATUS[reservation.status]}</td>
       <td>
-        {reservation.status === 'booked' ? (
-          <StatusButton
-            kind="reservations"
-            id={reservation.id}
-            code={reservation.code}
-            status="seated"
-            label="Seat"
-            onDone={onSeated}
-            onError={onError}
-          />
-        ) : null}
+        <div className="staff-actions" ref={actions}>
+          {reservation.status === 'booked' ? (
+            <StatusButton
+              kind="reservations"
+              id={reservation.id}
+              code={reservation.code}
+              status="seated"
+              label="Seat"
+              onDone={() => {
+                changed()
+                announce(`Table ${reservation.code} seated.`)
+                onSeated()
+              }}
+              onError={onError}
+            />
+          ) : null}
+        </div>
       </td>
     </tr>
   )
@@ -240,12 +280,27 @@ function OrderLine({
   onChanged: (status: OrderRow['status']) => void
   onError: OnError
 }) {
+  const { header, actions, changed } = useKeptFocus(order.status)
   const button = (status: 'ready' | 'collected', label: string) => (
-    <StatusButton kind="orders" id={order.id} code={order.code} status={status} label={label} onDone={() => onChanged(status)} onError={onError} />
+    <StatusButton
+      kind="orders"
+      id={order.id}
+      code={order.code}
+      status={status}
+      label={label}
+      onDone={() => {
+        changed()
+        announce(`Order ${order.code} ${status}.`)
+        onChanged(status)
+      }}
+      onError={onError}
+    />
   )
   return (
     <tr>
-      <th scope="row">{order.code}</th>
+      <th scope="row" ref={header} tabIndex={-1}>
+        {order.code}
+      </th>
       <td>{nightLabel(order.night, tonight)}</td>
       <td>{clockTime(new Date(order.pickupAt))}</td>
       <td>{order.name}</td>
@@ -262,7 +317,7 @@ function OrderLine({
       <td>{formatTotal(order.total)}</td>
       <td>{STATUS[order.status]}</td>
       <td>
-        <div className="staff-actions">
+        <div className="staff-actions" ref={actions}>
           {order.status === 'placed' ? button('ready', 'Ready') : null}
           {order.status !== 'collected' ? button('collected', 'Collected') : null}
         </div>
