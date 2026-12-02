@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OrderInput, ReservationInput, SubscriberInput, fieldErrors } from './schemas'
+import { OrderInput, ReservationInput, SubscriberInput, fieldErrors } from './schemas.js'
 
 const RESERVATION = { night: '2026-12-04', time: '21:30', party: 2, name: 'Ines Duarte', phone: '+351 912 345 678' }
 const ORDER = {

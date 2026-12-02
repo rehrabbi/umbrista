@@ -31,9 +31,12 @@ privacy notice are built, and so are the backend's foundation (the database sche
 demo dataset, input checks, rate limits and error replies) and Reserve, Order ahead and Join the
 list, with their functions. The site's earlier real-time 3D (three.js) has been removed in favour
 of the films. Staff sign-in and the staff view (tonight's reservations, orders and sign-ups, with
-seating and order status) are built (Task 15); the staff demo (the same view on invented records,
-with no account) and the nightly job that re-seeds it and deletes expired data are in review
-(Task 16). Next is the launch preparation (Task 17). There is no live site yet.
+seating and order status) are built (Task 15), and so are the staff demo (the same view on invented
+records, with no account) and the nightly job that re-seeds it and deletes expired data (Task 16).
+The deploy's code side is in review (Task 17): the functions load as native ES modules, and
+`vercel.json` sends the security headers, a strict Content Security Policy and the page rewrites,
+all checked in CI. Next is the first deploy, the owner's steps in [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
+There is no live site yet.
 
 ## Running it
 
@@ -43,12 +46,14 @@ You need Node 24 (see [`.nvmrc`](.nvmrc)).
 npm ci                            # install exactly what package-lock.json says
 npm run dev                       # development server with hot reload
 npm run build                     # type check, then build to dist/
-npm run preview                   # serve the built site locally
+node scripts/serve-with-headers.mjs # serve the built site as Vercel will, with vercel.json's headers and CSP
+npm run preview                   # serve the built site with Vite (no headers; every route gets the landing's preload)
 npm test                          # unit tests (Vitest)
 npm run lint                      # oxlint
 npm run media                     # rebuild public/media/ and src/media/manifest.ts from the local masters (needs ffmpeg)
 npm run frames -- --only <id>     # cut one product film from media-src/sequences/ into public/sequences/ (needs ffmpeg)
 npm run typecheck                 # tsc -b
+npm run check:functions           # compile api/ and import every function as Vercel's Node runtime does
 npx playwright install chromium   # once, then:
 npm run e2e                       # end-to-end smoke test (Playwright)
 npm run build && npx lhci autorun # Lighthouse budget on /, /menu and /visit (mobile): performance, LCP and CLS
@@ -61,6 +66,14 @@ adds a staff account (it asks for the password, hidden). `npm run seed-demo` res
 invented records (as the demo's role, through `DEMO_DATABASE_URL`). The database tests run when `TEST_DATABASE_URL` points at a
 local Postgres and skip, saying so, when it is unset. The full bring-up, roles and passwords
 included, is in [`docs/PROJECT-STATE.md`](docs/PROJECT-STATE.md), section 5.
+
+## Deploying
+
+The site deploys to Vercel (Hobby plan) with its database on Neon (free plan). `vercel.json` holds
+the security headers, the Content Security Policy, the page rewrites and the nightly cron; the
+functions in `api/` read `DATABASE_URL`, `DEMO_DATABASE_URL`, `RATE_LIMIT_SECRET` and `CRON_SECRET`
+from Vercel's environment. Setting up the accounts, the first deploy, the checks on a preview,
+rollback and data requests are in the [runbook](docs/RUNBOOK.md).
 
 ## Media
 
@@ -104,6 +117,7 @@ no trackers.
 - [Plan](docs/plans/2026-11-26-umbrista.md): the tasks, in order.
 - [Ways of working](docs/WAYS-OF-WORKING.md): the working agreement and branch model.
 - [Project state](docs/PROJECT-STATE.md): where things stand and the exact next step.
+- [Runbook](docs/RUNBOOK.md): deploying, checking a preview, rolling back, data requests.
 - [Contributing](CONTRIBUTING.md), [Security](SECURITY.md), [Code of conduct](CODE_OF_CONDUCT.md)
   and the [Changelog](CHANGELOG.md).
 

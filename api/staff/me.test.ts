@@ -1,10 +1,10 @@
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import { MESSAGES } from '../../server/http'
-import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../../server/test-db'
-import { call } from '../../server/test-http'
-import { addStaff, signedIn } from '../../server/test-staff'
-import { me } from './me'
+import { MESSAGES } from '../../server/http.js'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../../server/test-db.js'
+import { call } from '../../server/test-http.js'
+import { addStaff, signedIn } from '../../server/test-staff.js'
+import { me } from './me.js'
 
 const get = (handler: ReturnType<typeof me>, headers: Record<string, string> = {}) =>
   call(handler, null, { method: 'GET', key: null, url: '/api/staff/me', headers })

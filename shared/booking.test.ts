@@ -8,8 +8,8 @@ import {
   checkArrival,
   checkPickup,
   pickupSlots,
-} from './booking'
-import { cafeTime, openingWindow } from './hours'
+} from './booking.js'
+import { cafeTime, openingWindow } from './hours.js'
 
 // December in Calvessa: café time is UTC, and the café opens at about 17:14.
 const AFTERNOON = new Date('2026-12-01T14:00:00Z')
@@ -155,7 +155,7 @@ describe('portability', () => {
   it('imports only the café’s clock', () => {
     const source = readFileSync('shared/booking.ts', 'utf8')
     const imports = source.match(/^import .* from '(.+)'$/gm) ?? []
-    expect(imports).toEqual([expect.stringMatching(/from '\.\/hours'$/)])
+    expect(imports).toEqual([expect.stringMatching(/from '\.\/hours\.js'$/)])
     expect(source).not.toMatch(/\b(document|window|localStorage|navigator)\b/)
   })
 })

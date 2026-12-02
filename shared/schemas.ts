@@ -1,6 +1,6 @@
-import { z } from 'zod'
-import { BEANS, METHODS, MILKS, ROASTS } from './brew'
-import { MENU } from './menu'
+import { z } from './zod.js'
+import { BEANS, METHODS, MILKS, ROASTS } from './brew.js'
+import { MENU } from './menu.js'
 
 /*
  * What the forms send, checked the same way on the page and on the server. Every object is strict

@@ -1,10 +1,10 @@
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { isCode } from '../../shared/codes'
-import { MENU } from '../../shared/menu'
-import { OrderInput } from '../../shared/schemas'
-import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../test-db'
-import { insertOrder, priceOrder } from './orders'
+import { isCode } from '../../shared/codes.js'
+import { MENU } from '../../shared/menu.js'
+import { OrderInput } from '../../shared/schemas.js'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../test-db.js'
+import { insertOrder, priceOrder } from './orders.js'
 
 const lines = (value: unknown) => OrderInput.shape.lines.parse(value)
 

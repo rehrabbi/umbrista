@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-02 (Task 16).
+Last updated: 2026-12-02 (Task 17, the code parts).
 
 ## 1. Current stage
 
@@ -10,10 +10,12 @@ Last updated: 2026-12-02 (Task 16).
 `docs/specs/2026-12-01-scroll-video-products-design.md`), between Tasks 14 and 15: S1 (the frames),
 S2 (the `FrameSequence` player), S3 (the landing, pull request #23), S4 (the menu, #24) and S5
 (Brew's cup, #25) and S6 (removing the 3D, #26) are merged into `develop`; the site has no
-three.js left. Tasks 0 to 15 are merged into `develop`
+three.js left. Tasks 0 to 16 are merged into `develop`
 (Task 14, the forms, is pull request #19; Task 15, Staff, is #27, archived as
-`merged/task-15-staff`). **Task 16, the staff demo and the nightly job**, is in review as pull
-request #28, on `task/16-staff-demo`. Both `main` and `develop` are protected. The owner
+`merged/task-15-staff`; Task 16, the staff demo and the nightly job, is #28, archived as
+`merged/task-16-staff-demo`). **Task 17's code parts, the deploy preparation**, are in review as
+pull request #29, on `task/17-deploy-prep`; its account and deploy steps are the owner's
+([`RUNBOOK.md`](RUNBOOK.md)). Both `main` and `develop` are protected. The owner
 approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the landing's order and hero
 (section 2).
 
@@ -587,7 +589,7 @@ canvas (`src/sequence/`).
     database, signs out and checks the list is then 401. `e2e/api-server.ts` mounts the five staff
     functions.
 
-- Task 16 (pull request #28, in review): the staff demo and the nightly job.
+- Task 16 (pull request #28, merged, archived as `merged/task-16-staff-demo`): the staff demo and the nightly job.
   - **The dataset per session** (review M10): `server/repo/staff.ts` takes a `Dataset` (`public` or
     `demo`) and names its tables from a fixed map (`DATASETS`), never by rewriting SQL;
     `recordsFor(session, call)` in `server/staff.ts` returns `{ pool, dataset }`: the demo role's pool
@@ -674,15 +676,94 @@ canvas (`src/sequence/`).
     literally true. If exactness is wanted later, say "deleted within a day of passing these
     limits".
 
+- Task 17, the code parts (pull request #29, in review, on `task/17-deploy-prep`): the deploy
+  preparation. The owner's parts (Neon, Vercel, the role passwords, the environment, the first
+  deploy and its checks) are not done; they are written out in `docs/RUNBOOK.md`.
+  - **ES modules on Vercel (gate (a))**: every relative import in `api/`, `server/` and `shared/`
+    names its file with `.js`. `tsconfig.functions.json` checks that code with NodeNext resolution
+    (part of `tsc -b`), so a missing extension is a type error. `npm run check:functions` (CI's
+    "Lint and types" job) compiles it to `node_modules/.tmp/functions` and imports every function
+    with Node's own loader, failing on `ERR_MODULE_NOT_FOUND`. The front end still resolves
+    `shared/` with Vite's bundler resolution, which maps `.js` to the `.ts` file.
+  - **`vercel.json`**: on every route the Content Security Policy from the plan's Global
+    Constraints, verbatim, with nothing added; `Strict-Transport-Security` (two years,
+    subdomains, preload), `X-Content-Type-Options: nosniff`, `Referrer-Policy:
+    strict-origin-when-cross-origin`, a `Permissions-Policy` denying camera, microphone,
+    geolocation, payment and usb, `X-Frame-Options: DENY` and `Cross-Origin-Opener-Policy:
+    same-origin`. `X-Robots-Tag: noindex` on `/staff`, `/staff/(.*)` and `/api/staff/(.*)`
+    (gate (e)). A year's immutable cache on Vercel's hashed `/assets/` only; `/media/` and
+    `/sequences/`, whose names carry no content hash, get `public, max-age=86400,
+    stale-while-revalidate=604800` (review M1); `no-store` on `/api/`; pages keep Vercel's
+    default (revalidated every time). One rewrite: every path that is not a file and not under
+    `/api/`, `/assets/`, `/media/` or `/sequences/` goes to `/spa.html`, so a missing chunk, still or
+    frame is a 404, never the app's HTML cached under an asset's name (review I1). The cron is
+    unchanged.
+  - **The inline script is gone.** The build writes the page twice (`vite.config.ts`,
+    `preloadHeroPoster`): `index.html`, which Vercel serves at `/`, carries the hero poster's
+    preload as a plain `<link rel="preload" as="image">` (with the picture's own `imagesrcset` and
+    `imagesizes`, and `fetchpriority="high"`); `spa.html`, the same page without it, serves every
+    other route through the rewrite. Same effect as the script (the preload only on `/`), no
+    script, no hash in the CSP. `npm run preview` (Vite's own server) serves `index.html`
+    everywhere, so there every route gets the preload.
+  - **`scripts/serve-with-headers.mjs`** serves `dist/` with the headers and rewrites parsed from
+    `vercel.json` (no value repeated), with compression and byte ranges as on Vercel. The
+    Playwright site (4173) and the Lighthouse budget run on it; `e2e/api-server.ts` (the forms'
+    server, 4174) uses the same handler with the functions mounted. So CI exercises the real CSP.
+  - **`e2e/smoke.spec.ts`**: every route answers 200 with the exact CSP and the security headers,
+    its served HTML has no inline script, inline style or `style=`, the preload is on `/` only, and
+    the page reports no CSP violation (`securitypolicyviolation`) and no console error; `/staff`
+    carries `X-Robots-Tag: noindex`; `/api/staff/me` carries the CSP, noindex and `no-store`, and
+    answers POST with 405 and `Allow: GET`.
+  - **A real violation fixed**: zod 4 compiles object parsers with `new Function`, and first tries
+    whether it may; the CSP refuses it and Chrome reports even the caught try. `shared/zod.ts` sets
+    `z.config({ jitless: true })` before any schema is built, and `shared/schemas.ts` and
+    `shared/staff.ts` take `z` from it (tested in `shared/zod.test.ts`).
+  - **Methods**: `api/methods.test.ts` calls each deployed handler with every other method and
+    expects 405 with its `Allow`; a function added to `api/` without its line there fails.
+  - **Review fix round 1**: I1 and M1 above; the runbook sets role passwords with `psql`'s
+    `\password`, writes the demo role's string into `.env` before its password is dropped (seeding
+    stays optional), clears Windows clipboard history and checks cloud clipboard sync is off, and
+    checks protected previews in the browser (curl on production). Commit `3c860a4` has no bullet
+    body; it stays (no force-push).
+  - **Parked from the review** (follow-ups, none blocking the deploy):
+    - **The smoke test's `/api/` exception (M2).** `e2e/smoke.spec.ts` ignores every "Failed to
+      load resource" under `/api/` on the site-only server (4173), which has no functions. It hides
+      no CSP violation (those go through their own listener), but a page that calls a missing
+      endpoint on load would pass, and `/staff` is tested with a 404 where production answers 401.
+      Better: drop the exception and answer only `/api/staff/me` with a 401 through `page.route`
+      in the `/staff` case.
+    - **CSP checks stop at page load (M3).** The listener is read at the `load` event, so the
+      landing's deferred loops, the frames after the intent gate and anything later are covered
+      only by the other specs' console checks and Lighthouse. Better: register the
+      `securitypolicyviolation` init script in a shared fixture every spec uses, or scroll the
+      landing and wait for the delayed media before reading it.
+    - **Nothing enforces `z` from `shared/zod.ts` (M4).** A browser module that imports `zod`
+      directly and is evaluated first would bring the eval probe back. Better: an oxlint
+      `no-restricted-imports` rule for `zod` in `src/` and `shared/`, except `shared/zod.ts`.
+    - **`engines.node` is `>=24` (M5).** Vercel reads a range as its newest major and warns that it
+      will move to a new major by itself. Pin it to `24.x` (and `.nvmrc` stays 24).
+    - **The CI functions check is not Vercel's compiler (M8).** `check:functions` compiles with
+      `tsconfig.functions.json` through `tsc`; `@vercel/node` compiles each function itself, with
+      the root `tsconfig.json`. Missing extensions are fully covered (the specifiers are the same
+      either way), but module format or type-only import elision could differ. The first preview's
+      `/api/staff/me` answering 401 is the sign-off for gate (a) (`docs/RUNBOOK.md` section 4).
+    - **A 404 under `/assets/` may carry the year-long cache.** Header rules match the request
+      path, so if Vercel sends them on a miss, a browser could keep a missing chunk's 404 for a
+      year, which bites after an Instant Rollback. Checked on the first preview (runbook section 4,
+      step 3); if it does, shorten the `/assets/` rule. A `vite:preloadError` listener that reloads
+      once would also let stale tabs recover after any deploy.
+
 ## 4. Exact next step
 
-1. **Task 16**: review and merge pull request #28, then archive the branch as
-   `merged/task-16-staff-demo`.
-2. **Task 17, the launch preparation** (plan Task 17), with the gates below. For the demo and the
-   nightly job, set in Vercel's environment `DEMO_DATABASE_URL` (the demo role's pooled Neon
-   connection string; give `umbrista_demo` its password out of band, as `umbrista_app`) and a random
-   `CRON_SECRET` of at least 16 characters, apply migration 0006, run `npm run seed-demo` once, and
-   check after the first night that the cron ran (Vercel's cron log; the function logs only counts).
+1. **Task 17, the code parts**: review and merge pull request #29, then archive the branch as
+   `merged/task-17-deploy-prep`.
+2. **Task 17, the owner's steps**, in [`RUNBOOK.md`](RUNBOOK.md): the Neon project and migrations
+   (0001 to 0006, as the owner role), the passwords of `umbrista_app` and `umbrista_demo`, the
+   Vercel project linked to the repository with `main` as production, the four environment
+   variables (`DATABASE_URL`, `DEMO_DATABASE_URL`, `RATE_LIMIT_SECRET`, `CRON_SECRET`) for
+   production and preview, the first staff account, `npm run seed-demo` once, the preview checks
+   (gate (f)), the privacy lede (gate (c)) and, after the first night, one confirmed cron run
+   (gates (b) and (d)). Gates (a) and (e) are done in code.
 
 **Browser checks for the owner**, parked from S4 and S5:
 
@@ -709,7 +790,8 @@ The e2e tests do so on purpose; nothing off Vercel may rely on it as a limit.
 
 **Task 17 gates** (the Task 14 review): each must be done before the first deploy.
 
-- (a) **ESM imports.** The relative imports in `api/`, `server/` and `shared/` have no file
+- (a) **ESM imports.** *Done (pull request #29; proved in CI by `npm run check:functions`; a
+  preview deploy will prove it on Vercel itself).* The relative imports in `api/`, `server/` and `shared/` have no file
   extensions, in an ESM package (`"type": "module"`). Vercel's Node runtime will fail with
   `ERR_MODULE_NOT_FOUND`. Add `.js` extensions and `moduleResolution: "nodenext"` for that code,
   and prove it with `vercel build` or a preview deploy. The functions also need `DATABASE_URL` and
@@ -727,7 +809,7 @@ The e2e tests do so on purpose; nothing off Vercel may rely on it as a limit.
   by the nightly job; the same holds for "30 days after their night" and the 24-hour lines. The
   privacy notice's retention (and its sentence that a job deletes them every night) is true only
   once the job runs on Vercel with its cron and `CRON_SECRET` set (with (b)).
-- (e) **`noindex` for the staff page in the headers** (review M5). The page sets `<meta
+- (e) **`noindex` for the staff page in the headers** (review M5). *Done (pull request #29).* The page sets `<meta
   name="robots" content="noindex">` with script only. When `vercel.json` lands, send
   `X-Robots-Tag: noindex` for `/staff` and `/api/staff/*` too.
 - (f) **A real sign-in on the preview.** Staff POSTs compare `Origin` with the `Host` header
@@ -739,10 +821,11 @@ The e2e tests do so on purpose; nothing off Vercel may rely on it as a limit.
 100 of them) and `public.idempotency_keys` rows older than 24 hours (each claim sweeps at most
 100); the indexes on `window_start`, `created_at`, `night` and `expires_at` serve it.
 
-"Lighthouse budget" is a required check on `main` and `develop` (the owner, 2026-11-27). Still open
-for the Content Security Policy when `vercel.json` arrives: the sha256 of the one inline script in
-`index.html` (the hero poster's preload on `/`, added at build by `vite.config.ts`). With the meshopt
-decoder gone, `script-src` no longer needs `'wasm-unsafe-eval'`. Also the 16 px favicon in a real
+"Lighthouse budget" is a required check on `main` and `develop` (the owner, 2026-11-27). The one
+inline script in `index.html` (the hero poster's preload on `/`) is gone: the build writes the
+preload as a plain `<link>` into `index.html` and serves every other route `spa.html` (Task 17), so
+the CSP is the Global Constraints' string with no hash and no deviation. With the meshopt decoder
+gone, `script-src` needs no `'wasm-unsafe-eval'` either. Still open: the 16 px favicon in a real
 browser tab.
 
 ## 5. Bring-up on a new machine

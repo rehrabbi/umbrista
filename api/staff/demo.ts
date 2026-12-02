@@ -1,8 +1,8 @@
-import { ensureDemo } from '../../server/demo'
-import { BodyError, MESSAGES, fail, noContent, readJson } from '../../server/http'
-import { hit, visitorKey } from '../../server/ratelimit'
-import { createSession, endSession, sessionCookie } from '../../server/session'
-import { staffFunction, type StaffDeps } from '../../server/staff'
+import { ensureDemo } from '../../server/demo.js'
+import { BodyError, MESSAGES, fail, noContent, readJson } from '../../server/http.js'
+import { hit, visitorKey } from '../../server/ratelimit.js'
+import { createSession, endSession, sessionCookie } from '../../server/session.js'
+import { staffFunction, type StaffDeps } from '../../server/staff.js'
 
 /** Demo sessions a visitor may start in an hour. */
 const STARTS = 20

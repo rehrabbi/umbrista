@@ -1,8 +1,8 @@
 import type pg from 'pg'
-import { addNights, cafeNight, cafeTime } from '../shared/hours'
-import type { OrderInput } from '../shared/schemas'
-import type { Queryable } from './ratelimit'
-import { priceOrder, type PricedLine } from './repo/orders'
+import { addNights, cafeNight, cafeTime } from '../shared/hours.js'
+import type { OrderInput } from '../shared/schemas.js'
+import type { Queryable } from './ratelimit.js'
+import { priceOrder, type PricedLine } from './repo/orders.js'
 
 /*
  * The staff demo's dataset (plan Task 16): a fixed seed of invented records for the café night

@@ -1,9 +1,9 @@
 import pg from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MESSAGES } from '../server/http'
-import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../server/test-db'
-import { call } from '../server/test-http'
-import { subscribers } from './subscribers'
+import { MESSAGES } from '../server/http.js'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../server/test-db.js'
+import { call } from '../server/test-http.js'
+import { subscribers } from './subscribers.js'
 
 const TEST_SECRET = 'test-only-'.padEnd(48, 'x')
 

@@ -1,11 +1,11 @@
 import pg from 'pg'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MESSAGES } from '../../server/http'
-import { hashToken } from '../../server/session'
-import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../../server/test-db'
-import { call } from '../../server/test-http'
-import { addStaff, signedIn } from '../../server/test-staff'
-import { list } from './list'
+import { MESSAGES } from '../../server/http.js'
+import { hashToken } from '../../server/session.js'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../../server/test-db.js'
+import { call } from '../../server/test-http.js'
+import { addStaff, signedIn } from '../../server/test-staff.js'
+import { list } from './list.js'
 
 /** 21:05 café time on Tuesday 1 December 2026: tonight is the night of 1 December. */
 const EVENING = new Date('2026-12-01T21:05:00Z')

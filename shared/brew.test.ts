@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { MENU } from './menu'
+import { MENU } from './menu.js'
 import {
   BEANS,
   CREMA_DARK,
@@ -13,7 +13,7 @@ import {
   brewName,
   brewPrice,
   type BrewChoice,
-} from './brew'
+} from './brew.js'
 
 /** Every choice a visitor can make. */
 function everyChoice(): BrewChoice[] {

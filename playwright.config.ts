@@ -20,7 +20,9 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: `npm run build && npm run preview -- --port ${port} --strictPort`,
+      // The built site with vercel.json's headers and rewrites, so every test runs under the real
+      // Content Security Policy (scripts/serve-with-headers.mjs).
+      command: `npm run build && node scripts/serve-with-headers.mjs --port ${port}`,
       url: `http://localhost:${port}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

@@ -1,12 +1,12 @@
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { isCode } from '../shared/codes'
-import { addNights, cafeTime, openingWindow } from '../shared/hours'
-import { OrderInput, ReservationInput, SubscriberInput } from '../shared/schemas'
-import { DEMO_INPUTS, DEMO_MARKER, demoSeed, ensureDemo, seedDemo, type DemoSeed } from './demo'
-import type { Queryable } from './ratelimit'
-import { priceOrder } from './repo/orders'
-import { createTestDatabase, sqlState, suiteName, testDatabaseUrl, testPool, type TestDatabase } from './test-db'
+import { isCode } from '../shared/codes.js'
+import { addNights, cafeTime, openingWindow } from '../shared/hours.js'
+import { OrderInput, ReservationInput, SubscriberInput } from '../shared/schemas.js'
+import { DEMO_INPUTS, DEMO_MARKER, demoSeed, ensureDemo, seedDemo, type DemoSeed } from './demo.js'
+import type { Queryable } from './ratelimit.js'
+import { priceOrder } from './repo/orders.js'
+import { createTestDatabase, sqlState, suiteName, testDatabaseUrl, testPool, type TestDatabase } from './test-db.js'
 
 /** 21:05 café time on Tuesday 1 December 2026: tonight is the night of 1 December. */
 const EVENING = new Date('2026-12-01T21:05:00Z')

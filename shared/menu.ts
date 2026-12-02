@@ -3,7 +3,7 @@
  * hundredths of a crown (shared/money.ts). Pure, with no runtime imports: the server prices orders from it.
  */
 
-import type { SequenceId } from '../src/sequence/manifest'
+import type { SequenceId } from '../src/sequence/manifest.js'
 
 export type MenuCategory = 'coffee' | 'night-drinks' | 'small-plates'
 

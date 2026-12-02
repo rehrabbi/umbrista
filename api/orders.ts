@@ -1,7 +1,7 @@
-import { checkPickup } from '../shared/booking'
-import { OrderInput } from '../shared/schemas'
-import { action, type ActionDeps } from '../server/action'
-import { insertOrder, priceOrder, type NewOrder } from '../server/repo/orders'
+import { checkPickup } from '../shared/booking.js'
+import { OrderInput } from '../shared/schemas.js'
+import { action, type ActionDeps } from '../server/action.js'
+import { insertOrder, priceOrder, type NewOrder } from '../server/repo/orders.js'
 
 /**
  * POST /api/orders: an order for pickup tonight, priced by the server from the menu and the bar's

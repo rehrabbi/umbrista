@@ -54,11 +54,18 @@ Run what CI runs so nothing fails after the fact:
 ```bash
 npm run lint        # oxlint
 npm run typecheck   # tsc -b
+npm run check:functions   # every function in api/ loads as a native ES module, as on Vercel
 npm test            # Vitest unit tests
 npm run build       # type check, then the production build
-npm run e2e         # Playwright smoke test against the built site
-npx lhci autorun    # Lighthouse budget on / (after npm run build): performance >= 0.9, LCP < 2.5 s, CLS < 0.05
+npm run e2e         # Playwright tests against the built site, served with vercel.json's headers and CSP
+npx lhci autorun    # Lighthouse budget on /, /menu and /visit (after npm run build): performance >= 0.9, LCP < 2.5 s, CLS < 0.05
 ```
+
+Relative imports in `api/`, `server/` and `shared/` name their file with the `.js` extension
+(`import { pool } from './db.js'`): Vercel runs the functions as native ES modules, which find a
+file only by its exact name. `tsc -b` checks that code with NodeNext resolution, so a missing
+extension is a type error. No page may need an inline script or style, or eval: the Content
+Security Policy in `vercel.json` refuses them, and the end-to-end tests fail on any violation.
 
 A clean build only proves the code compiles, so also open the page and use what you changed.
 Then check that no secret, `.env` file or build artifact is in the diff and that the documentation

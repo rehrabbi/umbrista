@@ -1,6 +1,6 @@
 import { Readable } from 'node:stream'
 import { describe, expect, it } from 'vitest'
-import { BodyError, MAX_BODY, MESSAGES, fail, json, noContent, readJson, sameOrigin, type ApiRequest, type Reply } from './http'
+import { BodyError, MAX_BODY, MESSAGES, fail, json, noContent, readJson, sameOrigin, type ApiRequest, type Reply } from './http.js'
 
 /** A stand-in for the function's response: records what was set and sent. */
 function reply(): Reply & { headers: Record<string, string>; body: string } {

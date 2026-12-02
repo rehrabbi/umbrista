@@ -1,7 +1,7 @@
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../test-db'
-import { addSubscriber } from './subscribers'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../test-db.js'
+import { addSubscriber } from './subscribers.js'
 
 const url = testDatabaseUrl()
 

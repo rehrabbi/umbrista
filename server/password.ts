@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs'
-import { MAX_PASSWORD } from '../shared/staff'
+import { MAX_PASSWORD } from '../shared/staff.js'
 
 /*
  * Staff passwords: bcrypt, at cost 12. Only the hash is stored (public.staff.password_hash); the

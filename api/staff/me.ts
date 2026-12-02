@@ -1,7 +1,7 @@
-import type { StaffMe } from '../../shared/staff'
-import { MESSAGES, fail, json } from '../../server/http'
-import { staffName } from '../../server/repo/staff'
-import { signedInFunction, type StaffDeps } from '../../server/staff'
+import type { StaffMe } from '../../shared/staff.js'
+import { MESSAGES, fail, json } from '../../server/http.js'
+import { staffName } from '../../server/repo/staff.js'
+import { signedInFunction, type StaffDeps } from '../../server/staff.js'
 
 /** The name a demo session goes by (api/staff/demo.ts starts one). */
 const DEMO_NAME = 'Demo'

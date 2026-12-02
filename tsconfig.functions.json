@@ -1,0 +1,24 @@
+{
+  // The serverless functions (api/) and everything they import (server/, shared/), checked the way
+  // Vercel's Node runtime loads them: as native ES modules, where a relative import must name its
+  // file with the .js extension. A missing extension is a type error here, not a crash on deploy.
+  // npm run check:functions compiles this project and imports every function to prove it.
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.functions.tsbuildinfo",
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rootDir": ".",
+    "types": ["node"],
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["api", "server", "shared"]
+}

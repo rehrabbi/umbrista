@@ -1,10 +1,10 @@
 import pg from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEMO_MARKER, demoSeed } from '../../server/demo'
-import { MESSAGES } from '../../server/http'
-import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../../server/test-db'
-import { call } from '../../server/test-http'
-import { authorized, nightly } from './nightly'
+import { DEMO_MARKER, demoSeed } from '../../server/demo.js'
+import { MESSAGES } from '../../server/http.js'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../../server/test-db.js'
+import { call } from '../../server/test-http.js'
+import { authorized, nightly } from './nightly.js'
 
 /** Test only: a throwaway cron secret. */
 const SECRET = 'test-only-cron-secret-'.padEnd(40, 'x')

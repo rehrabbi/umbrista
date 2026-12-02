@@ -1,6 +1,6 @@
-import { BodyError, MESSAGES, fail, noContent, readJson } from '../../server/http'
-import { CLEARED_COOKIE, endSession } from '../../server/session'
-import { staffFunction, type StaffDeps } from '../../server/staff'
+import { BodyError, MESSAGES, fail, noContent, readJson } from '../../server/http.js'
+import { CLEARED_COOKIE, endSession } from '../../server/session.js'
+import { staffFunction, type StaffDeps } from '../../server/staff.js'
 
 /**
  * POST /api/staff/logout `{}`: deletes the session, if there is one, and clears the cookie. 204,

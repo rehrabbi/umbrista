@@ -1,5 +1,5 @@
-import type { Queryable } from '../ratelimit'
-import { withNewCode } from './codes'
+import type { Queryable } from '../ratelimit.js'
+import { withNewCode } from './codes.js'
 
 /** A reservation the café's hours have already accepted (shared/booking.ts). */
 export interface NewReservation {

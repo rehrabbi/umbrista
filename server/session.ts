@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { IncomingHttpHeaders } from 'node:http'
-import { pool } from './db'
-import type { Queryable } from './ratelimit'
+import { pool } from './db.js'
+import type { Queryable } from './ratelimit.js'
 
 /*
  * Server-side sessions for the staff view (plan Task 15) and its demo (plan Task 16, api/staff/demo.ts).

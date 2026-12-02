@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { isCode } from '../../shared/codes'
-import { withNewCode } from './codes'
+import { isCode } from '../../shared/codes.js'
+import { withNewCode } from './codes.js'
 
 const clash = () => Object.assign(new Error('duplicate key value violates unique constraint "orders_code_key"'), {
   code: '23505',

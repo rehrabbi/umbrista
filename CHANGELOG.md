@@ -9,6 +9,16 @@ once the whole site is built.
 
 ### Added
 
+- Security headers on every page and function, for the first deploy (`vercel.json`): a strict
+  Content Security Policy (only the site's own scripts, styles, fonts and connections; no inline
+  script or style and no eval), HSTS, `nosniff`, a strict referrer policy, a permissions policy
+  that turns off camera, microphone, location, payment and USB, and no framing. The staff page and
+  the staff functions also ask search engines not to index them. Hashed scripts, styles and fonts
+  are cached for a year, the photographs, loops and frames for a day; the functions' replies are
+  never cached, and a missing file is a plain 404, never the app's page.
+- A runbook for the deploy (`docs/RUNBOOK.md`): the Neon and Vercel setup, the secrets by name
+  only, the checks on a preview, rollback and data requests.
+
 - The staff demo, at `/staff`: "Try the staff view" opens the same staff view on invented records,
   with no account and no password, for 2 hours. A banner on the demo screen says it is the demo,
   and "Leave the demo" ends it. A demo session reads and changes only the demo's own records,
@@ -126,6 +136,11 @@ once the whole site is built.
   below 0.05, median of five runs.
 
 ### Changed
+
+- The landing hero's image is preloaded by a plain link in the page instead of a small inline
+  script, so the Content Security Policy needs no exception; every other page is served without it.
+- The forms check their fields without compiling code at run time, which the Content Security
+  Policy refuses.
 
 - The demo's database role may now change only a demo record's status and who changed it and when
   (migration 0006); it could change any column of the demo tables before. It also can no longer run

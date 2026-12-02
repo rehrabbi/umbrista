@@ -1,12 +1,12 @@
 import pg from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { BOOKING_MESSAGES } from '../shared/booking'
-import { isCode } from '../shared/codes'
-import { MENU } from '../shared/menu'
-import { MESSAGES } from '../server/http'
-import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../server/test-db'
-import { call } from '../server/test-http'
-import { orders } from './orders'
+import { BOOKING_MESSAGES } from '../shared/booking.js'
+import { isCode } from '../shared/codes.js'
+import { MENU } from '../shared/menu.js'
+import { MESSAGES } from '../server/http.js'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../server/test-db.js'
+import { call } from '../server/test-http.js'
+import { orders } from './orders.js'
 
 const TEST_SECRET = 'test-only-'.padEnd(48, 'x')
 /** 00:20 café time on 2 December 2026: still the café night of 1 December. */

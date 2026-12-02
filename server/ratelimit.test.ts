@@ -1,7 +1,7 @@
 import pg from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { RateLimitUnavailable, hit, visitorKey } from './ratelimit'
-import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from './test-db'
+import { RateLimitUnavailable, hit, visitorKey } from './ratelimit.js'
+import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from './test-db.js'
 
 /** A secret for these tests only; production's lives in Vercel's environment. */
 const TEST_SECRET = 'test-only-'.padEnd(48, 'x')
