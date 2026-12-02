@@ -367,6 +367,11 @@ describe('FrameSequence', () => {
     expect(onTheirWay.length).toBeGreaterThan(0)
     act(() => setIntersecting(figure, false))
     expect(onTheirWay.every((image) => image.onload === null)).toBe(true)
+    // The canvas's own pixels go too; the still underneath shows instead.
+    const canvas = figure.querySelector('canvas')!
+    expect(canvas.width).toBe(0)
+    expect(canvas.height).toBe(0)
+    expect(figure).not.toHaveAttribute('data-frame')
     // Far away it no longer follows the store.
     act(() => progress.set(0.5))
     expect(frames.size).toBe(0)
@@ -378,6 +383,7 @@ describe('FrameSequence', () => {
     flush()
     expect(lastDrawn()).toBe(thirty)
     expect(figure).toHaveAttribute('data-frame', '30')
+    expect(canvas.width).toBeGreaterThan(0)
   })
 
   it('under reduced motion shows only the still and never follows the store', () => {

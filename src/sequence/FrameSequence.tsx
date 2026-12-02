@@ -261,6 +261,11 @@ function play({ figure, canvas, context, id, tier, progress, offset, fit, onRead
     cancelAnimationFrame(raf)
     raf = 0
     drawn = null
+    // Free the canvas's own pixels as well; the still underneath shows until it draws again.
+    canvas.width = 0
+    canvas.height = 0
+    measured = false
+    delete figure.dataset.frame
   }
 
   const resized = () => {
