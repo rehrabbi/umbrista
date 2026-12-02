@@ -44,6 +44,11 @@ export default function Privacy() {
           <dd>What you ordered, the pickup time, your name, your phone number, and the order code.</dd>
           <dt>Sign-ups</dt>
           <dd>The email address you give to join the list, and nothing else.</dd>
+          <dt>Staff accounts</dt>
+          <dd>
+            For each member of staff, their name, email address and a bcrypt hash of their password, never the password
+            itself, kept until the account is removed.
+          </dd>
           <dt>Staff and demo sessions</dt>
           <dd>
             When someone signs in to the staff page, or tries its demo, a random session code in a cookie that scripts
