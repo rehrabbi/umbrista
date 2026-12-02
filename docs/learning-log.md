@@ -1112,8 +1112,22 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
 
 **Questions to revisit.**
 
-- Media under `/media/` and `/sequences/` is cached as immutable, as decided, but its file names
-  carry no content hash: a re-cut film or re-encoded still must get a new name (or the cache rule
-  must change), or returning visitors keep the old one for a year.
+- Media under `/media/` and `/sequences/` was first cached as immutable, but its file names carry no
+  content hash. The review changed it to a day with a week's stale-while-revalidate; content-hashed
+  media names would let it go back to a year.
 - Previews and production share one Neon database at launch. A Neon branch for previews would keep
   test bookings out of the real tables.
+
+**Review fix round 1 (same day).**
+
+- **A rewrite must not answer for assets.** Header rules match the request path, not the file
+  served, so a missing `/assets/Menu-old.js` rewritten to `spa.html` came back as 200 HTML marked
+  immutable for a year. After an Instant Rollback the old page asks for that chunk again and the
+  browser serves the stored HTML. The rewrite now leaves `/assets/`, `/media/` and `/sequences/`
+  alone, so a miss there is a 404.
+- **Clearing the clipboard is not clearing its history.** `Set-Clipboard` replaces the current item
+  only; Windows 11's clipboard history (Win+V) and cloud sync keep the rest. The runbook now clears
+  the history and checks sync is off, and sets role passwords with `psql`'s `\password`, which
+  sends a SCRAM hash and leaves nothing in a query history.
+- **A runbook is code too.** One step dropped a password that a later step needed; reading the
+  steps in order, as the owner will, found it.

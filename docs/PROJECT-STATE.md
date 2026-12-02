@@ -691,9 +691,13 @@ canvas (`src/sequence/`).
     strict-origin-when-cross-origin`, a `Permissions-Policy` denying camera, microphone,
     geolocation, payment and usb, `X-Frame-Options: DENY` and `Cross-Origin-Opener-Policy:
     same-origin`. `X-Robots-Tag: noindex` on `/staff`, `/staff/(.*)` and `/api/staff/(.*)`
-    (gate (e)). A year's immutable cache on `/assets/`, `/sequences/` and `/media/`;
-    `no-store` on `/api/`; pages keep Vercel's default (revalidated every time). One rewrite:
-    every path outside `/api/` that is not a file goes to `/spa.html`. The cron is unchanged.
+    (gate (e)). A year's immutable cache on Vercel's hashed `/assets/` only; `/media/` and
+    `/sequences/`, whose names carry no content hash, get `public, max-age=86400,
+    stale-while-revalidate=604800` (review M1); `no-store` on `/api/`; pages keep Vercel's
+    default (revalidated every time). One rewrite: every path that is not a file and not under
+    `/api/`, `/assets/`, `/media/` or `/sequences/` goes to `/spa.html`, so a missing chunk, still or
+    frame is a 404, never the app's HTML cached under an asset's name (review I1). The cron is
+    unchanged.
   - **The inline script is gone.** The build writes the page twice (`vite.config.ts`,
     `preloadHeroPoster`): `index.html`, which Vercel serves at `/`, carries the hero poster's
     preload as a plain `<link rel="preload" as="image">` (with the picture's own `imagesrcset` and
@@ -716,6 +720,38 @@ canvas (`src/sequence/`).
     `shared/staff.ts` take `z` from it (tested in `shared/zod.test.ts`).
   - **Methods**: `api/methods.test.ts` calls each deployed handler with every other method and
     expects 405 with its `Allow`; a function added to `api/` without its line there fails.
+  - **Review fix round 1**: I1 and M1 above; the runbook sets role passwords with `psql`'s
+    `\password`, writes the demo role's string into `.env` before its password is dropped (seeding
+    stays optional), clears Windows clipboard history and checks cloud clipboard sync is off, and
+    checks protected previews in the browser (curl on production). Commit `3c860a4` has no bullet
+    body; it stays (no force-push).
+  - **Parked from the review** (follow-ups, none blocking the deploy):
+    - **The smoke test's `/api/` exception (M2).** `e2e/smoke.spec.ts` ignores every "Failed to
+      load resource" under `/api/` on the site-only server (4173), which has no functions. It hides
+      no CSP violation (those go through their own listener), but a page that calls a missing
+      endpoint on load would pass, and `/staff` is tested with a 404 where production answers 401.
+      Better: drop the exception and answer only `/api/staff/me` with a 401 through `page.route`
+      in the `/staff` case.
+    - **CSP checks stop at page load (M3).** The listener is read at the `load` event, so the
+      landing's deferred loops, the frames after the intent gate and anything later are covered
+      only by the other specs' console checks and Lighthouse. Better: register the
+      `securitypolicyviolation` init script in a shared fixture every spec uses, or scroll the
+      landing and wait for the delayed media before reading it.
+    - **Nothing enforces `z` from `shared/zod.ts` (M4).** A browser module that imports `zod`
+      directly and is evaluated first would bring the eval probe back. Better: an oxlint
+      `no-restricted-imports` rule for `zod` in `src/` and `shared/`, except `shared/zod.ts`.
+    - **`engines.node` is `>=24` (M5).** Vercel reads a range as its newest major and warns that it
+      will move to a new major by itself. Pin it to `24.x` (and `.nvmrc` stays 24).
+    - **The CI functions check is not Vercel's compiler (M8).** `check:functions` compiles with
+      `tsconfig.functions.json` through `tsc`; `@vercel/node` compiles each function itself, with
+      the root `tsconfig.json`. Missing extensions are fully covered (the specifiers are the same
+      either way), but module format or type-only import elision could differ. The first preview's
+      `/api/staff/me` answering 401 is the sign-off for gate (a) (`docs/RUNBOOK.md` section 4).
+    - **A 404 under `/assets/` may carry the year-long cache.** Header rules match the request
+      path, so if Vercel sends them on a miss, a browser could keep a missing chunk's 404 for a
+      year, which bites after an Instant Rollback. Checked on the first preview (runbook section 4,
+      step 3); if it does, shorten the `/assets/` rule. A `vite:preloadError` listener that reloads
+      once would also let stale tabs recover after any deploy.
 
 ## 4. Exact next step
 
