@@ -34,7 +34,13 @@ describe('frameFor', () => {
     expect(frameFor(NaN, 0, 60, true)).toBe(0)
     expect(frameFor(NaN, 0, 60, false)).toBe(0)
     expect(frameFor(0.5, NaN, 60, true)).toBe(30)
-    expect(frameFor(Infinity, 0, 60, false)).toBe(0)
+  })
+
+  it('takes an endless progress to a clip’s end, and a loop’s first frame', () => {
+    expect(frameFor(Infinity, 0, 60, false)).toBe(59)
+    expect(frameFor(-Infinity, 0, 60, false)).toBe(0)
+    expect(frameFor(Infinity, 0, 60, true)).toBe(0)
+    expect(frameFor(-Infinity, 0, 60, true)).toBe(0)
   })
 
   it('every frame is reachable once round a turn, with none repeated or skipped', () => {

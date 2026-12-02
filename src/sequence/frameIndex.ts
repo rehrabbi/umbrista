@@ -21,9 +21,11 @@ export function wrapIndex(index: number, count: number, loop: boolean): number {
 
 /**
  * The frame for a scroll `progress` (0..1) plus a turn `offset` in frames: wrapped when the
- * sequence loops, clamped to 0..count−1 when it does not. A missing progress is the first frame.
+ * sequence loops, clamped to 0..count−1 when it does not. A missing (NaN) progress is the first
+ * frame; an endless one is a clip's end (+∞ the last frame, −∞ the first) and a loop's first frame.
  */
 export function frameFor(progress: number, offset: number, count: number, loop: boolean): number {
+  if (!loop && (progress === Infinity || progress === -Infinity)) return progress > 0 ? Math.max(0, count - 1) : 0
   const span = loop ? count : count - 1
   const index = Math.round(finite(progress) * span + finite(offset))
   return wrapIndex(index, count, loop)
