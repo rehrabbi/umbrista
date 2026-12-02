@@ -97,6 +97,15 @@ once the whole site is built.
 
 ### Changed
 
+- Brew-your-own's cup is now a product film of the cup, turned by hand: a sideways drag, the arrow
+  keys, or "Turn your cup left" and "Turn your cup right". It shows the chosen milk: the espresso's
+  crema with no milk, a spot of foam blooming through it, or a rosetta for whole or oat milk. The
+  beans, the roast and the method change the description and the price, not the picture. A new milk
+  fades the old cup into the new one at the same angle; with reduced motion the cup is a still,
+  stepped by its buttons, and a new milk swaps it at once. Its first frame paints with the page and
+  the rest load only after the visitor's first intent. The description and the price are unchanged,
+  and the page no longer loads any 3D.
+
 - The menu's drinks now turn as product films played frame by frame. In the bar, each drink turns
   once round as its screen scrolls past, to the right as the visitor scrolls down, facing the
   visitor as the approved still when it is in the middle of the screen, and turns by hand

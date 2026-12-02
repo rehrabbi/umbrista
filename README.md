@@ -27,7 +27,8 @@ which stays on screen through the cup, street, window and last-cup chapters whil
 from espresso to latte art to the last cup. The eight menu drinks are compressed as web 3D models,
 a full and a light version each (Task 9b). The menu with the order-ahead cart (Task 10) and
 Brew-your-own (Task 11) are built; the menu's drinks now turn as films played frame by frame as the
-visitor scrolls, in place of its 3D (Task S4, in review), and Story, Visit (with an illustrated map of Calvessa and
+visitor scrolls, in place of its 3D (Task S4), Brew-your-own's cup is a film of the chosen milk's
+cup, turned by hand (Task S5, in review), and Story, Visit (with an illustrated map of Calvessa and
 tonight's hours), the Journal and the full privacy notice are built (Task 12). The backend's
 foundation (the database schema with a separate demo dataset, input checks, rate limits and error
 replies) is built (Task 13). Reserve, Order ahead and Join the list, with their functions, are in

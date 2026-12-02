@@ -38,7 +38,7 @@ async function codeIn(page: Page, region: string): Promise<string> {
 
 /**
  * Sets the browser to the functions' fixed moment (forms-env.ts), for the pages that offer times.
- * Only those: Brew-your-own measures its frames against the clock.
+ * Only those: every other page runs on the real clock, as a visitor's would.
  */
 async function atCafeTime(page: Page): Promise<void> {
   await page.clock.setFixedTime(new Date(E2E_NOW))
