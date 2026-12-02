@@ -155,7 +155,7 @@ describe('portability', () => {
   it('imports only the café’s clock', () => {
     const source = readFileSync('shared/booking.ts', 'utf8')
     const imports = source.match(/^import .* from '(.+)'$/gm) ?? []
-    expect(imports).toEqual([expect.stringMatching(/from '\.\/hours'$/)])
+    expect(imports).toEqual([expect.stringMatching(/from '\.\/hours\.js'$/)])
     expect(source).not.toMatch(/\b(document|window|localStorage|navigator)\b/)
   })
 })
