@@ -9,8 +9,8 @@ Last updated: 2026-12-02.
 **Scroll-played product sequences** (plan `docs/plans/2026-12-02-scroll-video-products.md`, spec
 `docs/specs/2026-12-01-scroll-video-products-design.md`), between Tasks 14 and 15: S1 (the frames),
 S2 (the `FrameSequence` player), S3 (the landing, pull request #23), S4 (the menu, #24) and S5
-(Brew's cup, #25) are merged into `develop`. **S6, removing the 3D**, is on `task/s6-remove-3d`,
-a draft pull request into `develop`, with CI verifying. Tasks 0 to 14 are merged into `develop`
+(Brew's cup, #25) and S6 (removing the 3D, #26) are merged into `develop`; the site has no
+three.js left. Tasks 0 to 14 are merged into `develop`
 (Task 14, the forms, is pull request #19). Both `main` and `develop` are protected. The owner
 approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the landing's order and hero
 (section 2).
@@ -484,7 +484,7 @@ canvas (`src/sequence/`).
   - Brew no longer imports `SceneHost` or any 3D. No e2e pointed at Brew's 3D; `e2e/forms.spec.ts`
     is unchanged.
 
-- Task S6, on `task/s6-remove-3d` (draft pull request into `develop`): the 3D removed. Every
+- Task S6 (pull request #26, merged): the 3D removed. Every
   file was removed only once nothing outside the removed set imported it (`git grep`).
   - **Removed code**: `src/scene/SceneHost.tsx` (with its CSS and both tests), `SceneCanvas.tsx`,
     `SceneBoundary.tsx`, `nightRoom.ts`, `quality.ts`, `scene-quality.ts`, `scene-ready.ts`,
@@ -517,11 +517,7 @@ Not yet: Staff (Task 15) and the nightly job (Task 16).
 
 ## 4. Exact next step
 
-1. **Task S6, removing the 3D**: `task/s6-remove-3d`, draft pull request into `develop`, with CI
-   verifying (Lighthouse on `/`, `/menu` and `/visit` included). The JavaScript sizes before and
-   after, from CI's build logs, are in the pull request. Once it is green and reviewed: merge,
-   then archive the branch as `merged/task/s6-remove-3d`.
-2. Then **Task 15, Staff** (plan Task 15 in `docs/plans/2026-11-26-umbrista.md`): sign-in, the
+1. **Task 15, Staff** (plan Task 15 in `docs/plans/2026-11-26-umbrista.md`): sign-in, the
    three lists and the demo entrance, on `server/action.ts`'s patterns, `pool('demo')` for demo
    sessions, and `fail`/`MESSAGES`.
 
