@@ -2,7 +2,6 @@ import pg from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEMO_MARKER, demoSeed } from '../../server/demo'
 import { MESSAGES } from '../../server/http'
-import type { Queryable } from '../../server/ratelimit'
 import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../../server/test-db'
 import { call } from '../../server/test-http'
 import { authorized, nightly } from './nightly'
@@ -43,12 +42,12 @@ describe('the cron secret check', () => {
 })
 
 describe('GET /api/cron/nightly, refused before anything is done', () => {
-  const app = { query: vi.fn() }
+  const app = { connect: vi.fn() }
   const demo = { connect: vi.fn() }
-  const handler = nightly({ now: () => NIGHTLY, pool: () => app as unknown as Queryable, demoPool: () => demo as unknown as pg.Pool })
+  const handler = nightly({ now: () => NIGHTLY, pool: () => app as unknown as pg.Pool, demoPool: () => demo as unknown as pg.Pool })
 
   afterEach(() => {
-    expect(app.query).not.toHaveBeenCalled()
+    expect(app.connect).not.toHaveBeenCalled()
     expect(demo.connect).not.toHaveBeenCalled()
   })
 
@@ -78,6 +77,23 @@ describe('GET /api/cron/nightly, refused before anything is done', () => {
   })
 })
 
+/**
+ * A stand-in database connection that answers every query, except that `failOn` (a piece of SQL)
+ * rejects with a Postgres error carrying `code`. Records each statement it was sent.
+ */
+function connection(failOn?: { sql: string; code: string }) {
+  const sent: string[] = []
+  const query = vi.fn(async (sql: string) => {
+    sent.push(sql.trim().split(/\s+/).slice(0, 3).join(' '))
+    if (failOn && sql.includes(failOn.sql)) {
+      throw Object.assign(new Error(`canceling statement due to statement timeout: ${sql}`), { code: failOn.code })
+    }
+    return { rows: [], rowCount: 0 }
+  })
+  const client = { query, release: vi.fn() }
+  return { sent, query, client, pool: () => ({ connect: vi.fn(async () => client) }) as unknown as pg.Pool }
+}
+
 describe('GET /api/cron/nightly, when part of it fails', () => {
   beforeEach(() => {
     vi.stubEnv('CRON_SECRET', SECRET)
@@ -86,13 +102,45 @@ describe('GET /api/cron/nightly, when part of it fails', () => {
   it('still deletes when the demo cannot be reached, and answers a generic 500', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.spyOn(console, 'log').mockImplementation(() => {})
-    const app = { query: vi.fn(async () => ({ rows: [], rowCount: 0 })) }
+    const app = connection()
     const demo = { connect: vi.fn(() => Promise.reject(Object.assign(new Error('password authentication failed for umbrista_demo'), { code: '28P01' }))) }
-    const sent = await run(nightly({ now: () => NIGHTLY, pool: () => app as unknown as Queryable, demoPool: () => demo as unknown as pg.Pool }), bearer(SECRET))
+    const sent = await run(nightly({ now: () => NIGHTLY, pool: app.pool, demoPool: () => demo as unknown as pg.Pool }), bearer(SECRET))
     expect(sent).toMatchObject({ status: 500, body: { error: MESSAGES.server } })
-    expect(app.query).toHaveBeenCalledTimes(5)
+    expect(app.sent).toHaveLength(7)
+    expect(app.sent[0]).toBe('begin')
+    expect(app.sent.at(-1)).toBe('commit')
     expect(log.mock.calls.join(' ')).toContain('28P01')
     expect(log.mock.calls.join(' ')).not.toContain('password')
+  })
+
+  it('still re-seeds when the deletes fail, deletes nothing at all, and answers a generic 500 with a code-only log', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const out = vi.spyOn(console, 'log').mockImplementation(() => {})
+    // The third delete (sessions) times out, after two have run inside the transaction.
+    const app = connection({ sql: 'delete from public.sessions', code: '57014' })
+    const demo = connection()
+    const sent = await run(nightly({ now: () => NIGHTLY, pool: app.pool, demoPool: demo.pool }), bearer(SECRET))
+
+    expect(sent).toMatchObject({ status: 500, body: { error: MESSAGES.server } })
+    // The demo half ran and committed.
+    expect(demo.sent[0]).toBe('begin')
+    expect(demo.sent.at(-1)).toBe('commit')
+    expect(demo.client.release).toHaveBeenCalled()
+    // The deletes stopped at the failure and were rolled back as one: none of them stands.
+    expect(app.sent).toEqual([
+      'begin',
+      'delete from public.reservations',
+      'delete from public.orders',
+      'delete from public.sessions',
+      'rollback',
+    ])
+    expect(app.client.release).toHaveBeenCalled()
+    // The log has the re-seed's counts and the failure's kind and code: no SQL, no data.
+    const said = [...log.mock.calls, ...out.mock.calls].join(' ')
+    expect(said).toContain('57014')
+    expect(said).not.toMatch(/delete from|statement timeout|public\./)
+    expect(out.mock.calls.join(' ')).toMatch(/demo re-seeded/)
+    expect(out.mock.calls.join(' ')).not.toMatch(/deleted/)
   })
 })
 
