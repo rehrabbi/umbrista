@@ -167,6 +167,27 @@
 }
 
 /*
+ * While the hero plays, the journey is night in both themes: the frames are shot at night on a
+ * dark navy, so by day a light page colour would lay a grey wash over them. The night colour roles
+ * are set again here (the text, the quiet text, the signal and the buttons all read them), on the
+ * frames' own navy, sampled from their edges. On it the text is 14.9:1, the quiet text 7.2:1 and
+ * the signal 8.7:1 (AA needs 4.5:1).
+ */
+.journey[data-motion='scroll'] {
+  color-scheme: dark;
+
+  --color-bg: #0d1428;
+  --color-surface: #15203a;
+  --color-text: #e4e8ef;
+  --color-text-quiet: #97a3b8;
+  --color-signal: #f4a13a;
+  --color-on-signal: #0d1524;
+
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+/*
  * Half a screen after the last chapter, inside the journey, so the pinned stage (CupStage.css)
  * holds until the last chapter's bottom reaches the middle of the screen: the journey's end.
  */
