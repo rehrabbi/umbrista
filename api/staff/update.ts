@@ -10,7 +10,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
  * collected, recording who did it and when. 204 when done, or when the record already had that
  * status (who and when stay as they were). 422 for a status the kind does not have, or one that
  * would move backwards; 404, the same way, for an id that is not a UUID or not a record; 401
- * without a session.
+ * without a session. A demo session changes only the demo's records, with no staff member as who:
+ * a real record's id is not a record there, so it is the same 404 and nothing changes (Review
+ * Focus 5). A real session sending a demo record's id gets the same 404.
  */
 export function update(deps: StaffDeps = {}) {
   return signedInFunction('/api/staff/update', 'POST', deps, async (call) => {
@@ -29,10 +31,11 @@ export function update(deps: StaffDeps = {}) {
     if (!stepsTo(kind, status)) return fail(res, 422, MESSAGES.invalid)
     if (typeof id !== 'string' || !UUID.test(id)) return fail(res, 404, MESSAGES.notFound)
 
-    const records = recordsFor(session, call)
-    if (!records || session.staffId === null) return fail(res, 401, MESSAGES.unauthorized)
+    // A real session always has its staff member (the sessions table checks it); a demo session never.
+    if (!session.demo && session.staffId === null) return fail(res, 401, MESSAGES.unauthorized)
+    const { pool, dataset } = recordsFor(session, call)
 
-    const change = await changeStatus(records, kind, id, status as NewStatus, session.staffId)
+    const change = await changeStatus(pool, dataset, kind, id, status as NewStatus, session.demo ? null : session.staffId)
     if (change === 'missing') return fail(res, 404, MESSAGES.notFound)
     if (change === 'refused') return fail(res, 422, MESSAGES.invalid)
     noContent(res)

@@ -328,3 +328,138 @@ describe('Staff, signed in', () => {
     expect(screen.getByText('Your session has ended. Please sign in again.')).toBeInTheDocument()
   })
 })
+
+const DEMO_BANNER = 'This is the demo: invented records, reset every night.'
+
+const inDemo: Record<string, Route> = { 'GET /api/staff/me': () => reply(200, { demo: true, name: 'Demo' }), ...LISTS }
+
+describe('Staff, the demo', () => {
+  it('offers “Try the staff view” beside the sign-in form, saying it opens invented records with no account', async () => {
+    server({ 'GET /api/staff/me': () => reply(401, {}) })
+    renderStaff()
+    const button = await screen.findByRole('button', { name: 'Try the staff view' })
+    expect(button).toHaveAttribute('type', 'button')
+    const entry = button.closest('section')!
+    expect(entry).toHaveTextContent('invented')
+    expect(entry).toHaveTextContent('no account')
+    expect(screen.getByLabelText('Email address')).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+  })
+
+  it('starts the demo and shows the staff view with the demo banner', async () => {
+    let demo = false
+    const fetch = server({
+      ...LISTS,
+      'GET /api/staff/me': () => (demo ? reply(200, { demo: true, name: 'Demo' }) : reply(401, {})),
+      'POST /api/staff/demo': () => {
+        demo = true
+        return reply(204)
+      },
+    })
+    renderStaff()
+    await userEvent.click(await screen.findByRole('button', { name: 'Try the staff view' }))
+    const banner = await screen.findByRole('region', { name: 'Demo' })
+    expect(banner).toHaveTextContent(DEMO_BANNER)
+    expect(sent(fetch, 'POST /api/staff/demo')).toEqual({})
+    expect(await screen.findByRole('table', { name: 'Reservations' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Email address')).toBeNull()
+    expect(screen.queryByText(/Signed in as/)).toBeNull()
+  })
+
+  it('shows the banner on the demo screen whenever a demo session is open, with the same tables and buttons', async () => {
+    server(inDemo)
+    renderStaff()
+    expect(await screen.findByRole('region', { name: 'Demo' })).toHaveTextContent(DEMO_BANNER)
+    expect(await screen.findByRole('button', { name: 'Seat UMB-FAST22' })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'Orders' })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: 'The list' })).toBeInTheDocument()
+  })
+
+  it('never shows the banner to a real staff session', async () => {
+    server(signedIn)
+    renderStaff()
+    await screen.findByRole('table', { name: 'Reservations' })
+    expect(screen.queryByRole('region', { name: 'Demo' })).toBeNull()
+    expect(screen.queryByText(DEMO_BANNER)).toBeNull()
+  })
+
+  it('leaves the demo, and shows the sign-in form again', async () => {
+    const fetch = server({ ...inDemo, 'POST /api/staff/logout': () => reply(204) })
+    renderStaff()
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave the demo' }))
+    expect(await screen.findByLabelText('Email address')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Demo' })).toBeNull()
+    expect(fetch.mock.calls.some(([path, init]) => path === '/api/staff/logout' && init?.method === 'POST')).toBe(true)
+  })
+
+  it('says why the demo did not start, and frees the button', async () => {
+    server({
+      'GET /api/staff/me': () => reply(401, {}),
+      'POST /api/staff/demo': () => reply(429, { error: 'Too many tries for now. Please wait a little and try again.' }, { 'Retry-After': '600' }),
+    })
+    renderStaff()
+    const button = await screen.findByRole('button', { name: 'Try the staff view' })
+    await userEvent.click(button)
+    const alert = await screen.findByText(/Please wait about 10 minutes/, { selector: '[role="alert"]' })
+    expect(alert).toBeInTheDocument()
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-busy'))
+    expect(screen.queryByRole('region', { name: 'Demo' })).toBeNull()
+  })
+})
+
+describe('Staff, where focus goes when the view changes', () => {
+  it('moves focus to the demo banner once the demo starts', async () => {
+    let demo = false
+    server({
+      ...LISTS,
+      'GET /api/staff/me': () => (demo ? reply(200, { demo: true, name: 'Demo' }) : reply(401, {})),
+      'POST /api/staff/demo': () => {
+        demo = true
+        return reply(204)
+      },
+    })
+    renderStaff()
+    await userEvent.click(await screen.findByRole('button', { name: 'Try the staff view' }))
+    const banner = await screen.findByRole('region', { name: 'Demo' })
+    await waitFor(() => expect(document.activeElement).toBe(banner))
+  })
+
+  it('moves focus to the sign-in form’s first field once the demo is left', async () => {
+    server({ ...inDemo, 'POST /api/staff/logout': () => reply(204) })
+    renderStaff()
+    await userEvent.click(await screen.findByRole('button', { name: 'Leave the demo' }))
+    const email = await screen.findByLabelText('Email address')
+    await waitFor(() => expect(document.activeElement).toBe(email))
+  })
+
+  it('moves focus to who is signed in once a staff member signs in, and back to the form on signing out', async () => {
+    let session = false
+    server({
+      ...LISTS,
+      'GET /api/staff/me': () => (session ? reply(200, { demo: false, name: 'Mara Quint' }) : reply(401, {})),
+      'POST /api/staff/login': () => {
+        session = true
+        return reply(204)
+      },
+      'POST /api/staff/logout': () => reply(204),
+    })
+    renderStaff()
+    await userEvent.type(await screen.findByLabelText('Email address'), 'mara@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'correct horse battery staple')
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    const who = (await screen.findByText(/Signed in as/)).closest<HTMLElement>('.staff-who')
+    await waitFor(() => expect(document.activeElement).toBe(who))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    const email = await screen.findByLabelText('Email address')
+    await waitFor(() => expect(document.activeElement).toBe(email))
+  })
+
+  it('leaves focus alone when the page first opens', async () => {
+    server(inDemo)
+    renderStaff()
+    const banner = await screen.findByRole('region', { name: 'Demo' })
+    await screen.findByRole('button', { name: 'Seat UMB-FAST22' })
+    expect(document.activeElement).not.toBe(banner)
+  })
+})

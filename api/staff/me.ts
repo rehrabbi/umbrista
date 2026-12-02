@@ -3,7 +3,7 @@ import { MESSAGES, fail, json } from '../../server/http'
 import { staffName } from '../../server/repo/staff'
 import { signedInFunction, type StaffDeps } from '../../server/staff'
 
-/** The name a demo session goes by (the demo itself is plan Task 16). */
+/** The name a demo session goes by (api/staff/demo.ts starts one). */
 const DEMO_NAME = 'Demo'
 
 /** GET /api/staff/me: who is signed in. `{ demo, name }`, or 401. */

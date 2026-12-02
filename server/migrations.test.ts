@@ -10,9 +10,12 @@ const MIGRATIONS = [
   '0003_harden.sql',
   '0004_idempotency_request.sql',
   '0005_status_changes.sql',
+  '0006_nightly.sql',
 ]
 const PUBLIC_TABLES = ['idempotency_keys', 'order_lines', 'orders', 'rate_limits', 'reservations', 'sessions', 'staff', 'subscribers']
 const DEMO_TABLES = ['order_lines', 'orders', 'reservations', 'subscribers']
+/** The real tables the nightly job deletes from, as umbrista_app: the only ones it may delete from. */
+const NIGHTLY_DELETES = ['idempotency_keys', 'orders', 'rate_limits', 'reservations', 'sessions']
 
 /** A made-up token hash: 64 hex digits. */
 const hash = (n: number): string => n.toString(16).padStart(64, '0')
@@ -107,7 +110,7 @@ describe.skipIf(!url)(suiteName('migrations', url), () => {
     expect(await sqlState(app.query("select public.demo_session('x')"))).toBe(PERMISSION_DENIED)
   })
 
-  it('let umbrista_demo look up only a live demo session, through demo_session', async () => {
+  it('let umbrista_demo run nothing in public, not even demo_session, while the function still answers for its owner', async () => {
     const { rows } = await db.owner.query<{ id: string }>(
       `insert into public.staff (email, name, password_hash) values ('teo@example.com', 'Teo', 'x') returning id`,
     )
@@ -119,8 +122,15 @@ describe.skipIf(!url)(suiteName('migrations', url), () => {
       [hash(1), hash(2), hash(3), rows[0]?.id],
     )
     const demo = await as('umbrista_demo')
+    expect(await sqlState(demo.query('select public.demo_session($1)', [hash(1)]))).toBe(PERMISSION_DENIED)
+    const { rows: grants } = await db.owner.query<{ app: boolean; demo: boolean }>(
+      `select has_function_privilege('umbrista_app', 'public.demo_session(text)', 'EXECUTE') as app,
+              has_function_privilege('umbrista_demo', 'public.demo_session(text)', 'EXECUTE') as demo`,
+    )
+    expect(grants[0]).toEqual({ app: false, demo: false })
+    // The function itself is unchanged: live demo sessions only.
     const live = async (token: string) =>
-      (await demo.query<{ live: boolean }>('select public.demo_session($1) as live', [token])).rows[0]?.live
+      (await db.owner.query<{ live: boolean }>('select public.demo_session($1) as live', [token])).rows[0]?.live
     expect(await live(hash(1))).toBe(true)
     expect(await live(hash(2))).toBe(false)
     expect(await live(hash(3))).toBe(false)
@@ -202,6 +212,62 @@ describe.skipIf(!url)(suiteName('migrations', url), () => {
     await db.owner.query('delete from public.staff where id = $1', [staff[0]?.id])
     const { rows } = await db.owner.query('select status, status_changed_by from public.reservations where id = $1', [id])
     expect(rows).toEqual([{ status: 'seated', status_changed_by: null }])
+  })
+
+  it('let umbrista_demo change only the status and its who and when in demo, and delete and insert there', async () => {
+    const { rows: booked } = await db.owner.query<{ id: string }>(
+      `insert into demo.reservations (code, night, arrives_at, party, name, phone)
+       values ('UMB-DEMRA2', '2026-12-01', '2026-12-01T21:30:00Z', 2, 'Ada Morrow', '555-0101') returning id`,
+    )
+    const id = booked[0]?.id
+    const demo = await as('umbrista_demo')
+    await expect(
+      demo.query(`update demo.reservations set status = 'seated', status_changed_at = now(), status_changed_by = null where id = $1`, [id]),
+    ).resolves.toMatchObject({ rowCount: 1 })
+    for (const change of ["name = 'Teo'", 'party = 3', "night = '2026-12-02'", "code = 'UMB-DEMRB3'"]) {
+      expect(await sqlState(demo.query(`update demo.reservations set ${change} where id = $1`, [id])), change).toBe(PERMISSION_DENIED)
+    }
+    expect(await sqlState(demo.query('update demo.orders set total = 0'))).toBe(PERMISSION_DENIED)
+    expect(await sqlState(demo.query('update demo.order_lines set qty = 1'))).toBe(PERMISSION_DENIED)
+    expect(await sqlState(demo.query(`update demo.subscribers set email = 'x@example.com'`))).toBe(PERMISSION_DENIED)
+
+    // The seed deletes and inserts on every demo table.
+    const { rows } = await db.owner.query<{ table: string; del: boolean; ins: boolean }>(
+      `select t as table,
+              has_table_privilege('umbrista_demo', 'demo.' || t, 'DELETE') as del,
+              has_table_privilege('umbrista_demo', 'demo.' || t, 'INSERT') as ins
+       from unnest($1::text[]) as t order by t`,
+      [DEMO_TABLES],
+    )
+    expect(rows).toEqual(DEMO_TABLES.map((table) => ({ table, del: true, ins: true })))
+    await db.owner.query('delete from demo.reservations')
+  })
+
+  it('let umbrista_app delete only what the nightly job deletes: never a sign-up, an order line or a staff account', async () => {
+    const { rows } = await db.owner.query<{ table: string; del: boolean }>(
+      `select t as table, has_table_privilege('umbrista_app', 'public.' || t, 'DELETE') as del
+       from unnest($1::text[]) as t order by t`,
+      [PUBLIC_TABLES],
+    )
+    expect(rows).toEqual(PUBLIC_TABLES.map((table) => ({ table, del: NIGHTLY_DELETES.includes(table) })))
+  })
+
+  it("still delete an order's lines with the order, though umbrista_app may not delete lines itself", async () => {
+    const { rows } = await db.owner.query<{ id: string }>(
+      `insert into public.orders (code, night, pickup_at, name, phone, total)
+       values ('UMB-CASC22', '2026-10-01', '2026-10-01T22:00:00Z', 'Ines', '912345678', 340) returning id`,
+    )
+    const id = rows[0]?.id
+    await db.owner.query(
+      `insert into public.order_lines (order_id, line, item_id, name, qty, unit_price) values ($1, 1, 'fog-line', 'Fog Line', 1, 340)`,
+      [id],
+    )
+    const app = await as('umbrista_app')
+    expect(await sqlState(app.query('delete from public.order_lines where order_id = $1', [id]))).toBe(PERMISSION_DENIED)
+    expect(await sqlState(app.query(`delete from public.subscribers where email = 'nobody@example.com'`))).toBe(PERMISSION_DENIED)
+    await expect(app.query('delete from public.orders where id = $1', [id])).resolves.toMatchObject({ rowCount: 1 })
+    const { rows: left } = await db.owner.query('select 1 from public.order_lines where order_id = $1', [id])
+    expect(left).toEqual([])
   })
 
   it("leave the owner's later functions unexecutable until granted", async () => {

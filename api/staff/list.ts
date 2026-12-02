@@ -11,7 +11,8 @@ const Kind = z.enum(LIST_KINDS)
  * GET /api/staff/list?kind=reservations|orders|subscribers: one of the staff view's three lists,
  * at most 200 rows, never cached. Reservations and orders are tonight's café night first, then
  * each later night, by time; past nights are left out. Sign-ups are newest first.
- * `{ tonight, rows }`; 400 for any other kind, 401 without a session.
+ * `{ tonight, rows }`; 400 for any other kind, 401 without a session. A demo session gets the demo's
+ * invented records and never a real one; a real session never gets a demo record.
  */
 export function list(deps: StaffDeps = {}) {
   return signedInFunction('/api/staff/list', 'GET', deps, async (call) => {
@@ -19,16 +20,14 @@ export function list(deps: StaffDeps = {}) {
     const kind = Kind.safeParse(new URL(req.url ?? '/', 'http://localhost').searchParams.get('kind'))
     if (!kind.success) return fail(res, 400, MESSAGES.badRequest)
 
-    const records = recordsFor(session, call)
-    if (!records) return fail(res, 401, MESSAGES.unauthorized)
-
+    const { pool, dataset } = recordsFor(session, call)
     const tonight = cafeNight(now)
     const rows =
       kind.data === 'reservations'
-        ? await listReservations(records, tonight)
+        ? await listReservations(pool, dataset, tonight)
         : kind.data === 'orders'
-          ? await listOrders(records, tonight)
-          : await listSubscribers(records)
+          ? await listOrders(pool, dataset, tonight)
+          : await listSubscribers(pool, dataset)
     json(res, 200, { tonight, rows } satisfies StaffList<unknown>)
   })
 }

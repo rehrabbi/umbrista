@@ -83,8 +83,9 @@ jobs:
     name: End-to-end (Playwright)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Postgres 17 for the forms' functions (e2e/forms.spec.ts), as in the unit tests: it lives only
-    # for this job and only the runner reaches it, so every value below is test-only, not a secret.
+    # Postgres 17 for the forms' and the staff view's functions (e2e/forms.spec.ts, staff.spec.ts and
+    # staff-demo.spec.ts), as in the unit tests: it lives only for this job and only the runner
+    # reaches it, so every value below is test-only, not a secret.
     services:
       postgres:
         image: postgres:17
@@ -101,6 +102,7 @@ jobs:
     env:
       MIGRATE_DATABASE_URL: postgres://postgres:ci-test-only@localhost:5432/umbrista_e2e
       DATABASE_URL: postgres://umbrista_app:ci-test-only@localhost:5432/umbrista_e2e
+      DEMO_DATABASE_URL: postgres://umbrista_demo:ci-test-only@localhost:5432/umbrista_e2e
       RATE_LIMIT_SECRET: test-only-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -110,9 +112,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run migrate
-      # The migrations create the app's role without a password (production's is set out of band).
-      - name: Give the app's role its test-only password
-        run: psql "$MIGRATE_DATABASE_URL" -v ON_ERROR_STOP=1 -c "alter role umbrista_app with password 'ci-test-only'"
+      # The migrations create the app's and the demo's roles without a password (production's are
+      # set out of band).
+      - name: Give the app's and the demo's roles their test-only password
+        run: |
+          psql "$MIGRATE_DATABASE_URL" -v ON_ERROR_STOP=1 -c "alter role umbrista_app with password 'ci-test-only'"
+          psql "$MIGRATE_DATABASE_URL" -v ON_ERROR_STOP=1 -c "alter role umbrista_demo with password 'ci-test-only'"
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
       # The report is only worth keeping when something failed.

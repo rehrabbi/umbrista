@@ -9,6 +9,22 @@ once the whole site is built.
 
 ### Added
 
+- The staff demo, at `/staff`: "Try the staff view" opens the same staff view on invented records,
+  with no account and no password, for 2 hours. A banner on the demo screen says it is the demo,
+  and "Leave the demo" ends it. A demo session reads and changes only the demo's own records,
+  through a database role that cannot see a real one, and a real staff session never sees a demo
+  record; sending a real record's id from the demo is answered as a record that is not there. The
+  demo holds about 8 reservations and 6 orders for tonight, two reservations for the next night and
+  5 sign-ups, all invented, with phone numbers in the 555-01xx range and addresses on example.com;
+  `npm run seed-demo` resets it. Each visitor may start 20 demos an hour.
+- A nightly job, run by Vercel's cron at 04:30 UTC (after closing in winter and summer), that
+  re-seeds the demo and deletes what has passed the privacy notice's limits: reservations and orders
+  30 nights after their night, ended sessions, and rate-limit rows and repeat-protection keys after
+  24 hours. Sign-ups are kept. It runs only with the `CRON_SECRET` Vercel sends, and refuses every
+  request when that secret is not set. It never uses the database owner's credentials.
+- The privacy notice now says a demo session needs no account, holds no personal data and shows
+  only invented records, and that a scheduled job deletes whatever has passed the limits every night.
+
 - Staff sign-in and the staff view, at `/staff`. Staff sign in with an email address and a
   password (no sign-up: the owner adds staff accounts from the command line with
   `npm run create-staff`). Signed in, they see tonight's reservations and orders first, then later
@@ -111,6 +127,12 @@ once the whole site is built.
 
 ### Changed
 
+- The demo's database role may now change only a demo record's status and who changed it and when
+  (migration 0006); it could change any column of the demo tables before. It also can no longer run
+  anything in the real schema, and the site's own role can no longer delete a sign-up or an order
+  line (no part of the site ever did; an order's lines still go with the order).
+- On the staff page, focus moves to the new view after signing in or out and after starting or
+  leaving the demo, instead of being lost with the button that was pressed.
 - Brew-your-own's cup is now a product film of the cup, turned by hand: a sideways drag, the arrow
   keys, or "Turn your cup left" and "Turn your cup right". It shows the chosen milk: the espresso's
   crema with no milk, a spot of foam blooming through it, or a rosetta for whole or oat milk. The

@@ -4,7 +4,7 @@ import { pool } from './db'
 import type { Queryable } from './ratelimit'
 
 /*
- * Server-side sessions for the staff view (plan Task 15; demo sessions are Task 16's to start).
+ * Server-side sessions for the staff view (plan Task 15) and its demo (plan Task 16, api/staff/demo.ts).
  *
  * A session is a random token: 32 bytes from the operating system's generator, sent to the
  * browser in base64url in the `umbrista_session` cookie, which is HttpOnly (no script can read
@@ -20,7 +20,7 @@ export const SESSION_COOKIE = 'umbrista_session'
 export const STAFF_SESSION_SECONDS = 7 * 24 * 60 * 60
 export const DEMO_SESSION_SECONDS = 2 * 60 * 60
 
-/** Who a request is: a staff member, or (from Task 16) a demo session with no staff member. */
+/** Who a request is: a staff member, or a demo session with no staff member. */
 export interface Session {
   staffId: string | null
   demo: boolean

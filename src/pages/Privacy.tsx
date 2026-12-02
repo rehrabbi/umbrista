@@ -53,7 +53,8 @@ export default function Privacy() {
           <dd>
             When someone signs in to the staff page, or tries its demo, a random session code in a cookie that scripts
             cannot read. It tells the server which session it is, and for a staff session which staff member signed
-            in. The code itself carries no personal data.
+            in. The code itself carries no personal data. A demo session belongs to no one: it needs no account, holds
+            no personal data and shows only invented records.
           </dd>
           <dt>Staff actions</dt>
           <dd>
@@ -94,6 +95,7 @@ export default function Privacy() {
       </Part>
 
       <Part title="How long it is kept">
+        <p>Every night after closing, a scheduled job deletes whatever has passed these limits.</p>
         <dl className="privacy-list">
           <dt>Reservations and orders</dt>
           <dd>Deleted 30 days after their night.</dd>

@@ -31,8 +31,9 @@ privacy notice are built, and so are the backend's foundation (the database sche
 demo dataset, input checks, rate limits and error replies) and Reserve, Order ahead and Join the
 list, with their functions. The site's earlier real-time 3D (three.js) has been removed in favour
 of the films. Staff sign-in and the staff view (tonight's reservations, orders and sign-ups, with
-seating and order status) are in review (Task 15); the staff demo and the nightly clean-up come next
-(Task 16). There is no live site yet.
+seating and order status) are built (Task 15); the staff demo (the same view on invented records,
+with no account) and the nightly job that re-seeds it and deletes expired data are in review
+(Task 16). Next is the launch preparation (Task 17). There is no live site yet.
 
 ## Running it
 
@@ -56,7 +57,8 @@ npm run build && npx lhci autorun # Lighthouse budget on /, /menu and /visit (mo
 The backend needs Postgres 17. `docker compose up -d` starts one on 127.0.0.1, with the settings
 from `.env` (copy [`.env.example`](.env.example)); `npm run migrate` applies the schema in
 `db/migrations/` as the owner role, and `npm run create-staff -- --email <address> --name "<name>"`
-adds a staff account (it asks for the password, hidden). The database tests run when `TEST_DATABASE_URL` points at a
+adds a staff account (it asks for the password, hidden). `npm run seed-demo` resets the staff demo's
+invented records (as the demo's role, through `DEMO_DATABASE_URL`). The database tests run when `TEST_DATABASE_URL` points at a
 local Postgres and skip, saying so, when it is unset. The full bring-up, roles and passwords
 included, is in [`docs/PROJECT-STATE.md`](docs/PROJECT-STATE.md), section 5.
 

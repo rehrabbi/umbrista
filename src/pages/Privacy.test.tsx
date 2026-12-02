@@ -54,6 +54,13 @@ describe('Privacy', () => {
     expect(sessions).toHaveTextContent('The code itself carries no personal data.')
   })
 
+  it('says a demo session needs no account and shows only invented records', () => {
+    renderPrivacy()
+    const stored = screen.getByRole('region', { name: 'What is stored' })
+    const sessions = within(stored).getByText('Staff and demo sessions', { selector: 'dt' }).nextElementSibling
+    expect(sessions).toHaveTextContent('A demo session belongs to no one: it needs no account, holds no personal data and shows only invented records.')
+  })
+
   it('says what a staff account holds: a name, an email address and a bcrypt hash of the password', () => {
     renderPrivacy()
     const stored = screen.getByRole('region', { name: 'What is stored' })
@@ -100,6 +107,12 @@ describe('Privacy', () => {
       'https://vercel.com/legal/privacy-policy',
     )
     expect(where).toHaveTextContent('Nothing is sent to any other third party.')
+  })
+
+  it('says a job deletes what has passed these limits every night', () => {
+    renderPrivacy()
+    const howLong = screen.getByRole('region', { name: 'How long it is kept' })
+    expect(howLong).toHaveTextContent('Every night after closing, a scheduled job deletes whatever has passed these limits.')
   })
 
   it('gives the retention values exactly', () => {

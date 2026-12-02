@@ -31,17 +31,20 @@ const url = testDatabaseUrl()
 describe.skipIf(!url)(suiteName('GET /api/staff/list', url), () => {
   let db: TestDatabase
   let app: pg.Pool
+  let demo: pg.Pool
   let headers: Record<string, string>
-  const handler = () => list({ now: () => EVENING, pool: () => app })
+  const handler = () => list({ now: () => EVENING, pool: () => app, demoPool: () => demo })
 
   beforeAll(async () => {
     db = await createTestDatabase()
     app = testPool(db, 'umbrista_app', 4)
+    demo = testPool(db, 'umbrista_demo', 2)
     headers = await signedIn(app, await addStaff(db.owner))
   }, 60_000)
 
   afterAll(async () => {
     await app?.end()
+    await demo?.end()
     await db?.drop()
   })
 
@@ -134,9 +137,9 @@ describe.skipIf(!url)(suiteName('GET /api/staff/list', url), () => {
 
   it('gives a demo session no real records', async () => {
     await db.owner.query(`insert into public.subscribers (email) values ('real@example.com')`)
-    const demo = await signedIn(app, null)
-    const sent = await get(handler(), 'subscribers', demo)
-    expect(sent.status).toBe(401)
+    const asDemo = await signedIn(app, null)
+    const sent = await get(handler(), 'subscribers', asDemo)
+    expect(sent.status).toBe(200)
     expect(JSON.stringify(sent.body)).not.toContain('real@example.com')
   })
 })

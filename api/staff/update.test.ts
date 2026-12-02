@@ -50,17 +50,19 @@ const url = testDatabaseUrl()
 describe.skipIf(!url)(suiteName('POST /api/staff/update', url), () => {
   let db: TestDatabase
   let app: pg.Pool
+  let demoPool: pg.Pool
   let mara: string
   let teo: string
   let asMara: Record<string, string>
   let asTeo: Record<string, string>
   let reservation: string
   let order: string
-  const handler = () => update({ pool: () => app })
+  const handler = () => update({ pool: () => app, demoPool: () => demoPool })
 
   beforeAll(async () => {
     db = await createTestDatabase()
     app = testPool(db, 'umbrista_app', 4)
+    demoPool = testPool(db, 'umbrista_demo', 2)
     mara = await addStaff(db.owner)
     teo = await addStaff(db.owner, 'Teo Vale', 'teo@example.com')
     asMara = await signedIn(app, mara)
@@ -69,6 +71,7 @@ describe.skipIf(!url)(suiteName('POST /api/staff/update', url), () => {
 
   afterAll(async () => {
     await app?.end()
+    await demoPool?.end()
     await db?.drop()
   })
 
@@ -171,10 +174,10 @@ describe.skipIf(!url)(suiteName('POST /api/staff/update', url), () => {
     expect(await record('orders', order)).toMatchObject({ status: 'placed' })
   })
 
-  it('lets a demo session change no real record', async () => {
+  it('lets a demo session change no real record: the same 404 as a missing one', async () => {
     const demo = await signedIn(app, null)
     const sent = await post(handler(), { kind: 'orders', id: order, status: 'ready' }, demo)
-    expect(sent.status).toBe(401)
-    expect(await record('orders', order)).toMatchObject({ status: 'placed', status_changed_by: null })
+    expect(sent).toMatchObject({ status: 404, body: { error: MESSAGES.notFound } })
+    expect(await record('orders', order)).toMatchObject({ status: 'placed', status_changed_by: null, status_changed_at: null })
   })
 })
