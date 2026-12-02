@@ -43,15 +43,17 @@ export function useDrinkNear(index: number, count: number, follow: boolean): boo
 }
 
 /**
- * How far drink `index` has turned at a bar progress, 0 to 1: once round from its section coming on
- * screen from below (the bar at `index - 0.5`) to its leaving at the top (`index + 1.5`), so it is
- * half way round as it holds the middle of the screen. Its first frame before and after.
+ * How far drink `index` has turned at a bar progress, 0 to 1 round a loop: once round while its
+ * section crosses the screen, from half way round as it comes on screen from below (the bar at
+ * `index - 0.5`) through its front, frame 0 and the approved still, as it holds the middle of the
+ * screen (`index + 0.5`), to half way round again as it leaves at the top (`index + 1.5`). It holds
+ * half way round before and after.
  */
 export function drinkTurnAt(progress: number, index: number): number {
-  const turn = (progress - index + 0.5) / 2
-  // `!(turn > 0)` also catches NaN.
-  if (!(turn > 0)) return 0
-  return Math.min(turn, 1)
+  const centred = (progress - index - 0.5) / 2
+  // A missing (NaN) progress is the front.
+  const turn = Number.isNaN(centred) ? 0 : Math.min(0.5, Math.max(-0.5, centred))
+  return turn - Math.floor(turn)
 }
 
 /**

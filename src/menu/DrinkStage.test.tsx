@@ -120,31 +120,31 @@ describe('DrinkStage', () => {
   })
 
   it('turns once round while its section crosses the screen, and Turn right turns it the way scrolling down does', () => {
-    act(() => barProgress.set(1.5))
+    // A quarter of a section past the middle of the screen: an eighth of a turn past its front.
+    act(() => barProgress.set(2))
     const { container } = renderStage()
     const figure = play(container)
-    // Centred on the screen: half way round.
-    expect(figure).toHaveAttribute('data-frame', '30')
+    expect(figure).toHaveAttribute('data-frame', '45')
     // Scrolling on turns it to the right: the clip plays backwards (it turns to the left as it plays).
-    scrollBar(1.7)
-    expect(figure).toHaveAttribute('data-frame', '24')
-    scrollBar(1.5)
+    scrollBar(2.2)
+    expect(figure).toHaveAttribute('data-frame', '39')
+    scrollBar(2)
     fireEvent.click(screen.getByRole('button', { name: 'Turn Fog Line right' }))
     flushFrames()
-    expect(figure).toHaveAttribute('data-frame', '27')
+    expect(figure).toHaveAttribute('data-frame', '42')
     fireEvent.click(screen.getByRole('button', { name: 'Turn Fog Line left' }))
     fireEvent.click(screen.getByRole('button', { name: 'Turn Fog Line left' }))
     flushFrames()
-    expect(figure).toHaveAttribute('data-frame', '33')
+    expect(figure).toHaveAttribute('data-frame', '48')
     // The arrow keys on the drink do the same.
     fireEvent.keyDown(figure, { key: 'ArrowRight' })
     flushFrames()
-    expect(figure).toHaveAttribute('data-frame', '30')
+    expect(figure).toHaveAttribute('data-frame', '45')
   })
 
-  it('wraps round the seam: past the first frame to the last, and back', () => {
-    // Its section just arriving: frame 0, the approved still.
-    act(() => barProgress.set(0.5))
+  it('faces the visitor when centred, and wraps round the seam: past the first frame to the last, and back', () => {
+    // Its section centred on the screen: frame 0, the approved still.
+    act(() => barProgress.set(1.5))
     const { container } = renderStage()
     const figure = play(container)
     expect(figure).toHaveAttribute('data-frame', '0')
@@ -224,14 +224,16 @@ describe('the bar’s motion', () => {
     expect(barProgressAt(9000, tops, heights)).toBe(4)
   })
 
-  it('turns each drink once round from its section arriving on screen to its leaving', () => {
-    // Drink 2 arrives as the bar reaches 1.5 and is gone by 3.5.
-    expect(drinkTurnAt(-1, 2)).toBe(0)
-    expect(drinkTurnAt(1.5, 2)).toBe(0)
-    expect(drinkTurnAt(2, 2)).toBe(0.25)
-    expect(drinkTurnAt(2.5, 2)).toBe(0.5)
-    expect(drinkTurnAt(3.5, 2)).toBe(1)
-    expect(drinkTurnAt(9, 2)).toBe(1)
+  it('turns each drink once round while its section crosses the screen, its front to the visitor at the middle', () => {
+    // Drink 2 arrives as the bar reaches 1.5, is centred at 2.5 and is gone by 3.5.
+    expect(drinkTurnAt(1.5, 2)).toBe(0.5)
+    expect(drinkTurnAt(2, 2)).toBe(0.75)
+    expect(drinkTurnAt(2.5, 2)).toBe(0)
+    expect(drinkTurnAt(3, 2)).toBe(0.25)
+    expect(drinkTurnAt(3.5, 2)).toBe(0.5)
+    // Half way round before it arrives and after it has gone.
+    expect(drinkTurnAt(-1, 2)).toBe(0.5)
+    expect(drinkTurnAt(9, 2)).toBe(0.5)
     expect(drinkTurnAt(Number.NaN, 2)).toBe(0)
   })
 

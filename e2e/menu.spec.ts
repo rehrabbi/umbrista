@@ -74,14 +74,14 @@ test('a drink turns with its Turn right button once its frames have drawn', asyn
   await centreDrink(page, 'fog-line')
   const figure = page.locator('#drink-fog-line figure')
   await expect(figure).toHaveAttribute('data-live', 'ready', { timeout: 15_000 })
-  // Centred on the screen, half way round its turn.
-  await expect.poll(() => drawnFrame(page, 'fog-line'), { timeout: 15_000 }).toBe(30)
+  // Centred on the screen, its front to the visitor: frame 0, the approved still.
+  await expect.poll(() => drawnFrame(page, 'fog-line'), { timeout: 15_000 }).toBe(0)
 
   await page.getByRole('button', { name: 'Turn Fog Line right' }).click()
-  // A turn to the right plays the clip backwards, as scrolling down does.
-  await expect.poll(() => drawnFrame(page, 'fog-line'), { timeout: 10_000 }).toBe(27)
+  // A turn to the right plays the clip backwards, as scrolling down does, round the seam.
+  await expect.poll(() => drawnFrame(page, 'fog-line'), { timeout: 10_000 }).toBe(57)
   await page.getByRole('button', { name: 'Turn Fog Line left' }).click()
-  await expect.poll(() => drawnFrame(page, 'fog-line'), { timeout: 10_000 }).toBe(30)
+  await expect.poll(() => drawnFrame(page, 'fog-line'), { timeout: 10_000 }).toBe(0)
   expect(problems).toEqual([])
 })
 
@@ -91,7 +91,7 @@ test('a drink turns with a sideways drag', async ({ page }) => {
   await centreDrink(page, 'lantern')
   const figure = page.locator('#drink-lantern figure')
   await expect(figure).toHaveAttribute('data-live', 'ready', { timeout: 15_000 })
-  await expect.poll(() => drawnFrame(page, 'lantern'), { timeout: 15_000 }).toBe(30)
+  await expect.poll(() => drawnFrame(page, 'lantern'), { timeout: 15_000 }).toBe(0)
 
   const box = (await page.locator('#drink-lantern .frame-sequence__media').boundingBox())!
   const x = box.x + box.width / 2
@@ -100,7 +100,7 @@ test('a drink turns with a sideways drag', async ({ page }) => {
   await page.mouse.down()
   for (let step = 1; step <= 8; step++) await page.mouse.move(x + step * 12, y)
   await page.mouse.up()
-  await expect.poll(() => drawnFrame(page, 'lantern'), { timeout: 10_000 }).not.toBe(30)
+  await expect.poll(() => drawnFrame(page, 'lantern'), { timeout: 10_000 }).not.toBe(0)
 })
 
 test('the counter is a listbox the keyboard works, jumping to the chosen drink', async ({ page }) => {
