@@ -28,6 +28,17 @@ function collectProblems(page: Page): string[] {
   return problems
 }
 
+/**
+ * Open the menu and show intent once its page is there: the route loads as a chunk of its own, and
+ * a pointer move before the page has mounted reaches no intent gate.
+ */
+async function openMenu(page: Page): Promise<void> {
+  await page.goto('/menu')
+  await expect(page.getByRole('heading', { level: 1, name: 'Menu' })).toBeVisible()
+  await expect(page.locator('section.drink')).toHaveCount(DRINKS.length)
+  await page.mouse.move(400, 300)
+}
+
 /** Scroll so a drink's section is centred on the screen, and let the scroll settle. */
 async function centreDrink(page: Page, id: string): Promise<void> {
   const y = await page.evaluate((drink) => {
@@ -50,7 +61,8 @@ test('every drink’s name, notes and price are text, each with Add to order', a
   for (const [name, price] of DRINKS) {
     const section = page.locator('section.drink', { has: page.getByRole('heading', { level: 3, name, exact: true }) })
     await expect(section).toHaveCount(1)
-    await expect(section.getByText(price, { exact: true })).toHaveCount(1)
+    // The price is kinetic type: its whole text for reading, beside its letters for the eye.
+    await expect(section.locator('.drink-price .kinetic-text')).toHaveText(price)
     await expect(section.getByRole('button', { name: /^Add to order/ })).toHaveCount(1)
   }
 })
@@ -58,8 +70,7 @@ test('every drink’s name, notes and price are text, each with Add to order', a
 test('a drink turns with its Turn right button once its frames have drawn', async ({ page }) => {
   test.setTimeout(60_000)
   const problems = collectProblems(page)
-  await page.goto('/menu')
-  await page.mouse.move(400, 300)
+  await openMenu(page)
   await centreDrink(page, 'fog-line')
   const figure = page.locator('#drink-fog-line figure')
   await expect(figure).toHaveAttribute('data-live', 'ready', { timeout: 15_000 })
@@ -74,10 +85,9 @@ test('a drink turns with its Turn right button once its frames have drawn', asyn
   expect(problems).toEqual([])
 })
 
-test('a drink turns with a sideways drag, and the page still scrolls', async ({ page }) => {
+test('a drink turns with a sideways drag', async ({ page }) => {
   test.setTimeout(60_000)
-  await page.goto('/menu')
-  await page.mouse.move(400, 300)
+  await openMenu(page)
   await centreDrink(page, 'lantern')
   const figure = page.locator('#drink-lantern figure')
   await expect(figure).toHaveAttribute('data-live', 'ready', { timeout: 15_000 })
@@ -117,8 +127,7 @@ test('the page does not shift while the drinks’ frames load', async ({ page })
       }
     }).observe({ type: 'layout-shift', buffered: true })
   })
-  await page.goto('/menu')
-  await page.mouse.move(400, 300)
+  await openMenu(page)
   for (const id of ['last-tram', 'sodium', 'three-oclock']) {
     await centreDrink(page, id)
     await expect(page.locator(`#drink-${id} figure`)).toHaveAttribute('data-live', 'ready', { timeout: 15_000 })
@@ -130,8 +139,7 @@ test('the page does not shift while the drinks’ frames load', async ({ page })
 
 test('under reduced motion every drink is its still, and its buttons step it round', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/menu')
-  await page.mouse.move(400, 300)
+  await openMenu(page)
   const still = page.locator('#drink-fog-line figure img')
   await expect(still).toHaveAttribute('src', '/sequences/fog-line/d/f001.webp')
   await page.getByRole('button', { name: 'Turn Fog Line right' }).click()
