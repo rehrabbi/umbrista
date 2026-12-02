@@ -1,7 +1,10 @@
 /*
  * The hero cup's stage: one screen tall, sticky for the length of chapters 2 to 5 (the pin), laid
- * behind them (the negative margin gives its height back, so the first of them starts at the same
- * place). It sits on the page navy and takes no pointer input, so the copy over it reads, selects
+ * behind them. The journey is measured at the middle of the screen, so the negative margin gives
+ * back only half the stage's height: the cup chapter's top is then at the middle of the screen
+ * just as the stage pins (frame 0). Landing.css adds the matching half screen after the last
+ * chapter, so the stage lets go only once the last chapter's bottom has passed the middle (the
+ * last frame). It sits on the page navy and takes no pointer input, so the copy over it reads, selects
  * and scrolls as usual. Every size here is fixed by the screen, never by the frames, so nothing
  * shifts as they load.
  */
@@ -9,7 +12,7 @@
   position: sticky;
   top: 0;
   height: 100svh;
-  margin-bottom: -100svh;
+  margin-bottom: -50svh;
   overflow: hidden;
   background: var(--color-bg);
   pointer-events: none;

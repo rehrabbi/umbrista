@@ -167,6 +167,16 @@
 }
 
 /*
+ * Half a screen after the last chapter, inside the journey, so the pinned stage (CupStage.css)
+ * holds until the last chapter's bottom reaches the middle of the screen: the journey's end.
+ */
+.journey[data-motion='scroll']::after {
+  content: '';
+  display: block;
+  height: 50svh;
+}
+
+/*
  * Where nothing scrubs (reduced motion, or the choreography could not load) there is no stage:
  * each chapter is its headline with its own still of the hero beside it (above it on a phone). The
  * still sits on the page navy with its edges faded into it, never in a box, and its width and

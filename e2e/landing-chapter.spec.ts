@@ -70,16 +70,37 @@ test('the hero: the promise rises into place on its own, with the line, the time
   expect(problems).toEqual([])
 })
 
-test('the hero stage stays pinned from the cup chapter to the last', async ({ page }) => {
+test('the hero stage is pinned for the whole of chapters 2 to 5: frame 0 as it pins, the last frame as it lets go', async ({ page }) => {
+  // Many wheel notches, each waiting for the smoothing: on a busy CI runner this takes a while.
+  test.setTimeout(90_000)
   await page.goto('/')
   await page.mouse.move(700, 400)
+  await page.mouse.wheel(0, 10)
+  await expect(page.locator('.journey')).toHaveAttribute('data-journey', 'playing')
+  const figure = page.locator('.cup-stage figure')
+  const half = await page.evaluate(() => innerHeight / 2)
+
+  // The pin starts as the journey's top reaches the top of the screen: the cup chapter's top is
+  // then at the middle of the screen, where the journey is measured, so the hero is at frame 0.
+  await wheelTo(page, await pageTop(page, '.journey'))
+  expect((await page.locator('.cup-stage').boundingBox())!.y, 'pin start').toBe(0)
+  await expect(figure).toHaveAttribute('data-live', 'ready', { timeout: 15_000 })
+  await expect.poll(() => drawnFrame(page), { message: 'pin start', timeout: 15_000 }).toBe(0)
+
   for (const id of ['cup', 'dusk', 'window', 'last-cup']) {
-    const top = await pageTop(page, `section[data-chapter="${id}"]`)
-    // Well inside each chapter; the last one only as far as its top, where the stage lets go.
-    await wheelTo(page, id === 'last-cup' ? top - 60 : top + 200)
-    const stage = await page.locator('.cup-stage').boundingBox()
-    expect(stage!.y, id).toBe(0)
+    await wheelTo(page, (await pageTop(page, `section[data-chapter="${id}"]`)) + 200)
+    expect((await page.locator('.cup-stage').boundingBox())!.y, id).toBe(0)
   }
+
+  // The last chapter's bottom at the middle of the screen: the journey's end, still pinned, on the
+  // last frame.
+  const lastBottom = await page.evaluate(() => {
+    const last = document.querySelector('section[data-chapter="last-cup"]')!
+    return last.getBoundingClientRect().bottom + scrollY
+  })
+  await wheelTo(page, lastBottom - half)
+  expect((await page.locator('.cup-stage').boundingBox())!.y, 'pin end').toBe(0)
+  await expect.poll(() => drawnFrame(page), { message: 'pin end', timeout: 15_000 }).toBe(119)
 })
 
 test('scrolling from the cup chapter to the last cup plays the hero forwards, frame by frame', async ({ page }) => {
