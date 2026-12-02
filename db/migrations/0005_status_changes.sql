@@ -7,6 +7,11 @@
 --
 -- The demo copies get the same two columns so they keep the real tables' shape; there
 -- `status_changed_by` stays empty, with no foreign key out of the demo schema.
+--
+-- Migrations only go forward (there are no down files). Undoing this one is a new migration that
+-- drops the four columns and either grants umbrista_app table-wide UPDATE again or leaves it
+-- narrowed. Rolling the code back without that is safe: the columns are nullable and no older code
+-- updates these tables.
 
 alter table public.reservations
   add column status_changed_at timestamptz,
