@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BEANS, METHODS, MILKS, ROASTS, brewPrice } from '../../shared/brew'
 import { formatPrice, formatTotal } from '../../shared/money'
 import { CartProvider } from '../cart/CartProvider'
@@ -13,7 +13,7 @@ import { FakeImage, flushFrames, loadAllFrames, useFakeFrames } from '../test/fr
 import { setIntersecting, useFakeIntersectionObserver } from '../test/intersection'
 import { setMatchMedia } from '../test/setup'
 import { clearToasts, getToasts } from '../ui/toast-store'
-import Brew, { CROSSFADE_MS } from './Brew'
+import Brew, { CROSSFADE_MS, DRAWN_WAIT_MS } from './Brew'
 
 const REDUCED = '(prefers-reduced-motion: reduce)'
 
@@ -328,7 +328,104 @@ describe('Brew your own', () => {
     expect(next).toHaveAttribute('data-frame', '54')
   })
 
-  it('fades to the new cup’s still at once while no frame may load yet', async () => {
+  it('keeps the cup on screen leaving when the milk changes again before the new cup has drawn', async () => {
+    const { container } = renderBrew()
+    play(container, 'cup-crema')
+    fireEvent.click(screen.getByRole('button', { name: 'Turn your cup right' }))
+    flushFrames()
+
+    // Arrowing down the milk radios passes through a spot of foam on the way to whole milk.
+    choose('Milk', 'A spot of foam')
+    expect(cups(container)).toEqual(['cup-crema', 'cup-bloom'])
+    choose('Milk', 'Whole milk')
+    // The turned crema cup is what the visitor sees: it stays, on top, and only the undrawn bloom goes.
+    expect(cups(container)).toEqual(['cup-crema', 'cup-rosetta'])
+    const old = cup(container, 'cup-crema')
+    expect(old).toHaveAttribute('data-leaving')
+    expect(old.querySelector('figure')).toHaveAttribute('data-frame', '57')
+    await settle()
+    expect(container.querySelector('[data-fading]')).toBeNull()
+
+    const next = play(container, 'cup-rosetta')
+    expect(next).toHaveAttribute('data-frame', '57')
+    await settle()
+    expect(old).toHaveAttribute('data-fading')
+    await settle(CROSSFADE_MS + 50)
+    expect(cups(container)).toEqual(['cup-rosetta'])
+  })
+
+  it('cancels the change when the visitor picks the cup on screen again before the new one has drawn', async () => {
+    const { container } = renderBrew()
+    const figure = play(container, 'cup-crema')
+    fireEvent.click(screen.getByRole('button', { name: 'Turn your cup right' }))
+    flushFrames()
+
+    choose('Milk', 'A spot of foam')
+    choose('Milk', 'No milk')
+    // The same cup, never remounted, still turned; nothing waits and nothing fades.
+    expect(cups(container)).toEqual(['cup-crema'])
+    expect(cup(container, 'cup-crema')).not.toHaveAttribute('data-leaving')
+    expect(cup(container, 'cup-crema').querySelector('figure')).toBe(figure)
+    expect(figure).toHaveAttribute('data-frame', '57')
+    await settle(DRAWN_WAIT_MS + CROSSFADE_MS + 50)
+    expect(cups(container)).toEqual(['cup-crema'])
+    expect(container.querySelector('[data-fading]')).toBeNull()
+  })
+
+  it('brings the fading cup straight back when the visitor picks it again mid-fade', async () => {
+    const { container } = renderBrew()
+    const figure = play(container, 'cup-crema')
+    choose('Milk', 'A spot of foam')
+    play(container, 'cup-bloom')
+    await settle()
+    expect(cup(container, 'cup-crema')).toHaveAttribute('data-fading')
+
+    choose('Milk', 'No milk')
+    expect(cups(container)).toEqual(['cup-crema'])
+    expect(cup(container, 'cup-crema')).not.toHaveAttribute('data-fading')
+    expect(cup(container, 'cup-crema').querySelector('figure')).toBe(figure)
+  })
+
+  it('fades anyway once it has waited DRAWN_WAIT_MS for a new cup whose frames do not come', async () => {
+    const { container } = renderBrew()
+    play(container, 'cup-crema')
+    choose('Milk', 'A spot of foam')
+    const old = cup(container, 'cup-crema')
+    await settle(DRAWN_WAIT_MS - 200)
+    expect(old).not.toHaveAttribute('data-fading')
+    await settle(300)
+    expect(old).toHaveAttribute('data-fading')
+    await settle(CROSSFADE_MS + 50)
+    expect(cups(container)).toEqual(['cup-bloom'])
+  })
+
+  it('leaves no timer behind when the page goes while a cup waits or fades', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      // While the old cup waits for the new one.
+      const waiting = renderBrew()
+      play(waiting.container, 'cup-crema')
+      choose('Milk', 'A spot of foam')
+      expect(vi.getTimerCount()).toBeGreaterThan(0)
+      waiting.unmount()
+      expect(vi.getTimerCount()).toBe(0)
+
+      // While it fades.
+      const fading = renderBrew()
+      play(fading.container, 'cup-crema')
+      choose('Milk', 'Whole milk')
+      play(fading.container, 'cup-rosetta')
+      await act(async () => {})
+      expect(cup(fading.container, 'cup-crema')).toHaveAttribute('data-fading')
+      expect(vi.getTimerCount()).toBeGreaterThan(0)
+      fading.unmount()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('without intent (the gate closed, so no frame may load) fades to the new cup’s still at once', async () => {
     const { container } = renderBrew()
     choose('Milk', 'Whole milk')
     await settle()
@@ -337,18 +434,25 @@ describe('Brew your own', () => {
     expect(cups(container)).toEqual(['cup-rosetta'])
   })
 
-  it('never holds more than two cups: a change during a fade drops the oldest', async () => {
+  it('never holds more than two cups: a change during a fade drops the oldest, and picking it back stops the fade', async () => {
     const { container } = renderBrew()
+    play(container, 'cup-crema')
     choose('Milk', 'A spot of foam')
+    play(container, 'cup-bloom')
+    await settle()
+    expect(cup(container, 'cup-crema')).toHaveAttribute('data-fading')
+
+    // The bloom has drawn and is coming in: now it is the one that leaves, and the crema goes at once.
     choose('Milk', 'Whole milk')
     expect(cups(container)).toEqual(['cup-bloom', 'cup-rosetta'])
     expect(cup(container, 'cup-bloom')).toHaveAttribute('data-leaving')
-    // Back to the cup that was fading out: it is the cup again, and the other fades.
+    expect(cup(container, 'cup-bloom')).not.toHaveAttribute('data-fading')
+
+    // Back to the bloom before the rosetta has drawn: the bloom stays as it is, and the rosetta goes.
     choose('Milk', 'A spot of foam')
-    expect(cups(container)).toEqual(['cup-bloom', 'cup-rosetta'])
+    expect(cups(container)).toEqual(['cup-bloom'])
     expect(cup(container, 'cup-bloom')).not.toHaveAttribute('data-leaving')
-    expect(cup(container, 'cup-rosetta')).toHaveAttribute('data-leaving')
-    await settle(CROSSFADE_MS + 50)
+    await settle(DRAWN_WAIT_MS + CROSSFADE_MS + 50)
     expect(cups(container)).toEqual(['cup-bloom'])
   })
 

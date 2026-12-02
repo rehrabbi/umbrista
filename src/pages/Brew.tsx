@@ -116,7 +116,7 @@ function ChoiceGroup({ legend, part, options, value, onChange }: ChoiceGroupProp
 /** How long the old cup takes to fade into the new one when the milk changes (Brew.css says the same). */
 export const CROSSFADE_MS = 400
 /** How long the old cup waits for the new one's first frame before fading anyway, onto its still. */
-const DRAWN_WAIT_MS = 1000
+export const DRAWN_WAIT_MS = 1000
 
 /** The cups, in the order their layers sit in the page: a fading cup's place never moves. */
 const CUPS: readonly CupSequence[] = ['cup-crema', 'cup-bloom', 'cup-rosetta']
@@ -150,10 +150,13 @@ function CupTurn({ milk }: { milk: string }) {
   const [shown, setShown] = useState(current)
   const [leaving, setLeaving] = useState<CupSequence | null>(null)
   const [fading, setFading] = useState(false)
-  // A new milk: the cup shown so far starts to leave (any cup already leaving goes at once).
+  // A new milk. What leaves is the cup the visitor sees. While the old cup still waits on top, that
+  // is the old cup: it stays, and only the undrawn new one is replaced. Once the fade has begun, the
+  // new cup has drawn, and it leaves instead (the older one goes at once). Picking the leaving cup
+  // again cancels the change: the other one goes and the leaving one stays. Never more than two.
   if (shown !== current) {
     setShown(current)
-    setLeaving(reduced ? null : shown)
+    setLeaving(reduced || leaving === current ? null : leaving && !fading ? leaving : shown)
     setFading(false)
   }
 
