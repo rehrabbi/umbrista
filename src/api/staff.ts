@@ -86,7 +86,16 @@ export async function signIn(details: LoginInput): Promise<void> {
   throw await failure(response)
 }
 
-/** Signs out: the server deletes the session and clears the cookie. */
+/**
+ * Starts a demo session: invented records, no account. Resolves on the server's 204; a refusal
+ * (too many starts) is an error that says how long to wait.
+ */
+export async function startDemo(): Promise<void> {
+  const response = await post('/api/staff/demo', {})
+  if (response.status !== 204) throw await failure(response)
+}
+
+/** Signs out (or leaves the demo): the server deletes the session and clears the cookie. */
 export async function signOut(): Promise<void> {
   const response = await post('/api/staff/logout', {})
   if (response.status !== 204) throw await failure(response)

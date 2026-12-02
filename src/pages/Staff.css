@@ -18,6 +18,25 @@
   background: var(--color-surface);
 }
 
+.staff-demo-entry {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  max-width: 40rem;
+}
+
+.staff-demo-entry h2,
+.staff-demo-entry p {
+  margin: 0;
+}
+
+/* The demo's banner: the same strip as a refusal's, so it reads as something to notice. */
+.staff-demo-banner {
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--color-signal);
+  background: var(--color-surface);
+}
+
 .staff-view {
   display: grid;
   gap: var(--space-7);

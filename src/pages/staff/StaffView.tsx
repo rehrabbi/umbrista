@@ -6,7 +6,9 @@ import { toast } from '../../ui/toast-store'
 import { OrdersTable, ReservationsTable, SubscribersTable } from './tables'
 
 /**
- * What a signed-in staff member sees: who they are, a way to sign out, and the three lists.
+ * What a signed-in staff member sees: who they are, a way to sign out, and the three lists. A demo
+ * session sees the same lists and buttons on the demo's invented records, under a banner that says
+ * so, with a way to leave the demo instead.
  * `onSignedOut` takes the page back to the sign-in form, with a notice if the session ended on its own.
  */
 export function StaffView({ me, onSignedOut }: { me: StaffMe; onSignedOut: (notice: string | null) => void }) {
@@ -31,14 +33,25 @@ export function StaffView({ me, onSignedOut }: { me: StaffMe; onSignedOut: (noti
 
   return (
     <div className="staff-view">
-      <div className="staff-who">
-        <p>
-          Signed in as <strong>{me.name}</strong>.
-        </p>
-        <Button variant="secondary" loading={leaving} onClick={leave}>
-          Sign out
-        </Button>
-      </div>
+      {me.demo ? (
+        <section className="staff-who staff-demo-banner" aria-label="Demo">
+          <p>
+            <strong>This is the demo: invented records, reset every night.</strong>
+          </p>
+          <Button variant="secondary" loading={leaving} onClick={leave}>
+            Leave the demo
+          </Button>
+        </section>
+      ) : (
+        <div className="staff-who">
+          <p>
+            Signed in as <strong>{me.name}</strong>.
+          </p>
+          <Button variant="secondary" loading={leaving} onClick={leave}>
+            Sign out
+          </Button>
+        </div>
+      )}
       <ReservationsTable onError={failed} />
       <OrdersTable onError={failed} />
       <SubscribersTable onError={failed} />
