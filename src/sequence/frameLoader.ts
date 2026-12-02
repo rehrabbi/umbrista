@@ -16,6 +16,8 @@ import { frameUrl } from './plan'
 
 /** How many frames are on their way at once. */
 const IN_FLIGHT = 6
+/** How many times a frame is asked for before it is given up: once, then one retry. */
+const ATTEMPTS = 2
 
 const State = { Loading: 1, Loaded: 2, Failed: 3 } as const
 type State = (typeof State)[keyof typeof State]
@@ -44,6 +46,7 @@ export function createFrameLoader(
   const { frames: count, loop } = SEQUENCES[id]
   let images: (HTMLImageElement | undefined)[] = []
   let states: (State | undefined)[] = []
+  let attempts: number[] = []
   let order: number[] = []
   let current = -1
   let inFlight = 0
@@ -56,13 +59,15 @@ export function createFrameLoader(
     image.decoding = 'async'
     images[index] = image
     states[index] = State.Loading
+    attempts[index] = (attempts[index] ?? 0) + 1
     inFlight += 1
     const settle = (state: State) => {
       image.onload = null
       image.onerror = null
       if (born !== generation) return
       inFlight -= 1
-      states[index] = state
+      // A frame that failed is asked for once more (a dropped connection), then skipped.
+      states[index] = state === State.Failed && (attempts[index] ?? 0) < ATTEMPTS ? undefined : state
       if (state === State.Loaded) onLoad?.(index)
       pump()
     }
@@ -116,6 +121,7 @@ export function createFrameLoader(
       }
       images = []
       states = []
+      attempts = []
       order = []
       current = -1
       inFlight = 0

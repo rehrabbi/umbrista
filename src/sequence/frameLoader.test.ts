@@ -37,7 +37,7 @@ function requested(): number[] {
 }
 
 function imageFor(index: number): FakeImage {
-  const image = FakeImage.all.find((candidate) => candidate.src === frameUrl('cup-crema', 'd', index))
+  const image = FakeImage.all.findLast((candidate) => candidate.src === frameUrl('cup-crema', 'd', index))
   if (!image) throw new Error(`frame ${index} was never asked for`)
   return image
 }
@@ -119,20 +119,36 @@ describe('createFrameLoader', () => {
     loader.want(0)
     load(0)
     loader.want(52)
-    // The frames still on their way from frame 0's side fail, so only frames 0 and 52 load.
-    for (const image of FakeImage.all.filter((candidate) => candidate.onerror)) image.onerror?.()
+    // The frames still on their way from frame 0's side fail, twice (each is retried once), so
+    // only frames 0 and 52 load.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      for (const image of FakeImage.all.filter((candidate) => candidate.onerror)) image.onerror?.()
+    }
     load(52)
     // Frame 58 is two steps from frame 0 round the seam, and six from frame 52.
     expect(loader.nearestIndex(58)).toBe(0)
     expect(loader.nearestIndex(55)).toBe(52)
   })
 
-  it('skips a frame that failed to load', () => {
+  it('retries a frame that failed once, then skips it', () => {
+    const loader = createFrameLoader('cup-crema', 'd')
+    loader.want(10)
+    const first = imageFor(10)
+    first.onerror?.()
+    const retry = imageFor(10)
+    expect(retry).not.toBe(first)
+    retry.onerror?.()
+    expect(requested().filter((index) => index === 10)).toHaveLength(2)
+    load(11)
+    expect(loader.nearestIndex(10)).toBe(11)
+  })
+
+  it('a frame that loads on its retry is drawn', () => {
     const loader = createFrameLoader('cup-crema', 'd')
     loader.want(10)
     imageFor(10).onerror?.()
-    load(11)
-    expect(loader.nearestIndex(10)).toBe(11)
+    const retry = load(10)
+    expect(loader.nearest(10)).toBe(retry)
   })
 
   it('release drops every frame and ignores the loads still on their way', () => {
