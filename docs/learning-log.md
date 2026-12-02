@@ -1059,3 +1059,61 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
 - Vercel's Hobby crons are not guaranteed to the minute and are not retried; the demo's drift
   check covers a missed re-seed, but a missed delete waits a day. Worth an alert at launch if the
   cron log shows a failure.
+
+## 2026-12-02: Preparing the deploy: headers, CSP and ES modules (Task 17, code parts)
+
+**Decisions and why.**
+
+- **Code now, accounts later.** The owner chose to do Task 17's code parts before any account
+  exists. Everything a deploy needs from the repository is done and checked in CI; the steps that
+  need Neon, Vercel or a secret are written out for the owner in `docs/RUNBOOK.md`.
+- **Prove the ES module runtime without Vercel.** `vercel build` would need an account. Instead,
+  `tsc -b` checks `api/`, `server/` and `shared/` with NodeNext resolution (its own project,
+  `tsconfig.functions.json`), and `npm run check:functions` compiles that code and imports every
+  function with Node's own loader, which is what Vercel's Node runtime does with an ES module
+  package. A missing `.js` is a type error first and an `ERR_MODULE_NOT_FOUND` second.
+- **Remove the inline script, do not hash it.** The script added the hero poster's preload on `/`
+  only, because `index.html` serves every route. The build now writes two pages: `index.html`
+  (served at `/`, with the preload as a plain `<link>`) and `spa.html` (every other route, through
+  `vercel.json`'s rewrite). Same behaviour, and the CSP stays the plan's exact string, with no hash
+  to recompute on every change.
+- **One source of truth for the headers.** `scripts/serve-with-headers.mjs` parses `vercel.json`
+  rather than repeating its values, and both test servers use it, so the e2e tests and Lighthouse
+  run under the deployed CSP. The tests themselves write the CSP out in full, so a change to
+  `vercel.json` fails them instead of passing silently.
+
+**Concepts.**
+
+- **Node's ES module resolution is exact.** In an ES module, `import './db'` looks for a file named
+  `db` and nothing else; only bundlers (Vite) and CommonJS guess extensions. TypeScript writes the
+  import as `./db.js` because that is the file that will exist after compiling.
+- **`moduleResolution: "nodenext"` against `"bundler"`.** The same file can be checked two ways in
+  two projects: the front end resolves `shared/` as Vite does, the functions as Node does.
+- **Vercel checks the filesystem before rewrites.** `/` finds `index.html`, so it never reaches the
+  rewrite; every path that is not a file (and not under `/api/`) goes to `spa.html`.
+- **A caught `new Function` still counts.** zod 4 tries `new Function("")` to learn whether it may
+  compile parsers. Under a CSP without `'unsafe-eval'` the try throws and zod falls back, but the
+  browser has already reported a violation. `z.config({ jitless: true })`, set before any schema is
+  built, skips both the try and the compiling.
+
+**Security lessons.**
+
+- A CSP is only as good as the test that runs under it. Serving the build with `vite preview` in CI
+  would have hidden the zod violation until the first deploy.
+- The headers apply to the functions' replies too; `no-store` on `/api/` keeps a proxy from caching
+  a staff list or an error page.
+
+**Debugging lessons.**
+
+- The first CI run under the CSP failed on `/reserve`, `/order`, `/join` and `/staff` with
+  `script-src blocked eval` in the forms' chunk: zod's probe, from the one chunk every form shares.
+- A test that read `shared/booking.ts`'s imports as text expected `from './hours'`; changing imports
+  across the codebase means looking for tests that read source.
+
+**Questions to revisit.**
+
+- Media under `/media/` and `/sequences/` is cached as immutable, as decided, but its file names
+  carry no content hash: a re-cut film or re-encoded still must get a new name (or the cache rule
+  must change), or returning visitors keep the old one for a year.
+- Previews and production share one Neon database at launch. A Neon branch for previews would keep
+  test bookings out of the real tables.
