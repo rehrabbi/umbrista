@@ -34,6 +34,12 @@
   margin: 0;
 }
 
+.staff-list-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-2);
+}
+
 .staff-scroll {
   overflow-x: auto;
   border-radius: var(--radius-md);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { CAFE, clockTime } from '../../../shared/hours'
 import { formatTotal } from '../../../shared/money'
 import type { ListKind, NewStatus, OrderRow, ReservationRow, StatusKind, SubscriberRow } from '../../../shared/staff'
-import { changeStatus, fetchList } from '../../api/staff'
+import { StaffError, changeStatus, fetchList } from '../../api/staff'
 import { Button } from '../../ui/Button'
 import { toast } from '../../ui/toast-store'
 import { nightLabel } from '../forms'
@@ -69,7 +69,16 @@ function useList<Row extends { id: string }>(kind: ListKind, onError: OnError) {
     )
   }, [])
 
-  return { state, retry, change }
+  /**
+   * A status change the server refused (404: no such record; 422: it has moved on, say another
+   * staff member collected it) is said, and the list loads again so the row shows what is true.
+   */
+  const onChangeError = (error: unknown) => {
+    report.current(error)
+    if (error instanceof StaffError && (error.status === 404 || error.status === 422)) fetchRows()
+  }
+
+  return { state, retry, refresh: fetchRows, change, onChangeError }
 }
 
 /** A table with its caption, scrollable sideways on a narrow screen, and its loading, failed and empty rows. */
@@ -79,6 +88,7 @@ function StaffTable({
   state,
   empty,
   retry,
+  refresh,
   children,
 }: {
   caption: string
@@ -86,6 +96,7 @@ function StaffTable({
   state: ListState<unknown>
   empty: string
   retry: () => void
+  refresh: () => void
   children: ReactNode
 }) {
   const captionId = useId()
@@ -112,6 +123,11 @@ function StaffTable({
 
   return (
     <section className="staff-list">
+      <div className="staff-list-actions">
+        <Button variant="secondary" className="staff-action" aria-label={`Refresh ${caption}`} onClick={refresh}>
+          Refresh
+        </Button>
+      </div>
       <div className="staff-scroll" role="region" aria-labelledby={captionId} tabIndex={0}>
         <table className="staff-table">
           <caption id={captionId}>{caption}</caption>
@@ -245,7 +261,7 @@ function ReservationLine({
 }
 
 export function ReservationsTable({ onError }: { onError: OnError }) {
-  const { state, retry, change } = useList<ReservationRow>('reservations', onError)
+  const { state, retry, refresh, change, onChangeError } = useList<ReservationRow>('reservations', onError)
   return (
     <StaffTable
       caption="Reservations"
@@ -253,6 +269,7 @@ export function ReservationsTable({ onError }: { onError: OnError }) {
       state={state}
       empty="No reservations from tonight on."
       retry={retry}
+      refresh={refresh}
     >
       {state.kind === 'ready'
         ? state.rows.map((reservation) => (
@@ -261,7 +278,7 @@ export function ReservationsTable({ onError }: { onError: OnError }) {
               reservation={reservation}
               tonight={state.tonight}
               onSeated={() => change(reservation.id, { status: 'seated' })}
-              onError={onError}
+              onError={onChangeError}
             />
           ))
         : null}
@@ -327,7 +344,7 @@ function OrderLine({
 }
 
 export function OrdersTable({ onError }: { onError: OnError }) {
-  const { state, retry, change } = useList<OrderRow>('orders', onError)
+  const { state, retry, refresh, change, onChangeError } = useList<OrderRow>('orders', onError)
   return (
     <StaffTable
       caption="Orders"
@@ -335,6 +352,7 @@ export function OrdersTable({ onError }: { onError: OnError }) {
       state={state}
       empty="No orders from tonight on."
       retry={retry}
+      refresh={refresh}
     >
       {state.kind === 'ready'
         ? state.rows.map((order) => (
@@ -343,7 +361,7 @@ export function OrdersTable({ onError }: { onError: OnError }) {
               order={order}
               tonight={state.tonight}
               onChanged={(status) => change(order.id, { status })}
-              onError={onError}
+              onError={onChangeError}
             />
           ))
         : null}
@@ -352,9 +370,16 @@ export function OrdersTable({ onError }: { onError: OnError }) {
 }
 
 export function SubscribersTable({ onError }: { onError: OnError }) {
-  const { state, retry } = useList<SubscriberRow>('subscribers', onError)
+  const { state, retry, refresh } = useList<SubscriberRow>('subscribers', onError)
   return (
-    <StaffTable caption="The list" columns={['Email address', 'Joined']} state={state} empty="No one is on the list yet." retry={retry}>
+    <StaffTable
+      caption="The list"
+      columns={['Email address', 'Joined']}
+      state={state}
+      empty="No one is on the list yet."
+      retry={retry}
+      refresh={refresh}
+    >
       {state.kind === 'ready'
         ? state.rows.map((subscriber) => (
             <tr key={subscriber.id}>

@@ -274,6 +274,43 @@ describe('Staff, signed in', () => {
     expect(screen.getByRole('button', { name: 'Ready UMB-BREW22' })).toBeInTheDocument()
   })
 
+  it('loads the list again after a refused change, so the row shows what the server has', async () => {
+    let collected = false
+    server({
+      ...signedIn,
+      'GET /api/staff/list?kind=orders': () =>
+        reply(200, { tonight: TONIGHT, rows: ORDERS.map((order) => ({ ...order, status: collected ? 'collected' : order.status })) }),
+      'POST /api/staff/update': () => {
+        // Someone else collected it a moment ago.
+        collected = true
+        return reply(422, { error: 'Some details need another look.' })
+      },
+    })
+    renderStaff()
+    await userEvent.click(await screen.findByRole('button', { name: 'Ready UMB-BREW22' }))
+    const row = screen.getByRole('rowheader', { name: 'UMB-BREW22' }).closest('tr')!
+    await waitFor(() => expect(row).toHaveTextContent('Collected'))
+    expect(screen.queryByRole('button', { name: 'Ready UMB-BREW22' })).toBeNull()
+  })
+
+  it('has a Refresh button for each list that loads it again', async () => {
+    let more = false
+    const fetch = server({
+      ...signedIn,
+      'GET /api/staff/list?kind=subscribers': () =>
+        reply(200, { tonight: TONIGHT, rows: more ? [...SUBSCRIBERS, { id: 's2', email: 'late@example.com', joinedAt: '2026-12-01T21:00:00.000Z' }] : SUBSCRIBERS }),
+    })
+    renderStaff()
+    const list = await screen.findByRole('table', { name: 'The list' })
+    await within(list).findByRole('rowheader', { name: 'guest@example.com' })
+    expect(screen.getByRole('button', { name: 'Refresh Reservations' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Refresh Orders' })).toBeInTheDocument()
+    more = true
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh The list' }))
+    expect(await within(list).findByRole('rowheader', { name: 'late@example.com' })).toBeInTheDocument()
+    expect(fetch.mock.calls.filter(([path]) => path === '/api/staff/list?kind=subscribers')).toHaveLength(2)
+  })
+
   it('signs out, and shows the sign-in form again', async () => {
     const fetch = server({ ...signedIn, 'POST /api/staff/logout': () => reply(204) })
     renderStaff()
