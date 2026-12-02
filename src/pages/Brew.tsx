@@ -204,7 +204,9 @@ function CupTurn({ milk }: { milk: string }) {
         const old = id !== current
         return (
           <div
-            key={id}
+            // Under reduced motion there is one cup and no fade: one layer, its still's source swapped
+            // in place, so the old still shows until the new one has loaded.
+            key={reduced ? 'still' : id}
             className="brew-layer"
             data-cup={id}
             data-leaving={old ? '' : undefined}

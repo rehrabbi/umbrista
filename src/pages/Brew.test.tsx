@@ -473,9 +473,12 @@ describe('Brew your own', () => {
     expect(still()).toHaveAttribute('src', frameUrl('cup-crema', 'd', 0))
     fireEvent.click(screen.getByRole('button', { name: 'Turn your cup right' }))
     expect(still()).toHaveAttribute('src', frameUrl('cup-crema', 'd', 57))
+    const before = still()
 
     choose('Milk', 'Whole milk')
     expect(cups(container)).toEqual(['cup-rosetta'])
+    // The same picture, its source changed: the browser keeps the old still until the new one loads.
+    expect(still()).toBe(before)
     expect(still()).toHaveAttribute('src', frameUrl('cup-rosetta', 'd', 57))
     expect(still()).toHaveAccessibleName(/rosetta/i)
     expect(FakeImage.all).toHaveLength(0)
