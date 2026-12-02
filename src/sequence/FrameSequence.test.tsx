@@ -384,16 +384,50 @@ describe('FrameSequence', () => {
     setMatchMedia(REDUCED, true)
     const progress = createStore(0)
     const subscribe = vi.spyOn(progress, 'subscribe')
-    const turn = { offset: createStore(0), bind: {}, left: vi.fn(), right: vi.fn() }
-    const { container, figure } = renderSequence({ turn: turn as never, turnLabels: LABELS }, progress)
+    const { container, figure } = renderSequence({}, progress)
     intent()
     act(() => setIntersecting(figure, true))
     flush()
-    expect(screen.getByRole('img', { name: ALT }).tagName).toBe('IMG')
+    act(() => progress.set(0.5))
+    flush()
+    const still = screen.getByRole('img', { name: ALT })
+    expect(still.tagName).toBe('IMG')
+    expect(still).toHaveAttribute('src', frameUrl('cup-crema', 'd', 0))
     expect(container.querySelector('canvas')).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
     expect(subscribe).not.toHaveBeenCalled()
     expect(FakeImage.all).toHaveLength(0)
+  })
+
+  it('under reduced motion, a turn the visitor asks for swaps the still: buttons and keys, no drag', () => {
+    setMatchMedia(REDUCED, true)
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ width: 600, height: 600 } as DOMRect)
+    const progress = createStore(0.5)
+    const subscribe = vi.spyOn(progress, 'subscribe')
+    const { container } = render(<Turning progress={progress} />)
+    intent()
+    const figure = screen.getByRole('figure', { name: LABELS.surface })
+    act(() => setIntersecting(figure, true))
+    const still = () => container.querySelector('img')!
+    // Scroll progress plays no part: the still starts at frame 0.
+    expect(still()).toHaveAttribute('src', frameUrl('cup-crema', 'd', 0))
+    expect(still()).toHaveAttribute('alt', ALT)
+    fireEvent.keyDown(figure, { key: 'ArrowRight' })
+    expect(still()).toHaveAttribute('src', frameUrl('cup-crema', 'd', 3))
+    fireEvent.click(screen.getByRole('button', { name: LABELS.left }))
+    fireEvent.click(screen.getByRole('button', { name: LABELS.left }))
+    expect(still()).toHaveAttribute('src', frameUrl('cup-crema', 'd', 57))
+    // A drag is motion the visitor did not ask for step by step: it does nothing.
+    const touch = { pointerId: 7, pointerType: 'touch', isPrimary: true }
+    fireEvent.pointerDown(still(), { ...touch, clientX: 100, clientY: 100 })
+    fireEvent.pointerMove(still(), { ...touch, clientX: 300, clientY: 100 })
+    fireEvent.pointerUp(still(), { ...touch, clientX: 300, clientY: 100 })
+    expect(still()).toHaveAttribute('src', frameUrl('cup-crema', 'd', 57))
+    expect(figure).not.toHaveClass('frame-sequence--turns')
+    expect(container.querySelector('canvas')).toBeNull()
+    expect(subscribe).not.toHaveBeenCalled()
+    expect(FakeImage.all).toHaveLength(0)
+    expect(frames.size).toBe(0)
   })
 
   it('renders no turn buttons and takes no focus without a turn', () => {

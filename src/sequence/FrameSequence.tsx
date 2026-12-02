@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { useMaxWidth, usePrefersReducedMotion } from '../media/usePrefersReducedMotion'
 import { useScenesMayStart } from '../scene/gate'
 import { frameFor } from './frameIndex'
@@ -19,7 +19,9 @@ import './FrameSequence.css'
  * asked for only when the store or the turn changes (no idle loop). Far off screen the frames are
  * let go, so their decoded pixels can be freed; they load again on the way back.
  *
- * Under reduced motion it is only the still: no canvas, no frames, no store.
+ * Under reduced motion it is only the still: no canvas, no frames, no scroll. A turn still has its
+ * buttons and arrow keys, each press swapping the still for the frame it asks for (a step the
+ * visitor asks for is not unrequested motion), but no drag.
  */
 
 /** At this viewport width or narrower, the phone tier of frames is used. */
@@ -83,8 +85,12 @@ export function FrameSequence({
   const width = sequence.tiers[tier]
   const height = Math.round((width * sequence.aspect[1]) / sequence.aspect[0])
   const live = mayStart && !reduced
-  const turning = turn && !reduced ? turn : undefined
-  const offset = turning?.offset
+  // Dragging, and the canvas following the turn, are for full motion only.
+  const dragging = reduced ? undefined : turn
+  const offset = dragging?.offset
+  // Under reduced motion the still itself shows the frame the turn has stepped to.
+  const stepped = useStoreValue(reduced ? turn?.offset : undefined)
+  const stillIndex = reduced && turn ? frameFor(0, stepped, sequence.frames, sequence.loop) : 0
 
   // Ready belongs to one sequence at one tier: given another, the player starts clean.
   const scene = `${id}/${tier}`
@@ -104,13 +110,13 @@ export function FrameSequence({
   }, [live, id, tier, progress, offset, fit])
 
   const shown = live && ready
-  const classes = ['frame-sequence', turning && 'frame-sequence--turns', className].filter(Boolean).join(' ')
+  const classes = ['frame-sequence', dragging && 'frame-sequence--turns', className].filter(Boolean).join(' ')
 
-  const onKeyDown = turning
+  const onKeyDown = turn
     ? (event: KeyboardEvent<HTMLElement>) => {
         if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey) return
-        if (event.key === 'ArrowLeft') turning.left()
-        else if (event.key === 'ArrowRight') turning.right()
+        if (event.key === 'ArrowLeft') turn.left()
+        else if (event.key === 'ArrowRight') turn.right()
         else return
         event.preventDefault()
       }
@@ -123,15 +129,15 @@ export function FrameSequence({
       data-fit={fit}
       data-mask={mask}
       data-live={shown ? 'ready' : undefined}
-      tabIndex={turning ? 0 : undefined}
-      aria-label={turning ? turnLabels.surface : undefined}
-      aria-keyshortcuts={turning ? 'ArrowLeft ArrowRight' : undefined}
+      tabIndex={turn ? 0 : undefined}
+      aria-label={turn ? turnLabels.surface : undefined}
+      aria-keyshortcuts={turn ? 'ArrowLeft ArrowRight' : undefined}
       onKeyDown={onKeyDown}
     >
-      <div className="frame-sequence__media" {...turning?.bind}>
+      <div className="frame-sequence__media" {...dragging?.bind}>
         <img
           className="frame-sequence__still"
-          src={frameUrl(id, tier, 0)}
+          src={frameUrl(id, tier, stillIndex)}
           // Once the canvas has drawn, it carries the description; the still is only underneath.
           alt={shown ? '' : alt}
           width={width}
@@ -151,18 +157,28 @@ export function FrameSequence({
           />
         )}
       </div>
-      {turning && (
+      {turn && (
         <div className="frame-sequence__turn">
-          <button type="button" className="frame-sequence__step" aria-label={turnLabels.left} onClick={turning.left}>
+          <button type="button" className="frame-sequence__step" aria-label={turnLabels.left} onClick={turn.left}>
             <span aria-hidden="true">←</span>
           </button>
-          <button type="button" className="frame-sequence__step" aria-label={turnLabels.right} onClick={turning.right}>
+          <button type="button" className="frame-sequence__step" aria-label={turnLabels.right} onClick={turn.right}>
             <span aria-hidden="true">→</span>
           </button>
         </div>
       )}
     </figure>
   )
+}
+
+const NO_STORE: ReadonlyStore<number> = { get: () => 0, subscribe: () => () => {} }
+
+/** A store's value as React state, or 0 without a store. */
+function useStoreValue(store: ReadonlyStore<number> | undefined): number {
+  const source = store ?? NO_STORE
+  const subscribe = useCallback((listener: () => void) => source.subscribe(listener), [source])
+  const get = useCallback(() => source.get(), [source])
+  return useSyncExternalStore(subscribe, get, get)
 }
 
 interface Playback {
