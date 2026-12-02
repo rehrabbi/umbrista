@@ -111,6 +111,8 @@ export function createFrameLoader(
         if (!image) continue
         image.onload = null
         image.onerror = null
+        // Cancels a fetch still on its way (an empty source requests nothing).
+        image.src = ''
       }
       images = []
       states = []

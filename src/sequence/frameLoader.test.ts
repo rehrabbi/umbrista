@@ -144,6 +144,8 @@ describe('createFrameLoader', () => {
     loader.release()
     expect(loader.nearest(10)).toBeNull()
     expect(late.onload).toBeNull()
+    // Emptying its source cancels the fetch still on its way.
+    expect(late.src).toBe('')
     onLoad.mockClear()
     expect(() => late.onload?.()).not.toThrow()
     expect(onLoad).not.toHaveBeenCalled()
