@@ -7,6 +7,16 @@ once the whole site is built.
 
 ## [Unreleased]
 
+### Fixed
+
+- The privacy notice now says plainly that the forms save what you type, instead of promising it
+  for "once the forms are live". It also lists the reservation code and the sign-up date, and says
+  that rate limits, repeat protection and expired sessions are deleted by the next nightly run
+  (never more than two days). The retention windows themselves did not change.
+- The runbook gains a preview check that the rate limits cannot be dodged with a made-up
+  `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
+  device.
+
 ### Added
 
 - Security headers on every page and function, for the first deploy (`vercel.json`): a strict
