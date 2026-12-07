@@ -224,20 +224,24 @@ more secret to make and guard, for checks the browser already does.) In PowerShe
    you made in step 5, and sign out. This proves the staff functions accept the preview's own
    origin.
 8. **Rate limits cannot be dodged.** Every limit keys on Vercel's `x-real-ip`, which Vercel's edge
-   must replace whatever a visitor sends. On the preview, in the Console (signed in to Vercel),
-   paste this one line. It sends six reservations for tomorrow's night, each with a fresh
+   must replace whatever a visitor sends. On the preview, in the Console of a tab already signed in
+   to Vercel (Chrome may first ask you to type `allow pasting`), paste this one line. It sends six reservations for tomorrow's night, each with a fresh
    `Idempotency-Key` and a different made-up `x-real-ip`, and prints each status:
 
    ```js
    for (let n = 1; n <= 6; n++) { const night = new Date(Date.now() + 864e5).toISOString().slice(0, 10); const r = await fetch('/api/reservations', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': crypto.randomUUID(), 'x-real-ip': `203.0.113.${n}` }, body: JSON.stringify({ night, time: '22:00', party: 2, name: 'Limit Check', phone: '555-0199' }) }); console.log(n, r.status) }
    ```
 
-   The first five print `201` and the sixth must print `429` (reservations allow 5 an hour a
-   visitor). A sixth `201` means the spoofed header got through: stop and do not go live. These
-   are real rows in the database, made with an invented name and a fake phone number in the range
-   the demo seed uses. The nightly job deletes them 30 days after that night; or delete them sooner
+   The check passes when at least one line prints `429` and every line after the first `429` also
+   prints `429`, even though each line claims a different address. Reservations allow 5 an hour a
+   visitor, and that count is shared with your real network: the reservation you made in step 5
+   counts too, so you may see fewer than five `201`s before the first `429`. That is expected. Six
+   `201`s mean the spoofed header got through and every limit can be dodged: that is a launch
+   blocker, so stop and do not go live. These are real rows in the database, made with an invented
+   name and a fake phone number in the 555-01xx range set aside for fiction, which the demo seed
+   also uses. The nightly job deletes them 30 days after that night; or delete them sooner
    as the owner with SQL (`delete from public.reservations where name = 'Limit Check'`). Wait an
-   hour before repeating the check, or the limit is already used up.
+   hour before repeating the check, because the limit is already used up.
 
 ## 5. Going live
 

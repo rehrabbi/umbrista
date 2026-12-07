@@ -817,8 +817,8 @@ The e2e tests do so on purpose; nothing off Vercel may rely on it as a limit.
   (`sameOrigin`); on Vercel the Host is the site's own domain, but sign in, seat a table and sign
   out once on the preview deploy to prove it.
 
-**Task 18 audit follow-ups (Low).** The pre-deploy security audit (`audit-security.md`: 0 Critical,
-0 High, 1 Medium, 11 Low) found one Medium, M1, the privacy notice's future tense, fixed by gate (c)
+**Task 18 audit follow-ups (Low).** The pre-deploy security audit (0 Critical,
+0 High, 1 Medium, 11 Low; the full audit notes were local working notes, not committed) found one Medium, M1, the privacy notice's future tense, fixed by gate (c)
 above. L1 (a RUNBOOK §4 check that `x-real-ip` cannot be spoofed, plus a comment in
 `server/ratelimit.ts`), L4 (RUNBOOK §6, a compromised staff password or device) and L6 (the
 notice's wording) are handled as docs and wording in that pull request. The rest are open, with
@@ -844,7 +844,7 @@ the audit's suggested fix:
   authorise a fork's deployment, drop `CRON_SECRET` from Preview, and consider a Neon branch for
   Preview.
 
-**The local pass** (`audit-local.md`: headers and CSP on 12 routes, the console, 320 px, 200 % zoom
+**The local pass** (also a local working note: headers and CSP on 12 routes, the console, 320 px, 200 % zoom
 and the keyboard) found nothing at Medium or above. The preview-only parts of Task 18 Step 1 remain:
 a screen reader run, both reduced-motion settings on real scroll, Lighthouse on `/`, `/menu`,
 `/visit` and `/brew`, the motion audit, the design critique, and a real sign-in. The signed-out
