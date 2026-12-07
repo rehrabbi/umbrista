@@ -1131,3 +1131,26 @@ longer idle) on phones, trading a later rain for a quieter first few seconds.
   sends a SCRAM hash and leaves nothing in a query history.
 - **A runbook is code too.** One step dropped a password that a later step needed; reading the
   steps in order, as the owner will, found it.
+
+## 2026-12-07: The pre-deploy audits and their fixes (Task 18)
+
+**Decisions.** A security read-through of the functions and a local pass (headers, console, 320 px,
+200 % zoom, keyboard) found one Medium and eleven Low issues. The Medium was a notice that was
+about to become untrue: the privacy page still said nothing was stored "until" the forms were live,
+and the first preview deploy shares production's database and stores real bookings. So the notice
+is present tense now, and gate (c) is done a deploy early rather than at it. The Lows are listed in
+`docs/PROJECT-STATE.md` with the audit's fixes; none is a launch blocker.
+
+**Concepts and lessons.**
+
+- A promise has to be true on the day it is read. Retention said "deleted after 24 hours", but the
+  job runs once a night, so a row could live nearly 48 hours. The notice now says what the code
+  does, rather than the code being bent to the notice.
+- A header you trust (`x-real-ip`) is a claim about the network in front of you. Tests that set it
+  on purpose cannot prove the edge overwrites it; only a check on the real preview can, so the
+  runbook now has one.
+- Deleting an account is a revocation tool: `sessions.staff_id` cascades, so removing a member
+  ends their sessions. That is why there is no reset script yet.
+
+**Questions to revisit.** Whether the nightly job should delete rate-limit and repeat-protection
+rows after an hour rather than 24 (L6's other fix), which would shorten what the notice has to say.

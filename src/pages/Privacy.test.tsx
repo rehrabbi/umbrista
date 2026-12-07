@@ -20,8 +20,26 @@ describe('Privacy', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Privacy' })).toBeInTheDocument()
     const lede = screen.getByText(/portfolio project for an invented café/)
     expect(lede).toHaveTextContent('Nothing here is for sale.')
-    // Nothing is saved yet: the notice speaks of the forms in the future.
-    expect(lede).toHaveTextContent('Once the forms are live, they will save what you type')
+    expect(lede).toHaveTextContent(
+      'Umbrista is a portfolio project for an invented café. Nothing here is for sale. The forms save what you type, so this page says exactly what is kept, where, and for how long.',
+    )
+  })
+
+  it('is in the present tense: it does not speak of the forms as not yet live', () => {
+    const { container } = renderPrivacy()
+    expect(container).not.toHaveTextContent('Once the forms are live')
+    expect(container).not.toHaveTextContent('Until then')
+  })
+
+  it('names the reservation code and the sign-up date among what is stored', () => {
+    renderPrivacy()
+    const stored = screen.getByRole('region', { name: 'What is stored' })
+    expect(within(stored).getByText('Reservations', { selector: 'dt' }).nextElementSibling).toHaveTextContent(
+      'The night, the time, the party size, your name, your phone number, and the reservation code.',
+    )
+    expect(within(stored).getByText('Sign-ups', { selector: 'dt' }).nextElementSibling).toHaveTextContent(
+      'The email address you give to join the list, and when you joined. Nothing else.',
+    )
   })
 
   it('lists what is stored: reservations, orders, sign-ups, sessions, rate limits and the cart', () => {
@@ -32,7 +50,7 @@ describe('Privacy', () => {
     }
     expect(stored).toHaveTextContent('session storage')
     expect(within(stored).getByText(CART_KEY, { selector: 'code' })).toBeInTheDocument()
-    expect(stored).toHaveTextContent('once those features are live')
+    expect(stored).toHaveTextContent('Reservations, orders, sign-ups, sessions and rate limits are stored as described below.')
   })
 
   it('asks for a phone number, never an email, for reservations and orders', () => {
@@ -122,10 +140,10 @@ describe('Privacy', () => {
     expect(pairs).toEqual([
       ['Reservations and orders', 'Deleted 30 days after their night.'],
       ['Sign-ups', 'Kept until you ask for them to be deleted.'],
-      ['Staff sessions', '7 days.'],
-      ['Demo sessions', '2 hours.'],
-      ['Rate limits', 'Deleted after 24 hours.'],
-      ['Repeat protection', 'Deleted after 24 hours.'],
+      ['Staff sessions', 'Stop working after 7 days, then deleted by the next nightly run.'],
+      ['Demo sessions', 'Stop working after 2 hours, then deleted by the next nightly run.'],
+      ['Rate limits', 'Kept for at least 24 hours, then deleted by the next nightly run, so never more than two days.'],
+      ['Repeat protection', 'Kept for at least 24 hours, then deleted by the next nightly run, so never more than two days.'],
       ['Your cart', 'Until you close the tab.'],
     ])
   })

@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-02 (Task 17, the code parts).
+Last updated: 2026-12-07 (Task 18, the pre-deploy audit fixes).
 
 ## 1. Current stage
 
@@ -762,7 +762,7 @@ canvas (`src/sequence/`).
    Vercel project linked to the repository with `main` as production, the four environment
    variables (`DATABASE_URL`, `DEMO_DATABASE_URL`, `RATE_LIMIT_SECRET`, `CRON_SECRET`) for
    production and preview, the first staff account, `npm run seed-demo` once, the preview checks
-   (gate (f)), the privacy lede (gate (c)) and, after the first night, one confirmed cron run
+   (gate (f)), and, after the first night, one confirmed cron run
    (gates (b) and (d)). Gates (a) and (e) are done in code.
 
 **Browser checks for the owner**, parked from S4 and S5:
@@ -801,9 +801,10 @@ The e2e tests do so on purpose; nothing off Vercel may rely on it as a limit.
   (as the privacy notice promises) depends on traffic, since only each request's sweep does it.
   Before launch: set `CRON_SECRET` in Vercel (without it the job refuses every run, by design) and
   `DEMO_DATABASE_URL`, and confirm one scheduled run in Vercel's cron log (204).
-- (c) **The privacy lede.** At deploy, update the privacy notice's lede ("Once the forms are
-  live…") and the sentence "once those features are live", with their test, to say the forms are
-  live.
+- (c) **The privacy lede.** *Done (Task 18's audit-fixes pull request).* The privacy notice is in
+  the present tense ("The forms save what you type…"), with a test that the old wording does not
+  return. Its retention lines also now say rows are deleted by the next nightly run, and list the
+  reservation code and the sign-up date.
 - (d) **The retention lines need the nightly job running** (Task 15 review, M6). A staff session is
   refused after 7 days, but its row is deleted only by a later sign-in's sweep (at most 100 rows) or
   by the nightly job; the same holds for "30 days after their night" and the 24-hour lines. The
@@ -815,6 +816,39 @@ The e2e tests do so on purpose; nothing off Vercel may rely on it as a limit.
 - (f) **A real sign-in on the preview.** Staff POSTs compare `Origin` with the `Host` header
   (`sameOrigin`); on Vercel the Host is the site's own domain, but sign in, seat a table and sign
   out once on the preview deploy to prove it.
+
+**Task 18 audit follow-ups (Low).** The pre-deploy security audit (0 Critical,
+0 High, 1 Medium, 11 Low; the full audit notes were local working notes, not committed) found one Medium, M1, the privacy notice's future tense, fixed by gate (c)
+above. L1 (a RUNBOOK §4 check that `x-real-ip` cannot be spoofed, plus a comment in
+`server/ratelimit.ts`), L4 (RUNBOOK §6, a compromised staff password or device) and L6 (the
+notice's wording) are handled as docs and wording in that pull request. The rest are open, with
+the audit's suggested fix:
+
+- L2: the public form endpoints do not call `sameOrigin`. In `action()` after the method check,
+  refuse a cross-site `Origin` with 403; test it.
+- L3: staff sign-in is limited per network only. Add a second `hit()` keyed by an HMAC of the
+  lower-cased email (bucket `staff-login-account`, about 20 an hour), counted before bcrypt; tell
+  RUNBOOK §3.1 to use a generated password.
+- L5: nothing checks the functions are not connected as the owner role. On a pool's first
+  connection run `select current_user` and refuse to serve unless it is `umbrista_app` (or
+  `umbrista_demo` for the demo pool).
+- L7: `MAX_BODY` is enforced on Vercel only with a `Content-Length`. Measure the parsed body
+  without one and answer 413 above the limit.
+- L8: a flood of bookings can push real ones off the staff list (200 rows). Say when the list is
+  truncated ("Showing the first 200"); optionally cap reservations per night.
+- L9: limiting by IPv6 /64 lets a larger allocation multiply every limit. Add a coarser /48 `hit()`
+  on the forms, sign-in and demo; note Vercel's Attack Challenge Mode in RUNBOOK §6.
+- L10: the session cookie has no `__Host-` prefix. Rename it to `__Host-umbrista_session` and update
+  the tests and `e2e/staff*.spec.ts`, ideally before a custom domain.
+- L11: previews share production's database and secrets. Check "Git Fork Protection" is on, never
+  authorise a fork's deployment, drop `CRON_SECRET` from Preview, and consider a Neon branch for
+  Preview.
+
+**The local pass** (also a local working note: headers and CSP on 12 routes, the console, 320 px, 200 % zoom
+and the keyboard) found nothing at Medium or above. The preview-only parts of Task 18 Step 1 remain:
+a screen reader run, both reduced-motion settings on real scroll, Lighthouse on `/`, `/menu`,
+`/visit` and `/brew`, the motion audit, the design critique, and a real sign-in. The signed-out
+`/staff` check (no error box) and the rate-limit check are now in RUNBOOK §4.
 
 **The nightly job** (done in Task 16): besides the retention in section 3, it deletes
 `public.rate_limits` rows whose `window_start` is more than 24 hours old (each `hit` sweeps at most

@@ -28,22 +28,21 @@ export default function Privacy() {
     <div className="page privacy">
       <PageHeading>Privacy</PageHeading>
       <p className="page-lede">
-        Umbrista is a portfolio project for an invented café. Nothing here is for sale. Once the forms are live, they
-        will save what you type, so this page says exactly what will be kept, where, and for how long.
+        Umbrista is a portfolio project for an invented café. Nothing here is for sale. The forms save what you type,
+        so this page says exactly what is kept, where, and for how long.
       </p>
 
       <Part title="What is stored">
         <p>
-          Reservations, orders, sign-ups, sessions and rate limits are stored as described below once those features
-          are live. Until then, nothing you do on this site is stored anywhere but your own browser.
+          Reservations, orders, sign-ups, sessions and rate limits are stored as described below.
         </p>
         <dl className="privacy-list">
           <dt>Reservations</dt>
-          <dd>The night, the time, the party size, your name and your phone number.</dd>
+          <dd>The night, the time, the party size, your name, your phone number, and the reservation code.</dd>
           <dt>Orders</dt>
           <dd>What you ordered, the pickup time, your name, your phone number, and the order code.</dd>
           <dt>Sign-ups</dt>
-          <dd>The email address you give to join the list, and nothing else.</dd>
+          <dd>The email address you give to join the list, and when you joined. Nothing else.</dd>
           <dt>Staff accounts</dt>
           <dd>
             For each member of staff, their name, email address and a bcrypt hash of their password, never the password
@@ -102,13 +101,13 @@ export default function Privacy() {
           <dt>Sign-ups</dt>
           <dd>Kept until you ask for them to be deleted.</dd>
           <dt>Staff sessions</dt>
-          <dd>7 days.</dd>
+          <dd>Stop working after 7 days, then deleted by the next nightly run.</dd>
           <dt>Demo sessions</dt>
-          <dd>2 hours.</dd>
+          <dd>Stop working after 2 hours, then deleted by the next nightly run.</dd>
           <dt>Rate limits</dt>
-          <dd>Deleted after 24 hours.</dd>
+          <dd>Kept for at least 24 hours, then deleted by the next nightly run, so never more than two days.</dd>
           <dt>Repeat protection</dt>
-          <dd>Deleted after 24 hours.</dd>
+          <dd>Kept for at least 24 hours, then deleted by the next nightly run, so never more than two days.</dd>
           <dt>Your cart</dt>
           <dd>Until you close the tab.</dd>
         </dl>
