@@ -218,16 +218,31 @@ more secret to make and guard, for checks the browser already does.) In PowerShe
 5. **The forms, end to end.** Reserve a table, order ahead and join the list. Each ends on its
    confirmation, with the note that Umbrista is a design project.
 6. **The staff demo.** On `/staff`, "Try the staff view": the invented records show, a demo
-   reservation can be seated, and "Leave the demo" ends it.
+   reservation can be seated, and "Leave the demo" ends it. Signed out, `/staff` shows the sign-in
+   form and no error box.
 7. **A real sign-in (gate (f)).** Sign in with the account from section 3, seat the reservation
    you made in step 5, and sign out. This proves the staff functions accept the preview's own
    origin.
+8. **Rate limits cannot be dodged.** Every limit keys on Vercel's `x-real-ip`, which Vercel's edge
+   must replace whatever a visitor sends. On the preview, in the Console (signed in to Vercel),
+   paste this one line. It sends six reservations for tomorrow's night, each with a fresh
+   `Idempotency-Key` and a different made-up `x-real-ip`, and prints each status:
+
+   ```js
+   for (let n = 1; n <= 6; n++) { const night = new Date(Date.now() + 864e5).toISOString().slice(0, 10); const r = await fetch('/api/reservations', { method: 'POST', headers: { 'content-type': 'application/json', 'idempotency-key': crypto.randomUUID(), 'x-real-ip': `203.0.113.${n}` }, body: JSON.stringify({ night, time: '22:00', party: 2, name: 'Limit Check', phone: '555-0199' }) }); console.log(n, r.status) }
+   ```
+
+   The first five print `201` and the sixth must print `429` (reservations allow 5 an hour a
+   visitor). A sixth `201` means the spoofed header got through: stop and do not go live. These
+   are real rows in the database, made with an invented name and a fake phone number in the range
+   the demo seed uses. The nightly job deletes them 30 days after that night; or delete them sooner
+   as the owner with SQL (`delete from public.reservations where name = 'Limit Check'`). Wait an
+   hour before repeating the check, or the limit is already used up.
 
 ## 5. Going live
 
-1. **The privacy notice's lede (gate (c)).** Before the first production deploy, a small pull
-   request changes the privacy notice's "Once the forms are live…" lede, and the sentence "once
-   those features are live", to say the forms are live, with their test.
+1. **The privacy notice (gate (c)): done.** The notice is in the present tense, because the
+   preview already stores real submissions (Task 18's audit-fixes pull request).
 2. Release `develop` to `main` through a pull request (the owner's checkpoint). Vercel deploys
    `main` to production.
 3. Repeat section 4's checks on the production address, with `curl` this time.
@@ -248,6 +263,18 @@ more secret to make and guard, for checks the browser already does.) In PowerShe
 - **A leaked or lost secret**: make a new one, replace it in Vercel (and in Neon, for a role
   password: `\password <role>` in `psql`, as in section 1), and redeploy so the functions read it.
   A lost password needs no other repair; nothing else stores it.
+- **A staff password or device is compromised.** Connect as the owner (the owner connection, as
+  for migrations, section 1) and end that member's sessions at once, so a stolen cookie stops
+  working:
+
+  ```sql
+  delete from public.sessions where staff_id = (select id from public.staff where lower(email) = lower('<address>'));
+  ```
+
+  Then set a new password by removing the account and running `npm run create-staff` again. Removing
+  the account deletes its sessions too: `sessions.staff_id` is declared `on delete cascade` in
+  `0001_init.sql`, so the delete above is only needed when you keep the account until the new one
+  is made. There is no reset script.
 - **Functions failing**: the function logs in Vercel name the error's kind and code only, never the
   request. `ERR_MODULE_NOT_FOUND` there means a relative import lost its `.js` extension; CI's
   `npm run check:functions` should have caught it first.

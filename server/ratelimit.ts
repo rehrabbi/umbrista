@@ -87,6 +87,9 @@ function network(raw: string | undefined): string {
 export function visitorKey(req: VisitorRequest): string {
   const secret = process.env.RATE_LIMIT_SECRET
   if (!secret || secret.length < MIN_SECRET) throw new RateLimitUnavailable()
+  // The code must sit directly behind Vercel's edge, which replaces any `x-real-ip` the client
+  // sends. Behind another proxy (Cloudflare, say) every visitor could share one key, or a client's
+  // own value could get through, and every limit would fail.
   const header = req.headers['x-real-ip']
   const address = (Array.isArray(header) ? header[0] : header) || req.socket?.remoteAddress
   return createHmac('sha256', secret).update(`umbrista:rate-limit:${network(address)}`).digest('hex')
