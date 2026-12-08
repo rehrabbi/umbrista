@@ -36,7 +36,7 @@ describe('POST /api/staff/update, an id that is not a UUID string', () => {
         : { rows: [], rowCount: 0 },
     )
     const handler = update({ pool: () => ({ query }) as unknown as Queryable })
-    const headers = { ...SAME_SITE, cookie: `umbrista_session=${'A'.repeat(43)}` }
+    const headers = { ...SAME_SITE, cookie: `__Host-umbrista_session=${'A'.repeat(43)}` }
     for (const id of ['not-a-uuid', 'x'.repeat(101), `${UNKNOWN}0`, 5, null, ['a'], { id: UNKNOWN }]) {
       const sent = await post(handler, { kind: 'orders', id, status: 'ready' }, headers)
       expect(sent, JSON.stringify(id)).toMatchObject({ status: 404, body: { error: MESSAGES.notFound } })

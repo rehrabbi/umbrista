@@ -35,7 +35,8 @@ seating and order status) are built (Task 15), and so are the staff demo (the sa
 records, with no account) and the nightly job that re-seeds it and deletes expired data (Task 16).
 The deploy's code side is in review (Task 17): the functions load as native ES modules, and
 `vercel.json` sends the security headers, a strict Content Security Policy and the page rewrites,
-all checked in CI. Next is the first deploy, the owner's steps in [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
+all checked in CI. The pre-launch security audit's Low findings are being fixed (Task 18b). Next is
+the first deploy, the owner's steps in [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
 There is no live site yet.
 
 ## Running it

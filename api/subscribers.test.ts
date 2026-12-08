@@ -23,6 +23,15 @@ describe('POST /api/subscribers, refused before anything is stored', () => {
     expect(database.connect).not.toHaveBeenCalled()
   })
 
+  it('refuses a POST from another site’s page with 403, before any lookup or claim (audit L2)', async () => {
+    const untouched = { query: vi.fn(), connect: vi.fn() }
+    const guarded = subscribers({ pool: () => untouched })
+    const sent = await call(guarded, { email: 'ines@example.com' }, { headers: { host: 'umbrista.example', origin: 'https://evil.example' } })
+    expect(sent).toMatchObject({ status: 403, body: { error: MESSAGES.crossSite } })
+    expect(untouched.query).not.toHaveBeenCalled()
+    expect(untouched.connect).not.toHaveBeenCalled()
+  })
+
   it('refuses an address that does not look right, with a field message', async () => {
     const sent = await call(handler, { email: 'ines@' })
     expect(sent).toMatchObject({ status: 422, body: { error: MESSAGES.invalid, fields: { email: 'That email address does not look right.' } } })

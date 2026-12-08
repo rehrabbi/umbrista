@@ -80,7 +80,7 @@ test('signs in, seats tonight’s table and readies tonight’s order, then sign
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByText('Signed in as Mara Quint.')).toBeVisible()
 
-  const cookie = (await page.context().cookies()).find((candidate) => candidate.name === 'umbrista_session')
+  const cookie = (await page.context().cookies()).find((candidate) => candidate.name === '__Host-umbrista_session')
   expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax', path: '/' })
 
   // Both are under tonight.

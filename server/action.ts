@@ -2,7 +2,7 @@ import type pg from 'pg'
 import type { z } from 'zod'
 import { fieldErrors } from '../shared/schemas.js'
 import { pool } from './db.js'
-import { BodyError, MESSAGES, errorLabel, fail, json, readJson, type ApiRequest, type Reply } from './http.js'
+import { BodyError, MESSAGES, errorLabel, fail, json, readJson, sameOrigin, type ApiRequest, type Reply } from './http.js'
 import { fingerprint, idempotencyKey, once, storedReply } from './idempotency.js'
 import { hit, visitorKey } from './ratelimit.js'
 
@@ -11,9 +11,10 @@ import { hit, visitorKey } from './ratelimit.js'
  * on every request, a JSON body checked by the shared schema, the café's rules, a per-visitor
  * rate limit, and the record made once per key. In this order:
  *
- *   405 not POST · 400 no key, or a body that is not JSON · 413 too large · 422 the schema's field
- *   messages · the stored reply for a repeated key (422 if the details changed) · 422 the café's
- *   rules · 429 with Retry-After · 201 the new record's reply · 500 anything else, said generically.
+ *   405 not POST · 403 sent from another site's page · 400 no key, or a body that is not JSON ·
+ *   413 too large · 422 the schema's field messages · the stored reply for a repeated key (422 if
+ *   the details changed) · 422 the café's rules · 429 with Retry-After · 201 the new record's
+ *   reply · 500 anything else, said generically.
  *
  * A repeat of a key is answered before the rate limit, so retrying after a lost reply never counts
  * against the visitor, and before the café's rules, so a reply already given stands as time passes.
@@ -51,6 +52,9 @@ export function action<Input, Ready>(spec: ActionSpec<Input, Ready>, deps: Actio
       res.setHeader('Allow', 'POST')
       return fail(res, 405, MESSAGES.method)
     }
+    // The same lock as every staff POST (server/staff.ts): a browser always sends Origin with a
+    // cross-site POST, so another site's page cannot file a record in a visitor's name (audit L2).
+    if (!sameOrigin(req.headers)) return fail(res, 403, MESSAGES.crossSite)
     const key = idempotencyKey(req.headers)
     if (!key) return fail(res, 400, MESSAGES.badRequest)
 

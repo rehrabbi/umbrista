@@ -1154,3 +1154,27 @@ is present tense now, and gate (c) is done a deploy early rather than at it. The
 
 **Questions to revisit.** Whether the nightly job should delete rate-limit and repeat-protection
 rows after an hour rather than 24 (L6's other fix), which would shorten what the notice has to say.
+
+## 2026-12-08: Hardening before launch (Task 18b)
+
+**Decisions.** The audit's Lows were cheapest to fix before the first deploy, with no real sessions
+or data yet: renaming the cookie signs nobody out who matters. Six were fixed in code, one commit
+each (L10, L2, L7, L3, L5, L8), and two in the runbook (the Attack Challenge Mode note for L9; Git
+Fork Protection and a production-only `CRON_SECRET` for L11). A /48 second-level limit and a Neon
+branch for previews stay parked. The role check (L5) wraps the pool's `connect`, because pg runs
+`Pool.query` through it too, so every handler passes the check without changing `pool(kind)`'s
+signature; `pool.on('connect')` could not have failed a query.
+
+**Concepts and lessons.**
+
+- A cookie prefix is a rule the browser enforces: `__Host-` is refused unless it is `Secure`, has
+  `Path=/` and no `Domain`, so a sibling subdomain cannot plant one.
+- Two locks are better than one that happens to hold: the forms were safe from cross-site POSTs only
+  because of the JSON content type and missing CORS headers; `sameOrigin` now says it outright.
+- A limit per account complements a limit per network: many addresses multiply the second, not the
+  first. Keying it by an HMAC with a prefix keeps the email out of the table and apart from the
+  visitor keys, and counting unknown addresses too means the 429 reveals nothing.
+- Fetch one more row than you show, and you know whether you cut something off without a count.
+
+**Questions to revisit.** Paging or a per-night filter for the staff lists, and a cap on
+reservations per café night.

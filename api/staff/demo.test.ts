@@ -17,7 +17,7 @@ const TEST_SECRET = 'test-only-'.padEnd(48, 'x')
 /** 21:05 café time on Tuesday 1 December 2026: tonight is the night of 1 December. */
 const EVENING = new Date('2026-12-01T21:05:00Z')
 
-const COOKIE = /^umbrista_session=([A-Za-z0-9_-]{43}); HttpOnly; Secure; SameSite=Lax; Path=\/; Max-Age=7200$/
+const COOKIE = /^__Host-umbrista_session=([A-Za-z0-9_-]{43}); HttpOnly; Secure; SameSite=Lax; Path=\/; Max-Age=7200$/
 
 const start = (handler: ReturnType<typeof demo>, options: Parameters<typeof call>[2] = {}) =>
   call(handler, {}, { key: null, url: '/api/staff/demo', headers: { ...SAME_SITE }, ...options })
@@ -99,7 +99,7 @@ describe('POST /api/staff/demo', () => {
   it('does no demo work when the visitor has started too many: no seed, no session, no ended session', async () => {
     const app = appDatabase(21)
     const demoDb = currentDemo()
-    const sent = await start(demo({ pool: app.pool, demoPool: demoDb.pool }), { headers: { ...SAME_SITE, cookie: `umbrista_session=${'A'.repeat(43)}` } })
+    const sent = await start(demo({ pool: app.pool, demoPool: demoDb.pool }), { headers: { ...SAME_SITE, cookie: `__Host-umbrista_session=${'A'.repeat(43)}` } })
     expect(sent).toMatchObject({ status: 429, body: { error: MESSAGES.tooMany }, headers: { 'retry-after': '1200' } })
     expect(sent.headers['set-cookie']).toBeUndefined()
     expect(demoDb.connect).not.toHaveBeenCalled()
@@ -173,7 +173,7 @@ describe.skipIf(!url)(suiteName('the staff demo, against the database', url), ()
     const sent = await start(demo(deps()), { ip })
     expect(sent.status).toBe(204)
     const [, token] = COOKIE.exec(sent.headers['set-cookie'] ?? '') ?? []
-    return { ...SAME_SITE, cookie: `umbrista_session=${token}` }
+    return { ...SAME_SITE, cookie: `__Host-umbrista_session=${token}` }
   }
 
   const get = (kind: string, headers: Record<string, string>) =>

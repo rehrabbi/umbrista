@@ -67,9 +67,9 @@ function server(routes: Record<string, Route>) {
 }
 
 const LISTS: Record<string, Route> = {
-  'GET /api/staff/list?kind=reservations': () => reply(200, { tonight: TONIGHT, rows: RESERVATIONS }),
-  'GET /api/staff/list?kind=orders': () => reply(200, { tonight: TONIGHT, rows: ORDERS }),
-  'GET /api/staff/list?kind=subscribers': () => reply(200, { tonight: TONIGHT, rows: SUBSCRIBERS }),
+  'GET /api/staff/list?kind=reservations': () => reply(200, { tonight: TONIGHT, rows: RESERVATIONS, truncated: false }),
+  'GET /api/staff/list?kind=orders': () => reply(200, { tonight: TONIGHT, rows: ORDERS, truncated: false }),
+  'GET /api/staff/list?kind=subscribers': () => reply(200, { tonight: TONIGHT, rows: SUBSCRIBERS, truncated: false }),
 }
 
 const signedIn: Record<string, Route> = { 'GET /api/staff/me': () => reply(200, { demo: false, name: 'Mara Quint' }), ...LISTS }
@@ -291,6 +291,27 @@ describe('Staff, signed in', () => {
     const row = screen.getByRole('rowheader', { name: 'UMB-BREW22' }).closest('tr')!
     await waitFor(() => expect(row).toHaveTextContent('Collected'))
     expect(screen.queryByRole('button', { name: 'Ready UMB-BREW22' })).toBeNull()
+  })
+
+  it('says under the caption when the server sent only the first 200 (audit L8)', async () => {
+    server({ ...signedIn, 'GET /api/staff/list?kind=reservations': () => reply(200, { tonight: TONIGHT, rows: RESERVATIONS, truncated: true }) })
+    renderStaff()
+    const reservations = await screen.findByRole('table', { name: 'Reservations' })
+    const note = await within(reservations).findByText('Showing the first 200. More are not shown.')
+    expect(reservations.querySelector('caption')).toContainElement(note)
+    expect(reservations).toHaveAccessibleDescription('Showing the first 200. More are not shown.')
+    expect(screen.getByRole('region', { name: 'Reservations' })).toBeInTheDocument()
+    await within(screen.getByRole('table', { name: 'The list' })).findByRole('rowheader', { name: 'guest@example.com' })
+    expect(screen.getAllByText('Showing the first 200. More are not shown.')).toHaveLength(1)
+  })
+
+  it('says nothing about a cut when every row was sent', async () => {
+    server(signedIn)
+    renderStaff()
+    const reservations = await screen.findByRole('table', { name: 'Reservations' })
+    await within(reservations).findByRole('rowheader', { name: 'UMB-FAST22' })
+    expect(screen.queryByText(/Showing the first/)).toBeNull()
+    expect(reservations).not.toHaveAttribute('aria-describedby')
   })
 
   it('has a Refresh button for each list that loads it again', async () => {

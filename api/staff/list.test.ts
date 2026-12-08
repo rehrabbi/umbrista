@@ -1,6 +1,7 @@
 import pg from 'pg'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MESSAGES } from '../../server/http.js'
+import type { Queryable } from '../../server/ratelimit.js'
 import { hashToken } from '../../server/session.js'
 import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../../server/test-db.js'
 import { call } from '../../server/test-http.js'
@@ -23,6 +24,34 @@ describe('GET /api/staff/list, without a session', () => {
     const db = { query: vi.fn() }
     expect(await get(list({ pool: () => db }), 'reservations')).toMatchObject({ status: 401, body: { error: MESSAGES.unauthorized } })
     expect(db.query).not.toHaveBeenCalled()
+  })
+})
+
+/** A stand-in database with a live staff session and `count` sign-ups. */
+function database(count: number): Queryable {
+  const at = new Date('2026-11-30T10:00:00Z')
+  const query = vi.fn(async (sql: string) => {
+    if (sql.includes('from public.sessions')) return { rows: [{ staff_id: '7d3b3a2e-6f1c-4b8e-9a51-0c2f3d4e5f60', demo: false }] }
+    return { rows: Array.from({ length: count }, (_, n) => ({ id: `s${n}`, email: `guest${n}@example.com`, created_at: at })) }
+  })
+  return { query } as unknown as Queryable
+}
+
+describe('GET /api/staff/list, when the list is cut (audit L8)', () => {
+  const cookie = { cookie: `__Host-umbrista_session=${'A'.repeat(43)}` }
+
+  it('passes truncated through: true, with the first 200, when there were more', async () => {
+    const sent = await get(list({ now: () => EVENING, pool: () => database(201) }), 'subscribers', cookie)
+    expect(sent.status).toBe(200)
+    const body = sent.body as { truncated: boolean; rows: unknown[] }
+    expect(body.truncated).toBe(true)
+    expect(body.rows).toHaveLength(200)
+  })
+
+  it('passes truncated through: false, when every row was sent', async () => {
+    const sent = await get(list({ now: () => EVENING, pool: () => database(200) }), 'subscribers', cookie)
+    expect(sent.body).toMatchObject({ tonight: '2026-12-01', truncated: false })
+    expect((sent.body as { rows: unknown[] }).rows).toHaveLength(200)
   })
 })
 
@@ -78,8 +107,9 @@ describe.skipIf(!url)(suiteName('GET /api/staff/list', url), () => {
     const sent = await get(handler(), 'reservations', headers)
     expect(sent.status).toBe(200)
     expect(sent.headers['cache-control']).toBe('no-store')
-    const body = sent.body as { tonight: string; rows: { code: string }[] }
+    const body = sent.body as { tonight: string; rows: { code: string }[]; truncated: boolean }
     expect(body.tonight).toBe('2026-12-01')
+    expect(body.truncated).toBe(false)
     expect(body.rows.map((row) => row.code)).toEqual(['UMB-FAST22', 'UMB-DARK22', 'UMB-NEXT22'])
     expect(body.rows[0]).toEqual({
       id: expect.any(String),
@@ -123,13 +153,14 @@ describe.skipIf(!url)(suiteName('GET /api/staff/list', url), () => {
     })
   })
 
-  it('lists the sign-ups newest first, at most 200', async () => {
+  it('lists the sign-ups newest first, at most 200, and says when there were more', async () => {
     await db.owner.query(
       `insert into public.subscribers (email, created_at)
        select 'guest' || n || '@example.com', now() - make_interval(mins => n) from generate_series(1, 205) as n`,
     )
     const sent = await get(handler(), 'subscribers', headers)
-    const body = sent.body as { rows: { email: string; joinedAt: string }[] }
+    const body = sent.body as { rows: { email: string; joinedAt: string }[]; truncated: boolean }
+    expect(body.truncated).toBe(true)
     expect(body.rows).toHaveLength(200)
     expect(body.rows[0]?.email).toBe('guest1@example.com')
     expect(body.rows[199]?.email).toBe('guest200@example.com')

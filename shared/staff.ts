@@ -8,8 +8,19 @@ import { z } from './zod.js'
 /** The longest password sign-in accepts. bcrypt reads only the first 72 bytes of one. */
 export const MAX_PASSWORD = 200
 
+/**
+ * The sign-in request. The email must be one `create-staff` would accept (`z.email()`, ASCII
+ * only), so anything else is refused with a 400 before any rate limit counts it: a spelling such
+ * as `İ`, which Postgres's `lower()` and JavaScript's `toLowerCase()` fold differently, can then
+ * never give one account several per-account buckets (review m3).
+ */
 export const LoginInput = z.strictObject({
-  email: z.string({ error: 'Enter your email address.' }).trim().min(1, 'Enter your email address.').max(254, 'Enter your email address.'),
+  email: z
+    .string({ error: 'Enter your email address.' })
+    .trim()
+    .min(1, 'Enter your email address.')
+    .max(254, 'Enter your email address.')
+    .pipe(z.email('Enter your email address.')),
   password: z.string({ error: 'Enter your password.' }).min(1, 'Enter your password.').max(MAX_PASSWORD, 'Enter your password.'),
 })
 export type LoginInput = z.output<typeof LoginInput>
@@ -84,10 +95,17 @@ export interface SubscriberRow {
   joinedAt: string
 }
 
-/** A list's reply: tonight's café night on the server's clock, and the rows, tonight first. */
+/** The most rows one list sends (server/repo/staff.ts); the page says so when there were more. */
+export const LIST_LIMIT = 200
+
+/**
+ * A list's reply: tonight's café night on the server's clock, the rows, tonight first, and whether
+ * more rows exist than the LIST_LIMIT sent (security audit L8).
+ */
 export interface StaffList<Row> {
   tonight: string
   rows: Row[]
+  truncated: boolean
 }
 
 /** `GET /api/staff/me`. */

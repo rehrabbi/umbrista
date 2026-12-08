@@ -104,6 +104,15 @@ describe('Privacy', () => {
     expect(limits).toHaveTextContent('/64')
   })
 
+  it('says staff sign-ins are also counted per email address, kept only as a keyed hash', () => {
+    renderPrivacy()
+    const stored = screen.getByRole('region', { name: 'What is stored' })
+    const limits = within(stored).getByText('Rate limits', { selector: 'dt' }).nextElementSibling
+    expect(limits).toHaveTextContent(
+      'Sign-in attempts on the staff page are also counted per email address, stored only as a one-way keyed hash of it.',
+    )
+  })
+
   it('says repeat protection keeps a random key, the reply and a keyed hash, never the details', () => {
     renderPrivacy()
     const stored = screen.getByRole('region', { name: 'What is stored' })

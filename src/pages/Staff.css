@@ -101,6 +101,15 @@
   color: var(--color-text-quiet);
 }
 
+/* Under a caption, when the server sent only the first rows: in the body's type, not the caption's. */
+.staff-truncated {
+  display: block;
+  margin-top: var(--space-2);
+  font-family: var(--font-text);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
 .staff-lines {
   margin: 0;
   padding: 0;

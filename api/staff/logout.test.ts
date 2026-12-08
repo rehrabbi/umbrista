@@ -8,7 +8,7 @@ import { SAME_SITE, addStaff, signedIn } from '../../server/test-staff.js'
 import { me } from './me.js'
 import { logout } from './logout.js'
 
-const CLEARED = 'umbrista_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0'
+const CLEARED = '__Host-umbrista_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0'
 
 const signOut = (handler: ReturnType<typeof logout>, headers: Record<string, string> = { ...SAME_SITE }) =>
   call(handler, {}, { key: null, url: '/api/staff/logout', headers })
@@ -17,7 +17,7 @@ describe('POST /api/staff/logout, without a session', () => {
   it('takes POST only, and refuses another site with 403', async () => {
     const db = { query: vi.fn() }
     expect(await call(logout({ pool: () => db }), null, { method: 'GET', key: null })).toMatchObject({ status: 405 })
-    const crossSite = await signOut(logout({ pool: () => db }), { host: 'umbrista.example', origin: 'https://evil.example', cookie: 'umbrista_session=' + 'A'.repeat(43) })
+    const crossSite = await signOut(logout({ pool: () => db }), { host: 'umbrista.example', origin: 'https://evil.example', cookie: '__Host-umbrista_session=' + 'A'.repeat(43) })
     expect(crossSite).toMatchObject({ status: 403, body: { error: MESSAGES.crossSite } })
     expect(crossSite.headers['set-cookie']).toBeUndefined()
     expect(db.query).not.toHaveBeenCalled()
@@ -25,7 +25,7 @@ describe('POST /api/staff/logout, without a session', () => {
 
   it('needs a JSON body, as every staff POST does, so a plain cross-site form cannot sign anyone out', async () => {
     const db = { query: vi.fn() }
-    const cookie = 'umbrista_session=' + 'A'.repeat(43)
+    const cookie = '__Host-umbrista_session=' + 'A'.repeat(43)
     for (const type of ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data; boundary=x']) {
       const sent = await signOut(logout({ pool: () => db }), { ...SAME_SITE, cookie, 'content-type': type })
       expect(sent, type).toMatchObject({ status: 400, body: { error: MESSAGES.badRequest } })

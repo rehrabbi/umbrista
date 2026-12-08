@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { CAFE, clockTime } from '../../../shared/hours'
 import { formatTotal } from '../../../shared/money'
-import type { ListKind, NewStatus, OrderRow, ReservationRow, StatusKind, SubscriberRow } from '../../../shared/staff'
+import { LIST_LIMIT, type ListKind, type NewStatus, type OrderRow, type ReservationRow, type StatusKind, type SubscriberRow } from '../../../shared/staff'
 import { StaffError, changeStatus, fetchList } from '../../api/staff'
 import { Button } from '../../ui/Button'
 import { toast } from '../../ui/toast-store'
@@ -10,7 +10,8 @@ import { nightLabel } from '../forms'
 /*
  * The staff view's three lists, as tables: each named by its caption, with the code (or the email
  * address) as each row's header. Reservations and orders come tonight first, as the server sends
- * them. A status changes on the page only after the server has said 204.
+ * them. A status changes on the page only after the server has said 204. When the server sent only
+ * the first LIST_LIMIT rows of more, the table says so under its caption (security audit L8).
  */
 
 type OnError = (error: unknown) => void
@@ -25,7 +26,7 @@ const STATUS: Record<string, string> = {
 
 const JOINED = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: CAFE.timeZone })
 
-type ListState<Row> = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; tonight: string; rows: Row[] }
+type ListState<Row> = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; tonight: string; rows: Row[]; truncated: boolean }
 
 /** One list from the server, loaded on arrival, a way to load it again, and a way to change one of its rows. */
 function useList<Row extends { id: string }>(kind: ListKind, onError: OnError) {
@@ -100,6 +101,8 @@ function StaffTable({
   children: ReactNode
 }) {
   const captionId = useId()
+  const truncatedId = useId()
+  const truncated = state.kind === 'ready' && state.truncated === true
   const notice = (content: ReactNode) => (
     <tr>
       <td colSpan={columns.length} className="staff-notice">
@@ -129,8 +132,15 @@ function StaffTable({
         </Button>
       </div>
       <div className="staff-scroll" role="region" aria-labelledby={captionId} tabIndex={0}>
-        <table className="staff-table">
-          <caption id={captionId}>{caption}</caption>
+        <table className="staff-table" aria-labelledby={captionId} aria-describedby={truncated ? truncatedId : undefined}>
+          <caption>
+            <span id={captionId}>{caption}</span>
+            {truncated ? (
+              <span id={truncatedId} className="staff-notice staff-truncated">
+                Showing the first {LIST_LIMIT}. More are not shown.
+              </span>
+            ) : null}
+          </caption>
           <thead>
             <tr>
               {columns.map((column) => (

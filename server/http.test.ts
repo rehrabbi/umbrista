@@ -90,6 +90,11 @@ function request(body: string | Buffer[], headers: Record<string, string> = { 'c
   return Object.assign(Readable.from(chunks), { method: 'POST', headers })
 }
 
+/** A request as Vercel delivers it: the body already read, and here no Content-Length. */
+function vercel(body: unknown, headers: Record<string, string> = { 'content-type': 'application/json' }): ApiRequest {
+  return Object.assign(request(''), { body, headers })
+}
+
 async function refusal(read: Promise<unknown>): Promise<number | undefined> {
   try {
     await read
@@ -131,6 +136,33 @@ describe('readJson', () => {
       },
     })
     expect(await refusal(readJson(failing))).toBe(400)
+  })
+
+  it('measures a body the platform handed over without a Content-Length (audit L7)', async () => {
+    // Just over the limit once serialised: {"name":"…"} is 11 bytes around the name.
+    const over = { name: 'x'.repeat(MAX_BODY - 10) }
+    expect(Buffer.byteLength(JSON.stringify(over))).toBe(MAX_BODY + 1)
+    const atLimit = { name: 'x'.repeat(MAX_BODY - 11) }
+
+    expect(await refusal(readJson(vercel(over)))).toBe(413)
+    expect(await refusal(readJson(vercel(JSON.stringify(over))))).toBe(413)
+    expect(await refusal(readJson(vercel(Buffer.from(JSON.stringify(over)))))).toBe(413)
+    for (const length of ['many', '-1', '', ' ', '1.5']) {
+      const unreadable = { 'content-type': 'application/json', 'content-length': length }
+      expect(await refusal(readJson(vercel(over, unreadable))), `Content-Length: '${length}'`).toBe(413)
+    }
+
+    await expect(readJson(vercel(atLimit))).resolves.toEqual(atLimit)
+    await expect(readJson(vercel({ email: 'ines@example.com' }))).resolves.toEqual({ email: 'ines@example.com' })
+    await expect(readJson(vercel('{"a":1}'))).resolves.toEqual({ a: 1 })
+    await expect(readJson(vercel(Buffer.from('{"a":1}')))).resolves.toEqual({ a: 1 })
+  })
+
+  it('counts a string body in bytes, not characters', async () => {
+    // 'é' is two bytes in UTF-8: half as many characters as the limit, but over it in bytes.
+    const body = JSON.stringify({ name: 'é'.repeat(MAX_BODY / 2) })
+    expect(body.length).toBeLessThan(MAX_BODY)
+    expect(await refusal(readJson(vercel(body)))).toBe(413)
   })
 })
 

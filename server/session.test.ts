@@ -22,10 +22,10 @@ const withCookie = (cookie: string) => ({ headers: { cookie } })
 
 describe('the session cookie', () => {
   it('is HttpOnly, Secure, SameSite=Lax, for the whole site, for 7 days', () => {
-    expect(SESSION_COOKIE).toBe('umbrista_session')
+    expect(SESSION_COOKIE).toBe('__Host-umbrista_session')
     expect(STAFF_SESSION_SECONDS).toBe(7 * 24 * 60 * 60)
     expect(sessionCookie(TOKEN, false)).toBe(
-      `umbrista_session=${TOKEN}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${STAFF_SESSION_SECONDS}`,
+      `__Host-umbrista_session=${TOKEN}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${STAFF_SESSION_SECONDS}`,
     )
   })
 
@@ -35,21 +35,29 @@ describe('the session cookie', () => {
   })
 
   it('is cleared with Max-Age=0 and the same attributes', () => {
-    expect(CLEARED_COOKIE).toBe('umbrista_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0')
+    expect(CLEARED_COOKIE).toBe('__Host-umbrista_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0')
   })
 
   it('is read from the Cookie header among other cookies', () => {
-    expect(sessionToken({ cookie: `theme=dark; umbrista_session=${TOKEN}; other=1` })).toBe(TOKEN)
-    expect(sessionToken({ cookie: `umbrista_session=${TOKEN}` })).toBe(TOKEN)
+    expect(sessionToken({ cookie: `theme=dark; __Host-umbrista_session=${TOKEN}; other=1` })).toBe(TOKEN)
+    expect(sessionToken({ cookie: `__Host-umbrista_session=${TOKEN}` })).toBe(TOKEN)
   })
 
   it('is refused when missing or malformed', () => {
     expect(sessionToken({})).toBeNull()
     expect(sessionToken({ cookie: 'theme=dark' })).toBeNull()
-    expect(sessionToken({ cookie: 'umbrista_session=' })).toBeNull()
-    expect(sessionToken({ cookie: 'umbrista_session=short' })).toBeNull()
-    expect(sessionToken({ cookie: `umbrista_session=${TOKEN.slice(1)}+` })).toBeNull()
-    expect(sessionToken({ cookie: `xumbrista_session=${TOKEN}` })).toBeNull()
+    expect(sessionToken({ cookie: '__Host-umbrista_session=' })).toBeNull()
+    expect(sessionToken({ cookie: '__Host-umbrista_session=short' })).toBeNull()
+    expect(sessionToken({ cookie: `__Host-umbrista_session=${TOKEN.slice(1)}+` })).toBeNull()
+    expect(sessionToken({ cookie: `x__Host-umbrista_session=${TOKEN}` })).toBeNull()
+  })
+
+  it('is not read under the old name without the __Host- prefix (audit L10)', async () => {
+    expect(sessionToken({ cookie: `umbrista_session=${TOKEN}` })).toBeNull()
+    expect(sessionToken({ cookie: `theme=dark; umbrista_session=${TOKEN}` })).toBeNull()
+    const db = { query: vi.fn() }
+    expect(await readSession(withCookie(`umbrista_session=${TOKEN}`), db)).toBeNull()
+    expect(db.query).not.toHaveBeenCalled()
   })
 
   it('is stored only as its SHA-256, in hex', () => {
@@ -59,7 +67,7 @@ describe('the session cookie', () => {
 
   it('asks the database nothing when there is no well-formed cookie', async () => {
     const db = { query: vi.fn() }
-    expect(await readSession(withCookie('umbrista_session=nope'), db)).toBeNull()
+    expect(await readSession(withCookie('__Host-umbrista_session=nope'), db)).toBeNull()
     expect(await readSession({ headers: {} }, db)).toBeNull()
     expect(db.query).not.toHaveBeenCalled()
   })
@@ -111,27 +119,27 @@ describe.skipIf(!url)(suiteName('sessions', url), () => {
 
   it('reads a live session back from its cookie', async () => {
     const token = await createSession(staffId, false, app)
-    expect(await readSession(withCookie(`umbrista_session=${token}`), app)).toEqual({ staffId, demo: false })
+    expect(await readSession(withCookie(`__Host-umbrista_session=${token}`), app)).toEqual({ staffId, demo: false })
   })
 
   it('reads a demo session as demo, with no staff member', async () => {
     const token = await createSession(null, true, app)
-    expect(await readSession(withCookie(`umbrista_session=${token}`), app)).toEqual({ staffId: null, demo: true })
+    expect(await readSession(withCookie(`__Host-umbrista_session=${token}`), app)).toEqual({ staffId: null, demo: true })
   })
 
   it('refuses an expired session, and a token it never made', async () => {
     const token = await createSession(staffId, false, app)
     await db.owner.query(`update public.sessions set expires_at = now() - interval '1 second'`)
-    expect(await readSession(withCookie(`umbrista_session=${token}`), app)).toBeNull()
-    expect(await readSession(withCookie(`umbrista_session=${TOKEN}`), app)).toBeNull()
+    expect(await readSession(withCookie(`__Host-umbrista_session=${token}`), app)).toBeNull()
+    expect(await readSession(withCookie(`__Host-umbrista_session=${TOKEN}`), app)).toBeNull()
   })
 
   it('ends a session by deleting its row', async () => {
     const token = await createSession(staffId, false, app)
     const other = await createSession(staffId, false, app)
-    await endSession(withCookie(`umbrista_session=${token}`), app)
+    await endSession(withCookie(`__Host-umbrista_session=${token}`), app)
     const { rows } = await db.owner.query<{ token_hash: string }>('select token_hash from public.sessions')
     expect(rows).toEqual([{ token_hash: hashToken(other) }])
-    expect(await readSession(withCookie(`umbrista_session=${token}`), app)).toBeNull()
+    expect(await readSession(withCookie(`__Host-umbrista_session=${token}`), app)).toBeNull()
   })
 })
