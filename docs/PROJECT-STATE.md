@@ -21,8 +21,8 @@ approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the landing
 
 **Task 18b, pre-launch hardening** (2026-12-08): the security audit's code-level Low findings (L2,
 L3, L5, L7, L8, L10) and the runbook parts of L9 and L11 are fixed on `task/18b-hardening`, draft
-pull request #31 into `develop`, one commit per finding. The remaining parts of L9 and L11 are
-parked (section 4).
+pull request #31 into `develop`, one commit per finding, plus two test follow-ups, and a review fix
+round. The remaining parts of L9 and L11 are parked (section 4).
 
 ## 2. Locked decisions
 
@@ -551,11 +551,13 @@ canvas (`src/sequence/`).
     and no subdomain of a future custom domain can plant a session. A cookie under the old name is
     not a session (anyone signed in before the rename signs in again).
   - **Functions** (`api/staff/`, plumbing in `server/staff.ts`): `POST login` (`{ email, password }`,
-    zod in `shared/staff.ts`: email ≤ 254, password 1 to 200; 400 otherwise) counts
+    zod in `shared/staff.ts`: email ≤ 254 and a valid address as `create-staff` requires, so
+    ASCII only, password 1 to 200; 400 otherwise, before any limit counts) counts
     `hit(visitorKey(req), 'staff-login', 10, 900)` before bcrypt (the 11th in 15 minutes is 429 with
     `Retry-After`) and then `hit(accountKey(email), 'staff-login-account', 20, 3600)` (Task 18b: the
-    21st on one address in an hour, from any visitors and known or not, is the same 429), then runs exactly one `verifyPassword`, against `DUMMY_HASH` for an unknown email,
-    and answers a wrong password and an unknown email with the same 401 `MESSAGES.signIn` ("That
+    21st on one address in an hour, from any visitors and known or not, is the same 429; RUNBOOK §6
+    says how to clear it), then runs exactly one `verifyPassword`, against `DUMMY_HASH` for an
+    unknown email, and answers a wrong password and an unknown email with the same 401 `MESSAGES.signIn` ("That
     email and password do not match."); on success a session, the cookie and 204. `POST logout`
     (`{}`, JSON required like every staff POST, 400 otherwise) deletes the session and clears the
     cookie, 204 with or without a session. `GET me` → `{ demo, name }`. `GET
@@ -779,9 +781,9 @@ canvas (`src/sequence/`).
    (0001 to 0006, as the owner role), the passwords of `umbrista_app` and `umbrista_demo`, the
    Vercel project linked to the repository with `main` as production, the four environment
    variables (`DATABASE_URL`, `DEMO_DATABASE_URL` and `RATE_LIMIT_SECRET` for production and
-   preview, `CRON_SECRET` for production only), Git Fork Protection on, the first staff account, `npm run seed-demo` once, the preview checks
-   (gate (f)), and, after the first night, one confirmed cron run
-   (gates (b) and (d)). Gates (a) and (e) are done in code.
+   preview, `CRON_SECRET` for production only), Git Fork Protection on, the first staff account,
+   `npm run seed-demo` once, the preview checks (gate (f)), and, after the first night, one
+   confirmed cron run (gates (b) and (d)). Gates (a) and (e) are done in code.
 
 **Browser checks for the owner**, parked from S4 and S5:
 

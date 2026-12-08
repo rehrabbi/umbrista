@@ -146,8 +146,9 @@ Paste it where it goes at once, then clear the clipboard and its history as abov
    Previews and production then share the one database, as the plan intends; the staff demo keeps
    reviewers on invented records. A Neon branch for previews is a later option, not a launch step.
    The functions refuse to serve if `DATABASE_URL` is not `umbrista_app`'s string or
-   `DEMO_DATABASE_URL` not `umbrista_demo`'s (the owner's, say): every request is then a generic
-   500, and the function log says `WrongDatabaseRole`. Paste the right string and redeploy.
+   `DEMO_DATABASE_URL` not `umbrista_demo`'s (the owner's, say): every request that needs the
+   database (with the demo string, every demo request) is then a generic 500, and the function log
+   says `WrongDatabaseRole`. Paste the right string and redeploy.
 5. `.vercelignore` keeps the tests beside the functions out of the deployment, and `vercel.json`
    carries the headers, the rewrites and the nightly cron (`/api/cron/nightly`, 04:30 UTC). Neither
    needs anything set in the dashboard.
@@ -289,6 +290,19 @@ more secret to make and guard, for checks the browser already does.) In PowerShe
 - **A flood of requests** (bookings, sign-ins or demo starts from many addresses): turn on Vercel
   Firewall's **Attack Challenge Mode** (Firewall, in the project) until it passes. Visitors then get
   a browser challenge before reaching the site. Turn it off afterwards.
+- **Staff get 429 at sign-in** ("Too many tries for now"). Each email address may be tried 20 times
+  an hour, from anywhere, whether or not it is a staff member's, so anyone who knows an address can
+  keep it locked out. The count resets an hour after the window's first try. Under a sustained
+  attack, turn on Attack Challenge Mode (above). To let staff in at once, connect as the owner (as
+  for migrations, section 1) and clear the per-account counts:
+
+  ```sql
+  delete from public.rate_limits where bucket = 'staff-login-account';
+  ```
+
+  This clears every address's count, which is harmless: the rows hold only keyed hashes, and one
+  address's own row cannot be picked out without `RATE_LIMIT_SECRET`, which is never typed or
+  printed here. The per-network limit (`staff-login`, 10 in 15 minutes) is left as it is.
 - **Functions failing**: the function logs in Vercel name the error's kind and code only, never the
   request. `ERR_MODULE_NOT_FOUND` there means a relative import lost its `.js` extension; CI's
   `npm run check:functions` should have caught it first.
