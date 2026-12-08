@@ -84,10 +84,17 @@ export interface SubscriberRow {
   joinedAt: string
 }
 
-/** A list's reply: tonight's café night on the server's clock, and the rows, tonight first. */
+/** The most rows one list sends (server/repo/staff.ts); the page says so when there were more. */
+export const LIST_LIMIT = 200
+
+/**
+ * A list's reply: tonight's café night on the server's clock, the rows, tonight first, and whether
+ * more rows exist than the LIST_LIMIT sent (security audit L8).
+ */
 export interface StaffList<Row> {
   tonight: string
   rows: Row[]
+  truncated: boolean
 }
 
 /** `GET /api/staff/me`. */

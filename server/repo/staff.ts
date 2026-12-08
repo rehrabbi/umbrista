@@ -1,4 +1,4 @@
-import { stepsTo, type NewStatus, type OrderRow, type ReservationRow, type StatusKind, type SubscriberRow } from '../../shared/staff.js'
+import { LIST_LIMIT, stepsTo, type NewStatus, type OrderRow, type ReservationRow, type StatusKind, type SubscriberRow } from '../../shared/staff.js'
 import type { Queryable } from '../ratelimit.js'
 
 /*
@@ -11,8 +11,21 @@ import type { Queryable } from '../ratelimit.js'
  * and the matching database role for each session.
  */
 
-/** The most rows one list sends. */
-export const LIST_LIMIT = 200
+/** One list's rows, at most LIST_LIMIT, and whether more exist than were sent. */
+export interface Listed<Row> {
+  rows: Row[]
+  truncated: boolean
+}
+
+/**
+ * Each list asks for one row more than it sends: if that row comes back, the list was cut, and
+ * the staff page says so rather than silently leaving later records out (security audit L8).
+ */
+const FETCH = LIST_LIMIT + 1
+
+function cut<Row>(rows: Row[]): Listed<Row> {
+  return { rows: rows.slice(0, LIST_LIMIT), truncated: rows.length > LIST_LIMIT }
+}
 
 /** Which records: the real ones, or the demo's. */
 export type Dataset = 'public' | 'demo'
@@ -66,21 +79,21 @@ export async function insertStaff(db: Queryable, staff: { email: string; name: s
 }
 
 /** Reservations in `dataset` from café night `from` on: tonight first, then each later night, by time. */
-export async function listReservations(db: Queryable, dataset: Dataset, from: string): Promise<ReservationRow[]> {
+export async function listReservations(db: Queryable, dataset: Dataset, from: string): Promise<Listed<ReservationRow>> {
   const { reservations } = tablesOf(dataset)
   const { rows } = await db.query<Omit<ReservationRow, 'arrivesAt'> & { arrives_at: Date }>(
     `select id, code, to_char(night, 'YYYY-MM-DD') as night, arrives_at, party, name, phone, status
      from ${reservations}
      where night >= $1::date
      order by night, arrives_at, code
-     limit ${LIST_LIMIT}`,
+     limit ${FETCH}`,
     [from],
   )
-  return rows.map(({ arrives_at, ...row }) => ({ ...row, arrivesAt: arrives_at.toISOString() }))
+  return cut(rows.map(({ arrives_at, ...row }) => ({ ...row, arrivesAt: arrives_at.toISOString() })))
 }
 
 /** Orders in `dataset` from café night `from` on, with their lines: tonight first, by pickup time. */
-export async function listOrders(db: Queryable, dataset: Dataset, from: string): Promise<OrderRow[]> {
+export async function listOrders(db: Queryable, dataset: Dataset, from: string): Promise<Listed<OrderRow>> {
   const { orders, orderLines } = tablesOf(dataset)
   const { rows } = await db.query<Omit<OrderRow, 'pickupAt'> & { pickup_at: Date }>(
     `select o.id, o.code, to_char(o.night, 'YYYY-MM-DD') as night, o.pickup_at, o.name, o.phone, o.total, o.status,
@@ -92,19 +105,19 @@ export async function listOrders(db: Queryable, dataset: Dataset, from: string):
      from ${orders} o
      where o.night >= $1::date
      order by o.night, o.pickup_at, o.code
-     limit ${LIST_LIMIT}`,
+     limit ${FETCH}`,
     [from],
   )
-  return rows.map(({ pickup_at, ...row }) => ({ ...row, pickupAt: pickup_at.toISOString() }))
+  return cut(rows.map(({ pickup_at, ...row }) => ({ ...row, pickupAt: pickup_at.toISOString() })))
 }
 
 /** The list in `dataset`, newest sign-up first. */
-export async function listSubscribers(db: Queryable, dataset: Dataset): Promise<SubscriberRow[]> {
+export async function listSubscribers(db: Queryable, dataset: Dataset): Promise<Listed<SubscriberRow>> {
   const { subscribers } = tablesOf(dataset)
   const { rows } = await db.query<{ id: string; email: string; created_at: Date }>(
-    `select id, email, created_at from ${subscribers} order by created_at desc, id limit ${LIST_LIMIT}`,
+    `select id, email, created_at from ${subscribers} order by created_at desc, id limit ${FETCH}`,
   )
-  return rows.map((row) => ({ id: row.id, email: row.email, joinedAt: row.created_at.toISOString() }))
+  return cut(rows.map((row) => ({ id: row.id, email: row.email, joinedAt: row.created_at.toISOString() })))
 }
 
 /**
