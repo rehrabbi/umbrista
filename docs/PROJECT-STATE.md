@@ -13,16 +13,18 @@ S2 (the `FrameSequence` player), S3 (the landing, pull request #23), S4 (the men
 three.js left. Tasks 0 to 16 are merged into `develop`
 (Task 14, the forms, is pull request #19; Task 15, Staff, is #27, archived as
 `merged/task-15-staff`; Task 16, the staff demo and the nightly job, is #28, archived as
-`merged/task-16-staff-demo`). **Task 17's code parts, the deploy preparation**, are in review as
-pull request #29, on `task/17-deploy-prep`; its account and deploy steps are the owner's
-([`RUNBOOK.md`](RUNBOOK.md)). Both `main` and `develop` are protected. The owner
+`merged/task-16-staff-demo`). **Task 17's code parts, the deploy preparation**, are merged
+(pull request #29); its account and deploy steps are the owner's ([`RUNBOOK.md`](RUNBOOK.md)).
+**Task 18's pre-deploy parts** are merged: the audit fixes (#30, the privacy notice made true,
+gate (c)) and the pre-launch hardening (#31, Task 18b, below). Task 18's preview-only checks wait
+for the owner's first preview deploy. Both `main` and `develop` are protected. The owner
 approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the landing's order and hero
 (section 2).
 
 **Task 18b, pre-launch hardening** (2026-12-08): the security audit's code-level Low findings (L2,
-L3, L5, L7, L8, L10) and the runbook parts of L9 and L11 are fixed on `task/18b-hardening`, draft
-pull request #31 into `develop`, one commit per finding, plus two test follow-ups, and a review fix
-round. The remaining parts of L9 and L11 are parked (section 4).
+L3, L5, L7, L8, L10) and the runbook parts of L9 and L11 are fixed and merged (pull request #31,
+archived as `merged/task/18b-hardening`), one commit per finding, plus two test follow-ups and a
+review fix round. The remaining parts of L9 and L11 are parked (section 4).
 
 ## 2. Locked decisions
 
@@ -775,15 +777,18 @@ canvas (`src/sequence/`).
 
 ## 4. Exact next step
 
-1. **Task 17, the code parts**: review and merge pull request #29, then archive the branch as
-   `merged/task-17-deploy-prep`.
-2. **Task 17, the owner's steps**, in [`RUNBOOK.md`](RUNBOOK.md): the Neon project and migrations
+1. **Task 17, the owner's steps**, in [`RUNBOOK.md`](RUNBOOK.md): the Neon project and migrations
    (0001 to 0006, as the owner role), the passwords of `umbrista_app` and `umbrista_demo`, the
    Vercel project linked to the repository with `main` as production, the four environment
    variables (`DATABASE_URL`, `DEMO_DATABASE_URL` and `RATE_LIMIT_SECRET` for production and
    preview, `CRON_SECRET` for production only), Git Fork Protection on, the first staff account,
    `npm run seed-demo` once, the preview checks (gate (f)), and, after the first night, one
-   confirmed cron run (gates (b) and (d)). Gates (a) and (e) are done in code.
+   confirmed cron run (gates (b) and (d)). Gates (a), (c) and (e) are done in code.
+2. **Task 18, on the preview**: a screen reader run, both reduced-motion settings on real scroll,
+   Lighthouse on `/`, `/menu`, `/visit` and `/brew`, the motion audit, the design critique, a real
+   sign-in, and the RUNBOOK §4 preview checks (the rate-limit check included); fix anything at
+   Medium or above.
+3. **Task 19**: release v1.0.0 (the owner's checkpoint).
 
 **Browser checks for the owner**, parked from S4 and S5:
 
