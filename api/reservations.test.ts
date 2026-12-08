@@ -42,6 +42,23 @@ describe('POST /api/reservations, refused before anything is stored', () => {
     expect(sent.headers.allow).toBe('POST')
   })
 
+  it('refuses a POST from another site’s page with 403, before any lookup or claim (audit L2)', async () => {
+    const untouched = offline()
+    const guarded = reservations({ now: () => EVENING, pool: () => untouched })
+    const headers = { host: 'umbrista.example', origin: 'https://evil.example' }
+    const sent = await call(guarded, BOOKING, { headers })
+    expect(sent).toMatchObject({ status: 403, body: { error: MESSAGES.crossSite } })
+    expect(untouched.query).not.toHaveBeenCalled()
+    expect(untouched.connect).not.toHaveBeenCalled()
+    expect((await call(guarded, BOOKING, { headers: { host: 'umbrista.example', origin: 'null' } })).status).toBe(403)
+  })
+
+  it('lets a same-origin POST, or one with no Origin, through to the checks', async () => {
+    const tooMany = { ...BOOKING, party: 9 }
+    expect((await call(handler, tooMany, { headers: { host: 'umbrista.example', origin: 'https://umbrista.example' } })).status).toBe(422)
+    expect((await call(handler, tooMany)).status).toBe(422)
+  })
+
   it('needs an Idempotency-Key that is a UUID', async () => {
     expect((await call(handler, BOOKING, { key: null })).status).toBe(400)
     expect((await call(handler, BOOKING, { key: 'not-a-uuid' })).status).toBe(400)

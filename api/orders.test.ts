@@ -47,6 +47,15 @@ describe('POST /api/orders, refused before anything is stored', () => {
     expect(database.connect).not.toHaveBeenCalled()
   })
 
+  it('refuses a POST from another site’s page with 403, before any lookup or claim (audit L2)', async () => {
+    const untouched = offline()
+    const guarded = orders({ now: () => AFTER_MIDNIGHT, pool: () => untouched })
+    const sent = await call(guarded, ORDER, { headers: { host: 'umbrista.example', origin: 'https://evil.example' } })
+    expect(sent).toMatchObject({ status: 403, body: { error: MESSAGES.crossSite } })
+    expect(untouched.query).not.toHaveBeenCalled()
+    expect(untouched.connect).not.toHaveBeenCalled()
+  })
+
   it('refuses a pickup at 03:10, after closing (Review Focus 1)', async () => {
     const sent = await call(handler, { ...ORDER, pickup: '03:10' })
     expect(sent).toMatchObject({ status: 422, body: { error: MESSAGES.invalid, fields: { pickup: BOOKING_MESSAGES.pickupClosed } } })
