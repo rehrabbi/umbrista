@@ -16,7 +16,7 @@ const PASSWORD = 'correct horse battery staple'
 const TEST_COST = 4
 const SAME_SITE = { host: 'umbrista.example', origin: 'https://umbrista.example' }
 
-const COOKIE = /^umbrista_session=([A-Za-z0-9_-]{43}); HttpOnly; Secure; SameSite=Lax; Path=\/; Max-Age=604800$/
+const COOKIE = /^__Host-umbrista_session=([A-Za-z0-9_-]{43}); HttpOnly; Secure; SameSite=Lax; Path=\/; Max-Age=604800$/
 
 const signIn = (handler: ReturnType<typeof login>, body: unknown, options: Parameters<typeof call>[2] = {}) =>
   call(handler, body, { key: null, headers: SAME_SITE, ...options })

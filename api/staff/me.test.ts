@@ -18,7 +18,7 @@ describe('GET /api/staff/me, without a session', () => {
   it('answers 401 without a well-formed cookie, and asks the database nothing', async () => {
     const db = { query: vi.fn() }
     expect(await get(me({ pool: () => db }))).toMatchObject({ status: 401, body: { error: MESSAGES.unauthorized } })
-    expect(await get(me({ pool: () => db }), { cookie: 'umbrista_session=forged' })).toMatchObject({ status: 401 })
+    expect(await get(me({ pool: () => db }), { cookie: '__Host-umbrista_session=forged' })).toMatchObject({ status: 401 })
     expect(db.query).not.toHaveBeenCalled()
   })
 })

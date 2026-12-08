@@ -531,11 +531,15 @@ canvas (`src/sequence/`).
     passwords: typed twice, 12 to 200 characters, and no longer than the 72 bytes bcrypt reads).
   - **Sessions** (`server/session.ts`): `createSession(staffId | null, demo, db?)` returns a token of
     32 random bytes in base64url; only its SHA-256 (hex) is stored, with `expires_at` 7 days ahead
-    (2 hours for a demo session). `readSession(req, db?)` reads the `umbrista_session` cookie and
+    (2 hours for a demo session). `readSession(req, db?)` reads the `__Host-umbrista_session` cookie and
     returns `{ staffId, demo }` or null (no cookie, malformed, unknown, or `expires_at <= now()`; a
     malformed cookie never reaches the database). No sliding renewal. `endSession` deletes the row.
-    Cookie: `umbrista_session=<token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`;
-    cleared with `Max-Age=0`. Each new session sweeps up to 100 expired ones.
+    Cookie: `__Host-umbrista_session=<token>; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800`;
+    cleared with `Max-Age=0`. Each new session sweeps up to 100 expired ones. *Deviation from the
+    plan (Task 18b, audit L10):* the plan names the cookie `umbrista_session`; it carries the
+    `__Host-` prefix so the browser refuses it unless it is Secure, `Path=/` and has no `Domain`,
+    and no subdomain of a future custom domain can plant a session. A cookie under the old name is
+    not a session (anyone signed in before the rename signs in again).
   - **Functions** (`api/staff/`, plumbing in `server/staff.ts`): `POST login` (`{ email, password }`,
     zod in `shared/staff.ts`: email ≤ 254, password 1 to 200; 400 otherwise) counts
     `hit(visitorKey(req), 'staff-login', 10, 900)` before bcrypt (the 11th in 15 minutes is 429 with
@@ -838,8 +842,9 @@ the audit's suggested fix:
   truncated ("Showing the first 200"); optionally cap reservations per night.
 - L9: limiting by IPv6 /64 lets a larger allocation multiply every limit. Add a coarser /48 `hit()`
   on the forms, sign-in and demo; note Vercel's Attack Challenge Mode in RUNBOOK §6.
-- L10: the session cookie has no `__Host-` prefix. Rename it to `__Host-umbrista_session` and update
-  the tests and `e2e/staff*.spec.ts`, ideally before a custom domain.
+- L10: the session cookie has no `__Host-` prefix. *Done (Task 18b):* renamed to
+  `__Host-umbrista_session`, a deviation from the plan's cookie name recorded under Sessions in
+  section 3; the old name is not read.
 - L11: previews share production's database and secrets. Check "Git Fork Protection" is on, never
   authorise a fork's deployment, drop `CRON_SECRET` from Preview, and consider a Neon branch for
   Preview.

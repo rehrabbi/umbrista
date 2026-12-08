@@ -24,5 +24,5 @@ export async function addStaff(owner: pg.Client, name = 'Mara Quint', email = 'm
 /** The headers of a request from the site with a new session for `staffId` (null: a demo session). */
 export async function signedIn(app: Queryable, staffId: string | null): Promise<Record<string, string>> {
   const token = await createSession(staffId, staffId === null, app)
-  return { ...SAME_SITE, cookie: `umbrista_session=${token}` }
+  return { ...SAME_SITE, cookie: `__Host-umbrista_session=${token}` }
 }

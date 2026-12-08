@@ -7,16 +7,20 @@ import type { Queryable } from './ratelimit.js'
  * Server-side sessions for the staff view (plan Task 15) and its demo (plan Task 16, api/staff/demo.ts).
  *
  * A session is a random token: 32 bytes from the operating system's generator, sent to the
- * browser in base64url in the `umbrista_session` cookie, which is HttpOnly (no script can read
- * it), Secure (HTTPS only; browsers treat localhost as secure too), SameSite=Lax (not sent with
- * another site's POST) and for the whole site. The database keeps only the token's SHA-256, so
- * a copy of the sessions table cannot be turned back into a working cookie.
+ * browser in base64url in the `__Host-umbrista_session` cookie, which is HttpOnly (no script can
+ * read it), Secure (HTTPS only; browsers treat localhost as secure too), SameSite=Lax (not sent
+ * with another site's POST) and for the whole site. The database keeps only the token's SHA-256,
+ * so a copy of the sessions table cannot be turned back into a working cookie.
+ *
+ * The `__Host-` prefix (security audit L10) makes the browser refuse the cookie unless it is
+ * Secure, has Path=/ and has no Domain, so no subdomain can plant a session for this site. A
+ * cookie under the old name, `umbrista_session`, is not a session.
  *
  * A session lasts a fixed 7 days (a demo session 2 hours) and is never renewed: when it ends, the
  * staff member signs in again. Signing out deletes the row.
  */
 
-export const SESSION_COOKIE = 'umbrista_session'
+export const SESSION_COOKIE = '__Host-umbrista_session'
 export const STAFF_SESSION_SECONDS = 7 * 24 * 60 * 60
 export const DEMO_SESSION_SECONDS = 2 * 60 * 60
 

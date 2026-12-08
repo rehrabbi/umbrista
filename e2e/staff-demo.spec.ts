@@ -69,7 +69,7 @@ test('starts the demo with no account, seats a demo table and leaves; no real re
   const banner = page.getByRole('region', { name: 'Demo' })
   await expect(banner).toContainText('This is the demo: invented records, reset every night.')
 
-  const cookie = (await page.context().cookies()).find((candidate) => candidate.name === 'umbrista_session')
+  const cookie = (await page.context().cookies()).find((candidate) => candidate.name === '__Host-umbrista_session')
   expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax', path: '/' })
   // A demo session's cookie lasts 2 hours.
   expect(cookie!.expires - Date.now() / 1000).toBeGreaterThan(7000)
