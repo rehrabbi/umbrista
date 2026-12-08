@@ -1,6 +1,7 @@
 import pg from 'pg'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MESSAGES } from '../../server/http.js'
+import type { Queryable } from '../../server/ratelimit.js'
 import { hashToken } from '../../server/session.js'
 import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../../server/test-db.js'
 import { call } from '../../server/test-http.js'
@@ -27,14 +28,13 @@ describe('GET /api/staff/list, without a session', () => {
 })
 
 /** A stand-in database with a live staff session and `count` sign-ups. */
-function database(count: number) {
+function database(count: number): Queryable {
   const at = new Date('2026-11-30T10:00:00Z')
-  return {
-    query: vi.fn(async (sql: string) => {
-      if (sql.includes('from public.sessions')) return { rows: [{ staff_id: '7d3b3a2e-6f1c-4b8e-9a51-0c2f3d4e5f60', demo: false }] }
-      return { rows: Array.from({ length: count }, (_, n) => ({ id: `s${n}`, email: `guest${n}@example.com`, created_at: at })) }
-    }),
-  }
+  const query = vi.fn(async (sql: string) => {
+    if (sql.includes('from public.sessions')) return { rows: [{ staff_id: '7d3b3a2e-6f1c-4b8e-9a51-0c2f3d4e5f60', demo: false }] }
+    return { rows: Array.from({ length: count }, (_, n) => ({ id: `s${n}`, email: `guest${n}@example.com`, created_at: at })) }
+  })
+  return { query } as unknown as Queryable
 }
 
 describe('GET /api/staff/list, when the list is cut (audit L8)', () => {

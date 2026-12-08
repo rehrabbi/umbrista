@@ -1,6 +1,7 @@
 import pg from 'pg'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LIST_LIMIT } from '../../shared/staff.js'
+import type { Queryable } from '../ratelimit.js'
 import { createTestDatabase, sqlState, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../test-db.js'
 import { findStaff, insertStaff, listOrders, listReservations, listSubscribers, staffName } from './staff.js'
 
@@ -11,28 +12,29 @@ const PERMISSION_DENIED = '42501'
 function rowsOf(count: number) {
   const at = new Date('2026-12-01T21:30:00Z')
   const row = (n: number) => ({ id: `id-${n}`, code: `UMB-${n}`, night: '2026-12-01', arrives_at: at, pickup_at: at, created_at: at, email: `g${n}@example.com` })
-  return { query: vi.fn(async () => ({ rows: Array.from({ length: count }, (_, n) => row(n)) })) }
+  const query = vi.fn(async (_sql: string) => ({ rows: Array.from({ length: count }, (_, n) => row(n)) }))
+  return { query, db: { query } as unknown as Queryable }
 }
 
 describe('the staff lists, when there are more rows than they send (audit L8)', () => {
   it('asks for one row more than the limit, sends the limit, and says the list was cut', async () => {
     expect(LIST_LIMIT).toBe(200)
     for (const read of [
-      (db: ReturnType<typeof rowsOf>) => listReservations(db, 'public', '2026-12-01'),
-      (db: ReturnType<typeof rowsOf>) => listOrders(db, 'demo', '2026-12-01'),
-      (db: ReturnType<typeof rowsOf>) => listSubscribers(db, 'public'),
+      (db: Queryable) => listReservations(db, 'public', '2026-12-01'),
+      (db: Queryable) => listOrders(db, 'demo', '2026-12-01'),
+      (db: Queryable) => listSubscribers(db, 'public'),
     ]) {
-      const db = rowsOf(LIST_LIMIT + 1)
-      const listed = await read(db)
+      const fake = rowsOf(LIST_LIMIT + 1)
+      const listed = await read(fake.db)
       expect(listed.truncated).toBe(true)
       expect(listed.rows).toHaveLength(LIST_LIMIT)
-      expect(String(db.query.mock.calls[0]?.at(0))).toMatch(/limit 201\s*$/)
+      expect(fake.query.mock.calls[0]?.[0]).toMatch(/limit 201\s*$/)
     }
   })
 
   it('says nothing was cut when there are exactly the limit, or fewer', async () => {
     for (const count of [0, 1, LIST_LIMIT]) {
-      const listed = await listSubscribers(rowsOf(count), 'public')
+      const listed = await listSubscribers(rowsOf(count).db, 'public')
       expect(listed).toMatchObject({ truncated: false })
       expect(listed.rows).toHaveLength(count)
     }
