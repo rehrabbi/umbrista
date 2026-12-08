@@ -234,10 +234,13 @@ describe.skipIf(!url)(suiteName('POST /api/staff/login', url), () => {
   })
 
   it('counts an unknown email the same way, and stores only keyed hashes', async () => {
+    // An unknown email is compared against DUMMY_HASH at the production cost (12); 21 of those
+    // would outrun the test's time limit, and the count is what is tested here, not bcrypt.
+    const quick = login({ pool: () => app, verify: async () => false })
     for (let n = 0; n < 20; n++) {
-      expect((await signIn(handler(), { email: 'nobody@example.com', password: `guess ${n}` }, { ip: `192.0.2.${n + 1}` })).status).toBe(401)
+      expect((await signIn(quick, { email: 'nobody@example.com', password: `guess ${n}` }, { ip: `192.0.2.${n + 1}` })).status).toBe(401)
     }
-    const twentyFirst = await signIn(handler(), { email: 'nobody@example.com', password: PASSWORD }, { ip: '192.0.2.21' })
+    const twentyFirst = await signIn(quick, { email: 'nobody@example.com', password: PASSWORD }, { ip: '192.0.2.21' })
     expect(twentyFirst).toMatchObject({ status: 429, body: { error: MESSAGES.tooMany } })
     const { rows } = await db.owner.query<{ key: string }>("select key from public.rate_limits where bucket = 'staff-login-account'")
     expect(rows).toEqual([{ key: accountKey('nobody@example.com') }])
