@@ -129,19 +129,25 @@ Paste it where it goes at once, then clear the clipboard and its history as abov
    as the newest major it offers, with a warning in the build log; pinning it to `24.x` is parked in
    `docs/PROJECT-STATE.md`.
 3. Settings, Git: set the **production branch to `main`**. Every other branch and every pull request
-   gets a preview deployment.
-4. Settings, Environment Variables. Add each of these for **Production** and **Preview**, marked
-   sensitive where Vercel offers it. Names only here; each value comes from the clipboard:
+   gets a preview deployment. On the same page, check that **Git Fork Protection** is on, and never
+   authorise a deployment for a pull request from a fork: the repository is public, and a preview
+   build runs its code with the database strings below, so a fork's code could read every
+   reservation, order and sign-up.
+4. Settings, Environment Variables. Add each of these, marked sensitive where Vercel offers it, for
+   the environments in the last column. Names only here; each value comes from the clipboard:
 
-   | Name | Value |
-   |---|---|
-   | `DATABASE_URL` | `umbrista_app`'s pooled connection string (section 1, step 5) |
-   | `DEMO_DATABASE_URL` | `umbrista_demo`'s pooled connection string |
-   | `RATE_LIMIT_SECRET` | a new secret (32 characters or more; the one above makes 64) |
-   | `CRON_SECRET` | another new secret (16 characters or more). Without it the nightly job refuses every run |
+   | Name | Value | Environments |
+   |---|---|---|
+   | `DATABASE_URL` | `umbrista_app`'s pooled connection string (section 1, step 5) | Production and Preview |
+   | `DEMO_DATABASE_URL` | `umbrista_demo`'s pooled connection string | Production and Preview |
+   | `RATE_LIMIT_SECRET` | a new secret (32 characters or more; the one above makes 64) | Production and Preview |
+   | `CRON_SECRET` | another new secret (16 characters or more). Without it the nightly job refuses every run | **Production only**: crons run only on production |
 
    Previews and production then share the one database, as the plan intends; the staff demo keeps
    reviewers on invented records. A Neon branch for previews is a later option, not a launch step.
+   The functions refuse to serve if `DATABASE_URL` is not `umbrista_app`'s string or
+   `DEMO_DATABASE_URL` not `umbrista_demo`'s (the owner's, say): every request is then a generic
+   500, and the function log says `WrongDatabaseRole`. Paste the right string and redeploy.
 5. `.vercelignore` keeps the tests beside the functions out of the deployment, and `vercel.json`
    carries the headers, the rewrites and the nightly cron (`/api/cron/nightly`, 04:30 UTC). Neither
    needs anything set in the dashboard.
@@ -280,6 +286,9 @@ more secret to make and guard, for checks the browser already does.) In PowerShe
   the account deletes its sessions too: `sessions.staff_id` is declared `on delete cascade` in
   `0001_init.sql`, so the delete above is only needed when you keep the account until the new one
   is made. There is no reset script.
+- **A flood of requests** (bookings, sign-ins or demo starts from many addresses): turn on Vercel
+  Firewall's **Attack Challenge Mode** (Firewall, in the project) until it passes. Visitors then get
+  a browser challenge before reaching the site. Turn it off afterwards.
 - **Functions failing**: the function logs in Vercel name the error's kind and code only, never the
   request. `ERR_MODULE_NOT_FOUND` there means a relative import lost its `.js` extension; CI's
   `npm run check:functions` should have caught it first.

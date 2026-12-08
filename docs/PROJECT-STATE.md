@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-07 (Task 18, the pre-deploy audit fixes).
+Last updated: 2026-12-08 (Task 18b, the audit's Low findings fixed before launch).
 
 ## 1. Current stage
 
@@ -18,6 +18,11 @@ pull request #29, on `task/17-deploy-prep`; its account and deploy steps are the
 ([`RUNBOOK.md`](RUNBOOK.md)). Both `main` and `develop` are protected. The owner
 approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the landing's order and hero
 (section 2).
+
+**Task 18b, pre-launch hardening** (2026-12-08): the security audit's code-level Low findings (L2,
+L3, L5, L7, L8, L10) and the runbook parts of L9 and L11 are fixed on `task/18b-hardening`, draft
+pull request #31 into `develop`, one commit per finding. The remaining parts of L9 and L11 are
+parked (section 4).
 
 ## 2. Locked decisions
 
@@ -332,7 +337,10 @@ canvas (`src/sequence/`).
     create in `public`, and both roles lose any superuser, createdb, createrole or bypassrls
     attribute they hold (cleared only if set, because Neon's owner is not a superuser).
   - **Server** (`server/`): `db.ts` (`pool('app' | 'demo')` from `DATABASE_URL` or
-    `DEMO_DATABASE_URL`, never one for the other; `closePools`), `http.ts` (`json`, and `fail`,
+    `DEMO_DATABASE_URL`, never one for the other; `closePools`; since Task 18b, `checkRole` makes
+    each pool run `select current_user` once before it hands out a connection, and refuse every use
+    with `WrongDatabaseRole`, "wrong database role", unless it is `umbrista_app` or `umbrista_demo`
+    respectively), `http.ts` (`json`, and `fail`,
     which sends only one of the fixed `MESSAGES`, and a generic one for anything else or any 5xx),
     `ratelimit.ts` (`visitorKey(req)`, an HMAC-SHA-256 under `RATE_LIMIT_SECRET` of `x-real-ip`'s
     network, IPv6 by /64, failing closed with `RateLimitUnavailable` without a secret of at least
@@ -340,6 +348,8 @@ canvas (`src/sequence/`).
     refusing any key that is not such a hash, and deleting up to 100 rows older than 24 hours on
     each call; the delete re-checks each row's age, and a failed sweep is ignored, never failing
     the request). Every spelling of an IPv4-mapped IPv6 address keys as the IPv4 address.
+    `accountKey(email)` (Task 18b) is the same kind of hash of the trimmed, lower-cased email, with
+    an `account:` prefix in its input so it never equals a visitor key.
   - **Shared** (`shared/`): `schemas.ts` (`ReservationInput`, `OrderInput`, `SubscriberInput`,
     zod, strict, trimmed and capped, with fixed field messages; names refuse control and
     invisible format characters (`\p{Cc}`, `\p{Cf}`); reservations and orders take a
@@ -543,20 +553,24 @@ canvas (`src/sequence/`).
   - **Functions** (`api/staff/`, plumbing in `server/staff.ts`): `POST login` (`{ email, password }`,
     zod in `shared/staff.ts`: email ≤ 254, password 1 to 200; 400 otherwise) counts
     `hit(visitorKey(req), 'staff-login', 10, 900)` before bcrypt (the 11th in 15 minutes is 429 with
-    `Retry-After`), then runs exactly one `verifyPassword`, against `DUMMY_HASH` for an unknown email,
+    `Retry-After`) and then `hit(accountKey(email), 'staff-login-account', 20, 3600)` (Task 18b: the
+    21st on one address in an hour, from any visitors and known or not, is the same 429), then runs exactly one `verifyPassword`, against `DUMMY_HASH` for an unknown email,
     and answers a wrong password and an unknown email with the same 401 `MESSAGES.signIn` ("That
     email and password do not match."); on success a session, the cookie and 204. `POST logout`
     (`{}`, JSON required like every staff POST, 400 otherwise) deletes the session and clears the
     cookie, 204 with or without a session. `GET me` → `{ demo, name }`. `GET
-    list?kind=reservations|orders|subscribers` → `{ tonight, rows }`, reservations and orders from
-    `cafeNight(now)` on, by night then time (orders with their lines), sign-ups newest first, 200 rows
-    at most. `POST update` (`{ kind, id, status }`) → 204 (changed, or already that status, who and
-    when then untouched); 422 for a status the kind does not have or one that would move backwards
+    list?kind=reservations|orders|subscribers` → `{ tonight, rows, truncated }`, reservations and
+    orders from `cafeNight(now)` on, by night then time (orders with their lines), sign-ups newest
+    first, 200 rows (`LIST_LIMIT`, `shared/staff.ts`) at most; each list fetches 201 and `truncated`
+    says more exist, and the page then shows "Showing the first 200. More are not shown." under the
+    table's caption (Task 18b). `POST update` (`{ kind, id, status }`) → 204 (changed, or already
+    that status, who and when then untouched); 422 for a status the kind does not have or one that would move backwards
     (booked → seated; placed → ready → collected, placed → collected); 404, the same body, for an id
     that is not a UUID string (of any length or type) or not a record; status, `now()` and the staff id in one statement. All but
     login and logout need a session (401 `MESSAGES.unauthorized`); every staff POST whose `Origin`
-    is not the request's own host is 403 (`sameOrigin` in `server/http.ts`); every reply is
-    `Cache-Control: no-store`; failures are logged by kind and code only.
+    is not the request's own host is 403 (`sameOrigin` in `server/http.ts`), and since Task 18b so
+    is every POST to the public forms (`server/action.ts`, right after the method check); every
+    reply is `Cache-Control: no-store`; failures are logged by kind and code only.
   - **The Task 16 spot**: `recordsFor(session, call)` in `server/staff.ts` is the one place a demo
     session is told apart. Today it gives a demo session no records (401 from list and update), so a
     demo session can never read real rows; `me` answers a demo session `{ demo: true, name: 'Demo' }`.
@@ -764,8 +778,8 @@ canvas (`src/sequence/`).
 2. **Task 17, the owner's steps**, in [`RUNBOOK.md`](RUNBOOK.md): the Neon project and migrations
    (0001 to 0006, as the owner role), the passwords of `umbrista_app` and `umbrista_demo`, the
    Vercel project linked to the repository with `main` as production, the four environment
-   variables (`DATABASE_URL`, `DEMO_DATABASE_URL`, `RATE_LIMIT_SECRET`, `CRON_SECRET`) for
-   production and preview, the first staff account, `npm run seed-demo` once, the preview checks
+   variables (`DATABASE_URL`, `DEMO_DATABASE_URL` and `RATE_LIMIT_SECRET` for production and
+   preview, `CRON_SECRET` for production only), Git Fork Protection on, the first staff account, `npm run seed-demo` once, the preview checks
    (gate (f)), and, after the first night, one confirmed cron run
    (gates (b) and (d)). Gates (a) and (e) are done in code.
 
@@ -821,33 +835,39 @@ The e2e tests do so on purpose; nothing off Vercel may rely on it as a limit.
   (`sameOrigin`); on Vercel the Host is the site's own domain, but sign in, seat a table and sign
   out once on the preview deploy to prove it.
 
-**Task 18 audit follow-ups (Low).** The pre-deploy security audit (0 Critical,
+**Task 18 audit follow-ups (Low).** *Task 18b (branch `task/18b-hardening`, pull request #31)
+fixed L2, L3, L5, L7, L8 and L10 in code and L9 and L11 in part, in the runbook; what is left of
+L9 and L11 is parked below.* The pre-deploy security audit (0 Critical,
 0 High, 1 Medium, 11 Low; the full audit notes were local working notes, not committed) found one Medium, M1, the privacy notice's future tense, fixed by gate (c)
 above. L1 (a RUNBOOK §4 check that `x-real-ip` cannot be spoofed, plus a comment in
 `server/ratelimit.ts`), L4 (RUNBOOK §6, a compromised staff password or device) and L6 (the
 notice's wording) are handled as docs and wording in that pull request. The rest are open, with
 the audit's suggested fix:
 
-- L2: the public form endpoints do not call `sameOrigin`. In `action()` after the method check,
-  refuse a cross-site `Origin` with 403; test it.
-- L3: staff sign-in is limited per network only. Add a second `hit()` keyed by an HMAC of the
-  lower-cased email (bucket `staff-login-account`, about 20 an hour), counted before bcrypt; tell
-  RUNBOOK §3.1 to use a generated password.
-- L5: nothing checks the functions are not connected as the owner role. On a pool's first
-  connection run `select current_user` and refuse to serve unless it is `umbrista_app` (or
-  `umbrista_demo` for the demo pool).
-- L7: `MAX_BODY` is enforced on Vercel only with a `Content-Length`. Measure the parsed body
-  without one and answer 413 above the limit.
-- L8: a flood of bookings can push real ones off the staff list (200 rows). Say when the list is
-  truncated ("Showing the first 200"); optionally cap reservations per night.
-- L9: limiting by IPv6 /64 lets a larger allocation multiply every limit. Add a coarser /48 `hit()`
-  on the forms, sign-in and demo; note Vercel's Attack Challenge Mode in RUNBOOK §6.
+- L2: the public form endpoints do not call `sameOrigin`. *Done (Task 18b):* `action()` answers
+  another site's `Origin` with 403 after the method check, before any lookup or claim.
+- L3: staff sign-in is limited per network only. *Done (Task 18b):* a second `hit()` keyed by
+  `accountKey(email)` (bucket `staff-login-account`, 20 an hour), before bcrypt, unknown addresses
+  too; the privacy notice says sign-ins are counted per address as a keyed hash; RUNBOOK §3 says to
+  use a generated password.
+- L5: nothing checks the functions are not connected as the owner role. *Done (Task 18b):*
+  `checkRole` in `server/db.ts`, applied inside `pool(kind)`; the owner's scripts use their own
+  `pg.Client` and the tests their own pools with the real roles, so no opt-out exists.
+- L7: `MAX_BODY` is enforced on Vercel only with a `Content-Length`. *Done (Task 18b):* without
+  a numeric `Content-Length`, `readJson` measures what Vercel handed over and answers 413 above
+  the limit.
+- L8: a flood of bookings can push real ones off the staff list (200 rows). *Done (Task 18b):* the
+  list says `truncated` and the page says "Showing the first 200. More are not shown." Parked: a
+  cap on reservations per café night, and paging.
+- L9: limiting by IPv6 /64 lets a larger allocation multiply every limit. *Partly done (Task 18b):*
+  RUNBOOK §6 says to turn on Vercel Firewall's Attack Challenge Mode under a flood. Parked: a
+  coarser second-level `hit()` per /48 on the forms, sign-in and demo.
 - L10: the session cookie has no `__Host-` prefix. *Done (Task 18b):* renamed to
   `__Host-umbrista_session`, a deviation from the plan's cookie name recorded under Sessions in
   section 3; the old name is not read.
-- L11: previews share production's database and secrets. Check "Git Fork Protection" is on, never
-  authorise a fork's deployment, drop `CRON_SECRET` from Preview, and consider a Neon branch for
-  Preview.
+- L11: previews share production's database and secrets. *Partly done (Task 18b):* RUNBOOK §2
+  says to check Git Fork Protection is on and never to authorise a fork's deployment, and sets
+  `CRON_SECRET` for Production only. Parked: a Neon branch for Preview.
 
 **The local pass** (also a local working note: headers and CSP on 12 routes, the console, 320 px, 200 % zoom
 and the keyboard) found nothing at Medium or above. The preview-only parts of Task 18 Step 1 remain:

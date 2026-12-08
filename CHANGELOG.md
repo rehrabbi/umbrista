@@ -137,6 +137,15 @@ once the whole site is built.
 
 ### Changed
 
+- Hardening before launch, from the security audit. The session cookie is now
+  `__Host-umbrista_session`, so no subdomain can set one; anyone signed in before signs in again.
+  The reservation, order and sign-up forms refuse a request sent from another site's page. Staff
+  sign-in is also limited to 20 tries an hour per email address, from anywhere, counted by a keyed
+  hash of the address (the privacy notice says so). A request body is held to the size limit even
+  when it arrives without a length. The functions refuse to serve when connected to the database as
+  any role but their own. The staff lists say "Showing the first 200. More are not shown." when
+  there are more. The runbook adds Git Fork Protection, `CRON_SECRET` for production only, and
+  Vercel's Attack Challenge Mode for a flood.
 - The landing hero's image is preloaded by a plain link in the page instead of a small inline
   script, so the Content Security Policy needs no exception; every other page is served without it.
 - The forms check their fields without compiling code at run time, which the Content Security
