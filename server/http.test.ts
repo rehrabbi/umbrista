@@ -147,8 +147,10 @@ describe('readJson', () => {
     expect(await refusal(readJson(vercel(over)))).toBe(413)
     expect(await refusal(readJson(vercel(JSON.stringify(over))))).toBe(413)
     expect(await refusal(readJson(vercel(Buffer.from(JSON.stringify(over)))))).toBe(413)
-    const unreadable = { 'content-type': 'application/json', 'content-length': 'many' }
-    expect(await refusal(readJson(vercel(over, unreadable)))).toBe(413)
+    for (const length of ['many', '-1', '', ' ', '1.5']) {
+      const unreadable = { 'content-type': 'application/json', 'content-length': length }
+      expect(await refusal(readJson(vercel(over, unreadable))), `Content-Length: '${length}'`).toBe(413)
+    }
 
     await expect(readJson(vercel(atLimit))).resolves.toEqual(atLimit)
     await expect(readJson(vercel({ email: 'ines@example.com' }))).resolves.toEqual({ email: 'ines@example.com' })
