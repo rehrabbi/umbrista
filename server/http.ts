@@ -127,9 +127,25 @@ export async function readJson(req: ApiRequest, limit: number = MAX_BODY): Promi
     } catch {
       throw new BodyError(400)
     }
-    if (typeof body === 'string') return parse(body)
-    if (Buffer.isBuffer(body)) return parse(body.toString('utf8'))
-    if (body !== undefined) return body
+    // Without a Content-Length that is a number (a chunked request), the check above proves
+    // nothing and Vercel hands over up to its own platform limit, so what it handed over is
+    // measured instead (security audit L7).
+    const measure = !Number.isFinite(Number(req.headers['content-length']))
+    const cap = (bytes: number) => {
+      if (measure && bytes > limit) throw new BodyError(413)
+    }
+    if (typeof body === 'string') {
+      cap(Buffer.byteLength(body))
+      return parse(body)
+    }
+    if (Buffer.isBuffer(body)) {
+      cap(body.length)
+      return parse(body.toString('utf8'))
+    }
+    if (body !== undefined) {
+      cap(Buffer.byteLength(JSON.stringify(body) ?? ''))
+      return body
+    }
   }
 
   const chunks: Buffer[] = []
