@@ -1,6 +1,6 @@
 import pg from 'pg'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ROLE, WrongDatabaseRole, checkRole, closePools, pool, type Connecting } from './db.js'
+import { CHECK_TIMEOUT_MS, ROLE, WrongDatabaseRole, checkRole, closePools, pool, type Connecting } from './db.js'
 
 // No connection is made here: a pg Pool connects only when it is first queried.
 afterEach(async () => {
@@ -48,8 +48,10 @@ describe('checkRole (audit L5)', () => {
     expect(await guarded.connect()).toBe(fake.client)
     expect(await guarded.connect()).toBe(fake.client)
     expect(fake.query).toHaveBeenCalledTimes(1)
-    expect(fake.query).toHaveBeenCalledWith('select current_user')
+    expect(fake.query).toHaveBeenCalledWith({ text: 'select current_user', query_timeout: CHECK_TIMEOUT_MS })
+    expect(CHECK_TIMEOUT_MS).toBe(5_000)
     expect(fake.release).toHaveBeenCalledTimes(1)
+    expect(fake.release).toHaveBeenCalledWith()
   })
 
   it('refuses every use when the role is wrong, without naming it, and does not ask again', async () => {
@@ -85,8 +87,60 @@ describe('checkRole (audit L5)', () => {
     })
     const guarded = checkRole(fake.pool, 'umbrista_app')
     await expect(guarded.connect()).rejects.toThrow('connection dropped')
+    // The broken connection is destroyed (released with its error), never kept idle.
+    expect(fake.release).toHaveBeenNthCalledWith(1, expect.objectContaining({ message: 'connection dropped' }))
     expect(await guarded.connect()).toBe(fake.client)
     expect(fake.query).toHaveBeenCalledTimes(2)
+  })
+
+  it('gives up on a check with no answer once its timeout passes, and tries again on the next use (review m1)', async () => {
+    let calls = 0
+    // As pg does with `query_timeout`: a query that never answers is rejected once the time is up.
+    const fake = fakePool(async () => {
+      calls += 1
+      if (calls === 1) throw new Error('Query read timeout')
+      return 'umbrista_app'
+    })
+    const guarded = checkRole(fake.pool, 'umbrista_app')
+    await expect(guarded.connect()).rejects.toThrow('Query read timeout')
+    expect(fake.query.mock.calls[0]).toEqual([{ text: 'select current_user', query_timeout: CHECK_TIMEOUT_MS }])
+    expect(fake.release).toHaveBeenNthCalledWith(1, expect.objectContaining({ message: 'Query read timeout' }))
+    expect(await guarded.connect()).toBe(fake.client)
+  })
+
+  it('runs one check for callers that arrive together on first use (review m6)', async () => {
+    const fake = fakePool('umbrista_app')
+    const guarded = checkRole(fake.pool, 'umbrista_app')
+    const clients = await Promise.all([guarded.connect(), guarded.connect(), guarded.connect()])
+    expect(clients).toEqual([fake.client, fake.client, fake.client])
+    expect(fake.query).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets a real pg Pool’s query through once the role is right (review m6)', async () => {
+    const real = new pg.Pool({ connectionString: 'postgres://umbrista_app@localhost:5432/umbrista' })
+    type Answer = (error: Error | undefined, result?: unknown) => void
+    const client = {
+      // The check sends a config and awaits; pg's Pool.query sends text, values and a callback.
+      query: vi.fn((_query: unknown, _values?: unknown, callback?: Answer) => {
+        if (typeof callback === 'function') return callback(undefined, { rows: [{ answer: 1 }] })
+        return Promise.resolve({ rows: [{ current_user: 'umbrista_app' }] })
+      }),
+      release: vi.fn(),
+      once: vi.fn(),
+      removeListener: vi.fn(),
+    }
+    const connect = vi.fn((callback?: (error: Error | undefined, client: unknown, done: () => void) => void) => {
+      if (!callback) return Promise.resolve(client)
+      callback(undefined, client, () => {})
+      return undefined
+    })
+    vi.spyOn(real, 'connect').mockImplementation(connect as never)
+    const guarded = checkRole(real, 'umbrista_app')
+    await expect(guarded.query('select 1')).resolves.toEqual({ rows: [{ answer: 1 }] })
+    expect(client.query).toHaveBeenCalledTimes(2)
+    expect(client.query.mock.calls[1]?.[0]).toBe('select 1')
+    expect(connect).toHaveBeenCalledTimes(2)
+    await real.end()
   })
 
   it('guards a real pg Pool, whose query runs through connect', async () => {

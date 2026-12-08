@@ -41,10 +41,21 @@ export type Connecting = Pick<pg.Pool, 'connect'>
 type Callback = (error: Error | undefined, client?: pg.PoolClient, done?: (release?: unknown) => void) => void
 
 /**
+ * How long the role check may wait for its answer. Without it, a connection that dies silently
+ * mid-check would leave the check pending, and every later request on the instance waiting on it.
+ */
+export const CHECK_TIMEOUT_MS = 5_000
+
+/** The check itself; pg's `query_timeout` rejects it once CHECK_TIMEOUT_MS has passed. */
+const WHO_AM_I: pg.QueryConfig & { query_timeout: number } = { text: 'select current_user', query_timeout: CHECK_TIMEOUT_MS }
+
+/**
  * Makes `target` hand out no connection, to `connect()` or to `query()` (which pg runs through
  * `connect`), until one `select current_user` has returned `role`. The answer is kept for the
  * pool's life: a right role is checked once, a wrong one refuses every later use. A check that
- * could not run (a dropped connection) is tried again on the next use.
+ * could not run (a dropped connection, or no answer within CHECK_TIMEOUT_MS) is tried again on the
+ * next use, and its connection is destroyed rather than returned to the pool. Callers that arrive
+ * while the check runs share it.
  */
 export function checkRole<P extends Connecting>(target: P, role: string): P {
   const connect = target.connect.bind(target) as { (): Promise<pg.PoolClient>; (callback: Callback): void }
@@ -55,11 +66,14 @@ export function checkRole<P extends Connecting>(target: P, role: string): P {
       const client = await connect()
       let user: unknown
       try {
-        const { rows } = await client.query<{ current_user: string }>('select current_user')
+        const { rows } = await client.query<{ current_user: string }>(WHO_AM_I)
         user = rows[0]?.current_user
-      } finally {
-        client.release()
+      } catch (error) {
+        // Released with its error, pg destroys the connection instead of keeping it idle.
+        client.release(error instanceof Error ? error : true)
+        throw error
       }
+      client.release()
       if (user !== role) throw new WrongDatabaseRole()
     })().catch((error: unknown) => {
       if (!(error instanceof WrongDatabaseRole)) checked = undefined
