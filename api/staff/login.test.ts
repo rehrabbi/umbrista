@@ -72,6 +72,12 @@ describe('POST /api/staff/login, refused before anything is read', () => {
     expect((await signIn(handler, { email: 'x'.repeat(255), password: PASSWORD })).status).toBe(400)
     expect((await signIn(handler, { email: EMAIL, password: PASSWORD, admin: true })).status).toBe(400)
   })
+
+  it('refuses an email create-staff would not accept, such as one spelt with İ, before any rate limit (review m3)', async () => {
+    for (const email of ['mİra@example.com', 'MİRA@EXAMPLE.COM', 'mira', 'mira@', 'mira@exämple.com']) {
+      expect((await signIn(handler, { email, password: PASSWORD })).status, email).toBe(400)
+    }
+  })
 })
 
 describe('POST /api/staff/login, the same work and the same reply for a wrong password and an unknown email', () => {
