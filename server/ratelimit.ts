@@ -14,6 +14,9 @@ import { pool } from './db.js'
  * secret nothing is counted or stored at all: visitorKey throws, and the function answers with a
  * generic 500.
  *
+ * Staff sign-in is also counted per account (security audit L3): accountKey is an HMAC of the
+ * email address under the same secret, so the address is never stored either.
+ *
  * Rows are deleted 24 hours after their window started: each hit sweeps a few expired rows, and
  * the nightly job (plan Task 16) sweeps the rest.
  */
@@ -79,20 +82,36 @@ function network(raw: string | undefined): string {
   return `${prefix}::/64`
 }
 
+/** RATE_LIMIT_SECRET, or RateLimitUnavailable when it is missing or too short. */
+function secret(): string {
+  const value = process.env.RATE_LIMIT_SECRET
+  if (!value || value.length < MIN_SECRET) throw new RateLimitUnavailable()
+  return value
+}
+
 /**
  * The rate-limit key for a request: an HMAC-SHA-256, in hex, of the visitor's network address.
  * Reads Vercel's `x-real-ip` (set by Vercel's edge, not by the visitor), or the socket's address
  * when there is no such header (local runs and tests). Throws RateLimitUnavailable without a secret.
  */
 export function visitorKey(req: VisitorRequest): string {
-  const secret = process.env.RATE_LIMIT_SECRET
-  if (!secret || secret.length < MIN_SECRET) throw new RateLimitUnavailable()
+  const key = secret()
   // The code must sit directly behind Vercel's edge, which replaces any `x-real-ip` the client
   // sends. Behind another proxy (Cloudflare, say) every visitor could share one key, or a client's
   // own value could get through, and every limit would fail.
   const header = req.headers['x-real-ip']
   const address = (Array.isArray(header) ? header[0] : header) || req.socket?.remoteAddress
-  return createHmac('sha256', secret).update(`umbrista:rate-limit:${network(address)}`).digest('hex')
+  return createHmac('sha256', key).update(`umbrista:rate-limit:${network(address)}`).digest('hex')
+}
+
+/**
+ * The rate-limit key for a staff account: an HMAC-SHA-256, in hex, of the email address, trimmed
+ * and lower-cased, so every spelling of one address shares a key. Its input carries an `account:`
+ * prefix, which no network address ever starts with, so it can never equal a visitorKey. Throws
+ * RateLimitUnavailable without a secret.
+ */
+export function accountKey(email: string): string {
+  return createHmac('sha256', secret()).update(`umbrista:rate-limit:account:${email.trim().toLowerCase()}`).digest('hex')
 }
 
 /** What hit needs from a pool or client. */

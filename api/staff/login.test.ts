@@ -2,7 +2,7 @@ import pg from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MESSAGES } from '../../server/http.js'
 import { DUMMY_HASH, hashPassword, verifyPassword } from '../../server/password.js'
-import type { Queryable } from '../../server/ratelimit.js'
+import { accountKey, type Queryable } from '../../server/ratelimit.js'
 import { hashToken } from '../../server/session.js'
 import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from '../../server/test-db.js'
 import { call } from '../../server/test-http.js'
@@ -113,6 +113,34 @@ describe('POST /api/staff/login, the same work and the same reply for a wrong pa
     expect(insert?.[1]).toEqual([hashToken(token ?? ''), STAFF_ID, false, 604800])
   })
 
+  it('counts every attempt against the email address too, by its keyed hash, before bcrypt (audit L3)', async () => {
+    for (const staff of [{ id: STAFF_ID, passwordHash }, null]) {
+      const db = database(staff)
+      const verify = vi.fn(verifyPassword)
+      await signIn(login({ pool: db.pool, verify }), { email: ' Mara@Example.com ', password: 'wrong' })
+      const limits = db.query.mock.calls.filter(([sql]) => sql.includes('insert into public.rate_limits'))
+      expect(limits.map(([, params]) => params?.[1])).toEqual(['staff-login', 'staff-login-account'])
+      expect(limits[1]?.[1]?.[0]).toBe(accountKey(EMAIL))
+      expect(JSON.stringify(db.query.mock.calls.filter(([sql]) => sql.includes('rate_limits')))).not.toMatch(/mara/i)
+      expect(verify).toHaveBeenCalledTimes(1)
+    }
+  })
+
+  it('answers an email address over its limit with 429 and Retry-After, before bcrypt', async () => {
+    const query = vi.fn(async (sql: string, params?: unknown[]) => {
+      if (sql.includes('rate_limits')) {
+        const overAccount = params?.[1] === 'staff-login-account'
+        return { rows: [{ count: overAccount ? 21 : 1, retry_after: overAccount ? 3000 : 0 }], rowCount: 1 }
+      }
+      return { rows: [], rowCount: 0 }
+    })
+    const verify = vi.fn(verifyPassword)
+    const sent = await signIn(login({ pool: () => ({ query }) as unknown as Queryable, verify }), { email: EMAIL, password: PASSWORD })
+    expect(sent).toMatchObject({ status: 429, body: { error: MESSAGES.tooMany }, headers: { 'retry-after': '3000' } })
+    expect(verify).not.toHaveBeenCalled()
+    expect(query.mock.calls.some(([sql]) => sql.includes('from public.staff'))).toBe(false)
+  })
+
   it('never logs the email or the password, even when it fails', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const broken = { query: vi.fn().mockRejectedValue(Object.assign(new Error(`no staff called ${EMAIL}`), { code: '08006' })) }
@@ -182,9 +210,37 @@ describe.skipIf(!url)(suiteName('POST /api/staff/login', url), () => {
     expect((await signIn(handler(), { email: EMAIL, password: PASSWORD }, { ip: '198.51.100.20' })).status).toBe(204)
   })
 
-  it('counts sign-ins apart from the forms', async () => {
+  it('counts sign-ins apart from the forms, per visitor and per account', async () => {
     await signIn(handler(), { email: EMAIL, password: PASSWORD })
-    const { rows } = await db.owner.query<{ bucket: string; count: number }>('select bucket, count from public.rate_limits')
-    expect(rows).toEqual([{ bucket: 'staff-login', count: 1 }])
+    const { rows } = await db.owner.query<{ bucket: string; count: number }>('select bucket, count from public.rate_limits order by bucket')
+    expect(rows).toEqual([
+      { bucket: 'staff-login', count: 1 },
+      { bucket: 'staff-login-account', count: 1 },
+    ])
+  })
+
+  it('refuses the 21st sign-in in an hour on one account from different visitors with 429, even with the right password (audit L3)', async () => {
+    for (let n = 0; n < 20; n++) {
+      expect((await signIn(handler(), { email: EMAIL, password: `guess ${n}` }, { ip: `198.51.100.${n + 1}` })).status).toBe(401)
+    }
+    const twentyFirst = await signIn(handler(), { email: 'MARA@example.com', password: PASSWORD }, { ip: '198.51.100.21' })
+    expect(twentyFirst).toMatchObject({ status: 429, body: { error: MESSAGES.tooMany } })
+    const wait = Number(twentyFirst.headers['retry-after'])
+    expect(wait).toBeGreaterThan(3500)
+    expect(wait).toBeLessThanOrEqual(3600)
+    expect(await sessions()).toEqual([])
+    // Another account is counted on its own.
+    expect((await signIn(handler(), { email: 'nobody@example.com', password: PASSWORD }, { ip: '198.51.100.22' })).status).toBe(401)
+  })
+
+  it('counts an unknown email the same way, and stores only keyed hashes', async () => {
+    for (let n = 0; n < 20; n++) {
+      expect((await signIn(handler(), { email: 'nobody@example.com', password: `guess ${n}` }, { ip: `192.0.2.${n + 1}` })).status).toBe(401)
+    }
+    const twentyFirst = await signIn(handler(), { email: 'nobody@example.com', password: PASSWORD }, { ip: '192.0.2.21' })
+    expect(twentyFirst).toMatchObject({ status: 429, body: { error: MESSAGES.tooMany } })
+    const { rows } = await db.owner.query<{ key: string }>("select key from public.rate_limits where bucket = 'staff-login-account'")
+    expect(rows).toEqual([{ key: accountKey('nobody@example.com') }])
+    expect(JSON.stringify(rows)).not.toMatch(/nobody/)
   })
 })

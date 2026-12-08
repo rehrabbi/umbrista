@@ -157,7 +157,8 @@ Both run from your machine against Neon, with `.env` from section 1.
    npm run create-staff -- --email <address> --name "<name>"
    ```
 
-   There is no sign-up page; this is the only way in.
+   There is no sign-up page; this is the only way in. Make the password with a password manager's
+   generator, never one you thought of: sign-in is rate-limited, but a guessable password still falls.
 2. Seed the staff demo once. `.env` already holds `umbrista_demo`'s pooled string as
    `DEMO_DATABASE_URL` (section 1, step 5), so:
 

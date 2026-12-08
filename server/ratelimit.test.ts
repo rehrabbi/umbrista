@@ -1,6 +1,6 @@
 import pg from 'pg'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { RateLimitUnavailable, hit, visitorKey } from './ratelimit.js'
+import { RateLimitUnavailable, accountKey, hit, visitorKey } from './ratelimit.js'
 import { createTestDatabase, suiteName, testDatabaseUrl, testPool, type TestDatabase } from './test-db.js'
 
 /** A secret for these tests only; production's lives in Vercel's environment. */
@@ -79,6 +79,38 @@ describe('visitorKey', () => {
       expect(thrown).toBeInstanceOf(RateLimitUnavailable)
       expect(String((thrown as Error).message)).not.toContain('203.0.113.7')
     }
+  })
+})
+
+describe('accountKey', () => {
+  it('is a keyed hash in the form hit takes, never the email address', async () => {
+    const key = accountKey('mara@example.com')
+    expect(key).toMatch(/^[0-9a-f]{64}$/)
+    expect(key).not.toContain('mara')
+    expect(key).not.toContain(Buffer.from('mara@example.com').toString('hex'))
+    const db = { query: vi.fn().mockResolvedValue({ rows: [{ count: 1, retry_after: 0 }] }) }
+    await expect(hit(key, 'staff-login-account', 20, 3600, db)).resolves.toEqual({ ok: true, retryAfter: 0 })
+  })
+
+  it('is one key for every spelling of one address, and another for another address', () => {
+    const key = accountKey('mara@example.com')
+    expect(accountKey(' Mara@EXAMPLE.com ')).toBe(key)
+    expect(accountKey('mara@example.org')).not.toBe(key)
+  })
+
+  it('never equals a visitor key, even for a string that is also an address', () => {
+    for (const address of ['203.0.113.7', 'unknown', '2001:db8:1:2::/64']) {
+      expect(accountKey(address)).not.toBe(visitorKey(from(address)))
+    }
+    expect(accountKey('unknown')).not.toBe(visitorKey({ headers: {} }))
+  })
+
+  it('depends on the secret, and fails closed without one', () => {
+    const key = accountKey('mara@example.com')
+    vi.stubEnv('RATE_LIMIT_SECRET', 'another-test-only-'.padEnd(48, 'y'))
+    expect(accountKey('mara@example.com')).not.toBe(key)
+    vi.stubEnv('RATE_LIMIT_SECRET', 'short')
+    expect(() => accountKey('mara@example.com')).toThrow(RateLimitUnavailable)
   })
 })
 
