@@ -33,11 +33,11 @@ list, with their functions. The site's earlier real-time 3D (three.js) has been 
 of the films. Staff sign-in and the staff view (tonight's reservations, orders and sign-ups, with
 seating and order status) are built (Task 15), and so are the staff demo (the same view on invented
 records, with no account) and the nightly job that re-seeds it and deletes expired data (Task 16).
-The deploy's code side is in review (Task 17): the functions load as native ES modules, and
+The deploy's code side is merged (Task 17): the functions load as native ES modules, and
 `vercel.json` sends the security headers, a strict Content Security Policy and the page rewrites,
-all checked in CI. The pre-launch security audit's Low findings are being fixed (Task 18b). Next is
-the first deploy, the owner's steps in [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
-There is no live site yet.
+all checked in CI. The pre-launch security audit's findings are fixed (Task 18b). The Neon
+database and the Vercel project are set up (2026-12-11); next is the first preview deploy and its
+checks ([`docs/RUNBOOK.md`](docs/RUNBOOK.md), section 4). There is no live site yet.
 
 ## Running it
 

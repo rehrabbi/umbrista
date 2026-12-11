@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-08 (Task 18b, the audit's Low findings fixed before launch).
+Last updated: 2026-12-11 (Task 17's owner steps: Neon and Vercel set up, no deploy yet).
 
 ## 1. Current stage
 
@@ -25,6 +25,24 @@ approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the landing
 L3, L5, L7, L8, L10) and the runbook parts of L9 and L11 are fixed and merged (pull request #31,
 archived as `merged/task/18b-hardening`), one commit per finding, plus two test follow-ups and a
 review fix round. The remaining parts of L9 and L11 are parked (section 4).
+
+**Task 17's owner steps, in progress** (2026-12-11), following [`RUNBOOK.md`](RUNBOOK.md):
+
+- Neon: project `Umbrista` on the free plan, Postgres 17, AWS Singapore (`ap-southeast-1`), branch
+  `production`, database `neondb`. Migrations 0001 to 0006 applied as the owner role. The
+  passwords of `umbrista_app` and `umbrista_demo` are set (with `ALTER ROLE`: Neon refuses
+  `\password`'s ready-made hashes; the runbook now says so), and each pooled string was checked to
+  sign in as its role.
+- Vercel: project `umbrista` on the Hobby plan, from `rehrabbi/umbrista`; Vite preset, `npm run
+  build`, `dist`, Node 24.x; production branch `main` (`https://umbrista.vercel.app`); Git Fork
+  Protection and Build Logs and Source Protection on; function region Singapore (`sin1`) only. The
+  four variables are saved as Secrets: `DATABASE_URL`, `DEMO_DATABASE_URL` and `RATE_LIMIT_SECRET`
+  for Production and Preview, `CRON_SECRET` for Production only.
+- The owner's staff account exists (one row in `staff`), and the demo is seeded (10 reservations,
+  6 orders, 5 sign-ups). `DEMO_DATABASE_URL` is emptied in `.env` again.
+- Not done: the first preview deploy and its checks (section 4), and one confirmed cron run. The
+  import's first production build failed, as expected: `main` holds only the governance files
+  until the release.
 
 ## 2. Locked decisions
 
@@ -766,8 +784,6 @@ canvas (`src/sequence/`).
     - **Nothing enforces `z` from `shared/zod.ts` (M4).** A browser module that imports `zod`
       directly and is evaluated first would bring the eval probe back. Better: an oxlint
       `no-restricted-imports` rule for `zod` in `src/` and `shared/`, except `shared/zod.ts`.
-    - **`engines.node` is `>=24` (M5).** Vercel reads a range as its newest major and warns that it
-      will move to a new major by itself. Pin it to `24.x` (and `.nvmrc` stays 24).
     - **The CI functions check is not Vercel's compiler (M8).** `check:functions` compiles with
       `tsconfig.functions.json` through `tsc`; `@vercel/node` compiles each function itself, with
       the root `tsconfig.json`. Missing extensions are fully covered (the specifiers are the same
@@ -781,13 +797,11 @@ canvas (`src/sequence/`).
 
 ## 4. Exact next step
 
-1. **Task 17, the owner's steps**, in [`RUNBOOK.md`](RUNBOOK.md): the Neon project and migrations
-   (0001 to 0006, as the owner role), the passwords of `umbrista_app` and `umbrista_demo`, the
-   Vercel project linked to the repository with `main` as production, the four environment
-   variables (`DATABASE_URL`, `DEMO_DATABASE_URL` and `RATE_LIMIT_SECRET` for production and
-   preview, `CRON_SECRET` for production only), Git Fork Protection on, the first staff account,
-   `npm run seed-demo` once, the preview checks (gate (f)), and, after the first night, one
-   confirmed cron run (gates (b) and (d)). Gates (a), (c) and (e) are done in code.
+1. **Task 17, the rest of the owner's steps**: Neon, Vercel, the passwords, the variables, the
+   staff account and the demo seed are done (section 1). Left: a preview deploy of `develop`, its
+   checks in [`RUNBOOK.md`](RUNBOOK.md) section 4 (gate (f)), and, after the first night in
+   production, one confirmed cron run (gates (b) and (d)). Gates (a), (c) and (e) are done in
+   code.
 2. **Task 18, on the preview**: a screen reader run, both reduced-motion settings on real scroll,
    Lighthouse on `/`, `/menu`, `/visit` and `/brew`, the motion audit, the design critique, a real
    sign-in, and the RUNBOOK §4 preview checks (the rate-limit check included); fix anything at
