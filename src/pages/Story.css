@@ -1,0 +1,106 @@
+/*
+ * Story: text at a reading measure, with two of the approved stills running the full width between
+ * the parts. The photographs are never boxed: no frame, no corners, no shadow; their top and bottom
+ * edges fade into the night.
+ */
+
+.story {
+  display: grid;
+  gap: var(--space-8);
+  padding-bottom: var(--space-8);
+}
+
+.story-intro {
+  padding-bottom: 0;
+}
+
+.story-part {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.story-part > p {
+  max-width: 40rem;
+  font-size: 1.125rem;
+}
+
+.story-heading {
+  font-size: clamp(2rem, 6vw, 3.25rem);
+  letter-spacing: 0.02em;
+}
+
+/* The band holds its height from the start, so nothing shifts when the photograph arrives. */
+.story-band {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 70vh;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 16%, black 84%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 16%, black 84%, transparent);
+}
+
+@media (min-width: 48rem) {
+  .story-band {
+    aspect-ratio: 43 / 18;
+  }
+}
+
+.story-band picture,
+.story-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.story-photo {
+  object-fit: cover;
+}
+
+.story-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-6);
+}
+
+@media (min-width: 60rem) {
+  .story-people {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.story-person {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.story-name {
+  font-size: 1.75rem;
+  letter-spacing: 0.02em;
+}
+
+.story-role {
+  color: var(--color-signal);
+  font-weight: 700;
+}
+
+.story-note {
+  color: var(--color-text-quiet);
+}
+
+.story-next {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

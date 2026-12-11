@@ -1,0 +1,175 @@
+/*
+ * Brew-your-own: the introduction, then the cup beside the form. On a phone the cup sits above the
+ * form; on a wide screen it stands on the right and stays in view while the choices scroll past.
+ * The form is plain: each choice a fieldset of radios with a hairline in crema, the notes quiet,
+ * the description and "Add to order" at the end.
+ */
+.brew-intro {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.brew-key {
+  color: var(--color-text-quiet);
+  font-size: 0.9375rem;
+}
+
+.brew-layout {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.brew-cup {
+  width: min(100%, 26rem);
+  justify-self: center;
+}
+
+/*
+ * The cup sits straight on the page: no box, no edge (the owner's rule: no boxed or framed media).
+ * Its sequence fades its edges into the page through FrameSequence's soft mask. While a new milk
+ * comes in, the two cups share one grid cell, the old one on top fading out over the new; the stage
+ * keeps one cup's size throughout, so nothing shifts. The fade's length is CROSSFADE_MS in Brew.tsx.
+ */
+.brew-stage {
+  display: grid;
+}
+
+.brew-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.brew-layer[data-leaving] {
+  z-index: 1;
+  transition: opacity 0.4s var(--ease-settle);
+}
+
+.brew-layer[data-fading] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brew-layer[data-leaving] {
+    transition: none;
+  }
+}
+
+.brew-form {
+  display: grid;
+  gap: var(--space-6);
+  max-width: 40rem;
+}
+
+.brew-group {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 0 var(--space-5);
+  border: 0;
+  border-bottom: 1px solid var(--color-crema);
+}
+
+.brew-legend {
+  padding: 0;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.brew-options {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* The radio, its label and what it adds to the price on one line, the note under the label. */
+.brew-option {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr auto;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+  align-items: center;
+}
+
+.brew-radio {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-signal);
+}
+
+.brew-radio:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 3px;
+}
+
+.brew-option-label {
+  min-height: 1.5rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.brew-surcharge {
+  color: var(--color-text-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.brew-option-note {
+  grid-column: 2 / -1;
+  color: var(--color-text-quiet);
+  font-size: 0.9375rem;
+}
+
+.brew-summary {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+}
+
+.brew-live {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.brew-description {
+  font-size: 1.125rem;
+}
+
+/* The total, in the signal colour, as the menu shows its prices. */
+.brew-price {
+  color: var(--color-signal);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.brew-order {
+  font-variant-numeric: tabular-nums;
+}
+
+.brew-order a {
+  color: var(--color-signal);
+}
+
+@media (min-width: 60rem) {
+  .brew-layout {
+    grid-template-columns: minmax(0, 40rem) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .brew-cup {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: var(--space-6);
+    width: 100%;
+    max-width: 34rem;
+  }
+
+  .brew-form {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}

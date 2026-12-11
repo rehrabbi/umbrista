@@ -3,3 +3,15 @@ dist/
 .env
 .env.*
 !.env.example
+
+# Playwright output
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/media-src/
+# npm run frames encodes into these and renames them into place; a crash could leave one behind.
+/public/sequences/*/.*-cut/
+
+# Lighthouse CI output
+/.lighthouseci/

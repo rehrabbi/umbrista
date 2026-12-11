@@ -1,0 +1,76 @@
+/*
+ * The hero cup's stage: one screen tall, sticky for the length of chapters 2 to 5 (the pin), laid
+ * behind them. The journey is measured at the middle of the screen, so the negative margin gives
+ * back only half the stage's height: the cup chapter's top is then at the middle of the screen
+ * just as the stage pins (frame 0). Landing.css adds the matching half screen after the last
+ * chapter, so the stage lets go only once the last chapter's bottom has passed the middle (the
+ * last frame). It sits on the page navy and takes no pointer input, so the copy over it reads, selects
+ * and scrolls as usual. Every size here is fixed by the screen, never by the frames, so nothing
+ * shifts as they load.
+ */
+.cup-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  margin-bottom: -50svh;
+  overflow: hidden;
+  background: var(--color-bg);
+  pointer-events: none;
+}
+
+/*
+ * A wide screen: the sequence covers a box the size of the stage, shifted a fifth of the screen to
+ * the right, so the cup stands right of centre and the headlines on the left never sit on it. The
+ * shifted box's left edge fades into the stage's navy (the frames' own navy), so there is no seam
+ * and no box; the right of the frame runs off the screen, where there is only navy.
+ */
+.cup-stage .cup-sequence {
+  position: absolute;
+  inset: 0 auto 0 20vw;
+  width: 100%;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 18%);
+  mask-image: linear-gradient(to right, transparent, #000 18%);
+}
+
+.cup-stage .cup-sequence .frame-sequence__media,
+.cup-stage .cup-sequence .frame-sequence__still {
+  height: 100%;
+}
+
+/*
+ * The scrim: the stage's navy, strongest low and left under the chapter headlines, clear towards
+ * the cup. The journey keeps its colours at night in both themes (Landing.css), so it stays dark.
+ */
+.cup-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-bg) 85%, transparent) 0%,
+      color-mix(in srgb, var(--color-bg) 30%, transparent) 35%,
+      transparent 60%
+    ),
+    linear-gradient(to right, color-mix(in srgb, var(--color-bg) 80%, transparent), transparent 55%);
+}
+
+/*
+ * A screen held upright: the whole film, the full width of the screen at its own 16:9 (so no bars
+ * and nothing of the cup or saucer cropped), in the upper part of the screen with the headlines
+ * below it. Its top and bottom edges fade into the stage's navy, so it never reads as a box; the
+ * scrim is only behind the headlines.
+ */
+@media (orientation: portrait) {
+  .cup-stage .cup-sequence {
+    inset: 4svh 0 auto;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  }
+
+  .cup-stage::after {
+    background: linear-gradient(to top, color-mix(in srgb, var(--color-bg) 85%, transparent) 0%, transparent 45%);
+  }
+}

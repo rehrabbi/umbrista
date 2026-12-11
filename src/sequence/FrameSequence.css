@@ -1,0 +1,94 @@
+/*
+ * A sequence played frame by frame. The still is the first paint and sizes the box from its width
+ * and height attributes; the canvas lies over it and fades in once it has drawn. The still stays
+ * underneath, so the canvas never shows a hole. No boxed media: by default the edges fade into
+ * the page through a soft radial mask.
+ */
+.frame-sequence {
+  position: relative;
+  margin: 0;
+}
+
+.frame-sequence__media {
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.frame-sequence[data-mask='soft'] .frame-sequence__media {
+  -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
+}
+
+.frame-sequence[data-fit='contain'] .frame-sequence__media {
+  background: var(--color-bg);
+}
+
+.frame-sequence__still {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+.frame-sequence[data-fit='contain'] .frame-sequence__still {
+  object-fit: contain;
+}
+
+.frame-sequence__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.3s var(--ease-settle);
+}
+
+.frame-sequence[data-live='ready'] .frame-sequence__canvas {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame-sequence__canvas {
+    transition: none;
+  }
+}
+
+/* A sequence that turns: vertical swipes and pinches stay the page's; the cursor says it turns. */
+.frame-sequence--turns .frame-sequence__media {
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+}
+
+.frame-sequence--turns .frame-sequence__media[data-dragging] {
+  cursor: grabbing;
+}
+
+.frame-sequence__turn {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.frame-sequence__step {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid color-mix(in srgb, var(--color-text) 35%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-bg) 55%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.125rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color var(--dur-ui) var(--ease-settle);
+}
+
+.frame-sequence__step:hover {
+  border-color: var(--color-signal);
+}
+
+.frame-sequence__step:active {
+  background: color-mix(in srgb, var(--color-signal) 18%, var(--color-bg));
+}

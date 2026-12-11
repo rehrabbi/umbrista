@@ -1,0 +1,310 @@
+/*
+ * The landing's scroll journey (owner decision 2026-11-27): the craft film as the hero, then the
+ * cup under the lamp, dusk on the street, the window and the last cup. Every chapter's photograph or
+ * film fills the screen edge to edge (never a framed box), a scrim of the page colour fades it out
+ * behind the copy, and the copy sits low and left. The scrim is the page colour, so it follows night
+ * and day with the tokens.
+ */
+.landing {
+  position: relative;
+}
+
+.chapter {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: 100svh;
+}
+
+/* A chapter's photograph or film: behind everything, edge to edge, cropped to fill. */
+.chapter-media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+.chapter-media > picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.chapter-photo,
+.chapter-media .scene-still {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The scrim: strongest under the copy, low and left, clear towards the top and the right. */
+.chapter-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      to top,
+      var(--color-bg) 0%,
+      color-mix(in srgb, var(--color-bg) 88%, transparent) 22%,
+      color-mix(in srgb, var(--color-bg) 35%, transparent) 50%,
+      color-mix(in srgb, var(--color-bg) 8%, transparent) 100%
+    ),
+    linear-gradient(to right, color-mix(in srgb, var(--color-bg) 55%, transparent), transparent 60%);
+}
+
+.chapter-copy {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4) 12svh;
+  display: grid;
+  gap: var(--space-4);
+  align-content: end;
+}
+
+/* On a phone the copy keeps to the lower half; the cup has the upper half from the second chapter on. */
+.chapter-copy > * {
+  max-width: 36rem;
+}
+
+.chapter-mark {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  color: var(--color-text-quiet);
+  font-size: 0.9375rem;
+  letter-spacing: 0.04em;
+}
+
+.chapter-number {
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--color-signal);
+  letter-spacing: 0.08em;
+}
+
+.chapter-line {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.25rem, 5vw, 4.5rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+
+.chapter-note {
+  color: var(--color-text-quiet);
+  font-size: 1.125rem;
+}
+
+/* 1. The craft: the hero. */
+.chapter-hero .chapter-copy {
+  /* The site header sits above the hero at the top of the page: leave its height under the copy. */
+  padding-bottom: calc(10svh + 4.5rem);
+}
+
+/* The film lies over its own poster, frame for frame, and fades in once it is actually playing. */
+.hero-film.video-loop {
+  height: 100%;
+  background: transparent;
+  opacity: 0;
+  transition: opacity var(--dur-scene) var(--ease-settle);
+}
+
+.hero-film[data-playing] {
+  opacity: 1;
+}
+
+.landing-title {
+  display: grid;
+  gap: var(--space-2);
+  font-size: clamp(3.25rem, 8vw, 8rem);
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+}
+
+/* The café's name, small above its promise, in the signal colour. */
+.landing-name {
+  font-size: clamp(1rem, 0.85rem + 0.6vw, 1.375rem);
+  line-height: 1;
+  letter-spacing: 0.24em;
+  color: var(--color-signal);
+}
+
+.landing-lede {
+  color: var(--color-text);
+  font-size: 1.25rem;
+}
+
+.landing-hours {
+  color: var(--color-text-quiet);
+}
+
+.landing-hours time {
+  color: var(--color-text);
+}
+
+.landing-actions,
+.landing-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/*
+ * Chapters 2 to 5, told over the hero cup's pinned stage (CupStage.css). They are transparent, so
+ * the stage shows through, and come after it in the page, so they sit over it; their copy keeps
+ * low and left over its scrim.
+ */
+.journey {
+  position: relative;
+}
+
+/*
+ * While the hero plays, the journey is night in both themes: the frames are shot at night on a
+ * dark navy, so by day a light page colour would lay a grey wash over them. The night colour roles
+ * are set again here (the text, the quiet text, the signal and the buttons all read them), on the
+ * frames' own navy, sampled from their edges. On it the text is 14.9:1, the quiet text 7.2:1 and
+ * the signal 8.7:1 (AA needs 4.5:1).
+ */
+.journey[data-motion='scroll'] {
+  color-scheme: dark;
+
+  --color-bg: #0d1428;
+  --color-surface: #15203a;
+  --color-text: #e4e8ef;
+  --color-text-quiet: #97a3b8;
+  --color-signal: #f4a13a;
+  --color-on-signal: #0d1524;
+
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+/*
+ * Half a screen after the last chapter, inside the journey, so the pinned stage (CupStage.css)
+ * holds until the last chapter's bottom reaches the middle of the screen: the journey's end.
+ */
+.journey[data-motion='scroll']::after {
+  content: '';
+  display: block;
+  height: 50svh;
+}
+
+/*
+ * Where nothing scrubs (reduced motion, or the choreography could not load) there is no stage:
+ * each chapter is its headline with its own still of the hero beside it (above it on a phone). The
+ * still sits on the page navy with its edges faded into it, never in a box, and its box holds the
+ * frame's 16:9 before the picture is asked for (after intent) and while it loads.
+ */
+.journey[data-motion='still'] .chapter {
+  display: grid;
+  align-content: center;
+  align-items: center;
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+.journey[data-motion='still'] .chapter-copy {
+  padding-block: var(--space-4);
+}
+
+.chapter-still {
+  order: -1;
+  aspect-ratio: 16 / 9;
+  -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
+}
+
+.chapter-still img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (min-width: 60rem) {
+  .journey[data-motion='still'] .chapter {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .chapter-still {
+    order: 0;
+  }
+}
+
+/* Chapters after the first fade up as they arrive, the way a lamp warms. */
+.chapter[data-fade] {
+  transition: opacity var(--dur-scene) var(--ease-settle);
+}
+
+.chapter[data-fade='waiting'] {
+  opacity: 0;
+}
+
+/*
+ * Still is complete: with reduced motion the chapters keep a gentle fade (no movement), so this
+ * one transition is exempt from the global switch-off in base.css.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .chapter[data-fade] {
+    transition: opacity 600ms ease-out !important;
+  }
+}
+
+/*
+ * On a phone held upright the hero takes the top of the screen (CupStage.css): the copy keeps
+ * below it, set a little smaller so it fits there.
+ */
+@media (max-width: 59.99rem) and (orientation: portrait), (max-width: 59.99rem) and (min-height: 32.01rem) {
+  .journey .chapter-copy {
+    padding-top: var(--space-4);
+    padding-bottom: 5svh;
+    gap: var(--space-3);
+  }
+
+  .journey .chapter-line {
+    font-size: clamp(1.75rem, 7.6vw, 3rem);
+  }
+
+  .journey .chapter-note {
+    font-size: 1rem;
+  }
+}
+
+/* A phone turned sideways: the hero covers the stage, as on a wide screen, and the copy keeps left. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .journey .chapter-copy > * {
+    max-width: 44vw;
+  }
+
+  .journey .chapter-copy {
+    padding-bottom: 6svh;
+    gap: var(--space-2);
+  }
+
+  .journey .chapter-line {
+    font-size: clamp(1.5rem, 8svh, 2.5rem);
+  }
+}
+
+/*
+ * A screen wider than it is tall, at any width: the cup stands right of centre (CupStage.css), so
+ * the copy keeps to a column on the left, no wider than 34% of the screen, which ends before the
+ * cup's saucer begins on any screen at least 1.22 times as wide as it is tall.
+ */
+@media (orientation: landscape) {
+  .journey[data-motion='scroll'] .chapter-copy {
+    margin-left: 0;
+    padding-left: 4vw;
+  }
+
+  .journey[data-motion='scroll'] .chapter-copy > * {
+    max-width: min(36rem, 34vw);
+  }
+}

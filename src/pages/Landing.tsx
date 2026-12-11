@@ -1,0 +1,243 @@
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Link } from 'react-router'
+import { Picture } from '../media/Picture'
+import { VideoLoop } from '../media/VideoLoop'
+import { usePrefersReducedMotion } from '../media/usePrefersReducedMotion'
+import { CHAPTERS, chapterIndex } from '../scene/journey/chapters'
+import { journeyProgress } from '../scene/journey/progress'
+import { whenScenesMayStart } from '../scene/gate'
+import { OpeningTime } from '../time/OpeningTime'
+import { buttonClasses } from '../ui/Button'
+import { PageHeading } from '../ui/PageHeading'
+import { CupStage, HeroStill } from './landing/CupStage'
+import { KineticTitle } from './landing/KineticTitle'
+import './Landing.css'
+
+const chapter = (id: string) => CHAPTERS[chapterIndex(id)]!
+const CRAFT = chapter('craft')
+const CUP = chapter('cup')
+const DUSK = chapter('dusk')
+const WINDOW = chapter('window')
+const LAST_CUP = chapter('last-cup')
+
+/**
+ * Where nothing scrubs, each of chapters 2 to 5 shows the hero frame at its own middle (15, 45, 75
+ * and 105 of 120), described for what that frame shows.
+ */
+const STILLS: Record<string, { frame: number; alt: string }> = {
+  [CUP.id]: { frame: 15, alt: 'Milk pouring into the espresso under the lamp, the first of the pattern forming.' },
+  [DUSK.id]: { frame: 45, alt: 'A rosetta bloomed across the crema, the cup on its saucer in the lamplight.' },
+  [WINDOW.id]: { frame: 75, alt: 'The finished rosetta, settled, with the lamp glowing beside the cup.' },
+  [LAST_CUP.id]: { frame: 105, alt: 'The last cup, half drunk, the rosetta sunk low inside it.' },
+}
+
+/** How the scroll choreography stands: waiting for intent, following the scroll, or failed to load. */
+type JourneyState = 'waiting' | 'playing' | 'failed'
+
+/**
+ * The journey's scroll choreography, while motion is allowed. GSAP loads with it on the visitor's
+ * first intent (they are about to scroll), or once the loaded page has been quiet a while: never
+ * while the first screen loads. If it fails to load, the page shows its chapters as stills, as it
+ * does under reduced motion.
+ */
+function useJourneyScroll(reduced: boolean, root: RefObject<HTMLElement | null>): JourneyState {
+  const [state, setState] = useState<JourneyState>('waiting')
+
+  useEffect(() => {
+    const page = root.current
+    if (reduced || !page) return
+    let cancelled = false
+    let stop: (() => void) | undefined
+    const cancelWait = whenScenesMayStart(() => {
+      import('./landing/journeyScroll')
+        .then(({ playJourney }) => {
+          if (cancelled) return
+          stop = playJourney({
+            chapters: [...page.querySelectorAll<HTMLElement>('section[data-chapter]')],
+            onProgress: journeyProgress.set,
+          })
+          setState('playing')
+        })
+        .catch(() => {
+          if (!cancelled) setState('failed')
+        })
+    })
+    return () => {
+      cancelled = true
+      cancelWait()
+      stop?.()
+      journeyProgress.set(0)
+    }
+  }, [reduced, root])
+
+  return state
+}
+
+/**
+ * A chapter after the first. It fades up as it arrives, with or without reduced motion (a fade is
+ * not movement); without IntersectionObserver it is simply shown. Where nothing scrubs (`still`)
+ * it shows its own frame of the hero beside its headline.
+ */
+function Chapter({ id, className, still, children }: { id: string; className?: string; still: boolean; children: ReactNode }) {
+  const frame = still ? STILLS[id] : undefined
+  const ref = useRef<HTMLElement>(null)
+  const [arrived, setArrived] = useState(() => typeof IntersectionObserver === 'undefined')
+
+  useEffect(() => {
+    const element = ref.current
+    if (!element || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return
+        setArrived(true)
+        observer.disconnect()
+      },
+      { rootMargin: '0px 0px -15% 0px' },
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <section
+      ref={ref}
+      data-chapter={id}
+      data-fade={arrived ? 'in' : 'waiting'}
+      className={['chapter', className].filter(Boolean).join(' ')}
+    >
+      {children}
+      {frame && <HeroStill frame={frame.frame} alt={frame.alt} />}
+    </section>
+  )
+}
+
+/**
+ * May the hero's film play? Once the page has loaded and the browser is next idle, so the poster
+ * (the first screen's image) has the network to itself; never when the visitor has asked to save
+ * data, and never under reduced motion, where the poster is the hero.
+ */
+function useFilmMayPlay(reduced: boolean): boolean {
+  const [may, setMay] = useState(false)
+  useEffect(() => {
+    const saveData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true
+    if (reduced || saveData) return
+    let idle: number | ReturnType<typeof setTimeout> | undefined
+    const start = () => {
+      if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(() => setMay(true), { timeout: 2000 })
+      else idle = setTimeout(() => setMay(true), 200)
+    }
+    if (document.readyState === 'complete') start()
+    else window.addEventListener('load', start, { once: true })
+    return () => {
+      window.removeEventListener('load', start)
+      if (typeof idle === 'number' && typeof cancelIdleCallback === 'function') cancelIdleCallback(idle)
+      else clearTimeout(idle)
+    }
+  }, [reduced])
+  return may
+}
+
+/** A chapter's small number and name. */
+function ChapterMark({ index, title }: { index: number; title: string }) {
+  return (
+    <p className="chapter-mark">
+      <span className="chapter-number">{String(index + 1).padStart(2, '0')}</span> {title}
+    </p>
+  )
+}
+
+export function Landing() {
+  const reduced = usePrefersReducedMotion()
+  const root = useRef<HTMLDivElement>(null)
+  const journey = useJourneyScroll(reduced, root)
+  // Chapters as stills: reduced motion, or the choreography could not load.
+  const still = reduced || journey === 'failed'
+  const filmMayPlay = useFilmMayPlay(reduced)
+
+  return (
+    <div ref={root} className="landing">
+      {/*
+       * The hero: the craft, full screen. The crema's close-up fills the viewport edge to edge (its
+       * poster is the page's one priority image); the film swaps in over it, frame for frame, once
+       * the page has loaded and the browser is idle; under reduced motion, or when the visitor saves
+       * data, the poster stays. The copy comes first in the document, so the heading is read
+       * before any picture.
+       */}
+      <section data-chapter={CRAFT.id} className="chapter chapter-hero">
+        <div className="chapter-copy hero-copy">
+          <ChapterMark index={0} title={CRAFT.title} />
+          <PageHeading className="landing-title">
+            <span className="landing-name">Umbrista</span> <KineticTitle text={CRAFT.line} rise={!reduced} />
+          </PageHeading>
+          <p className="landing-lede">A coffee bar in Calvessa, lit from dusk until three.</p>
+          <OpeningTime className="landing-hours" />
+          <div className="landing-actions">
+            <Link to="/reserve" className={buttonClasses('primary')}>
+              Reserve a table
+            </Link>
+            <Link to="/menu" className={buttonClasses('secondary')}>
+              See the menu
+            </Link>
+          </div>
+        </div>
+        <div className="chapter-media hero-media">
+          <Picture name="steam-loop-poster" alt="Crema on a fresh espresso, close up, with steam rising from it." priority className="chapter-photo" />
+          {filmMayPlay && <VideoLoop name="steam-loop" poster={false} className="chapter-photo hero-film" />}
+        </div>
+      </section>
+
+      {/*
+       * Chapters 2 to 5: the hero sequence on its pinned stage, playing as they scroll over it, the
+       * headlines low and left over its scrim. Where nothing scrubs there is no stage: each chapter
+       * shows its own still of the hero beside its headline instead.
+       */}
+      <div className="journey" data-motion={still ? 'still' : 'scroll'} data-journey={still ? undefined : journey}>
+        {!still && <CupStage />}
+
+        <Chapter id={CUP.id} className="chapter-cup" still={still}>
+          <div className="chapter-copy">
+            <ChapterMark index={1} title={CUP.title} />
+            <h2 className="chapter-line">{CUP.line}</h2>
+          </div>
+        </Chapter>
+
+        <Chapter id={DUSK.id} className="chapter-dusk" still={still}>
+          <div className="chapter-copy">
+            <ChapterMark index={2} title={DUSK.title} />
+            <h2 className="chapter-line">{DUSK.line}</h2>
+          </div>
+        </Chapter>
+
+        <Chapter id={WINDOW.id} className="chapter-window" still={still}>
+          <div className="chapter-copy">
+            <ChapterMark index={3} title={WINDOW.title} />
+            <h2 className="chapter-line">{WINDOW.line}</h2>
+            <p className="chapter-note">Drawn by hand in a single pour, and nobody asking you to leave.</p>
+          </div>
+        </Chapter>
+
+        <Chapter id={LAST_CUP.id} className="chapter-last" still={still}>
+          <div className="chapter-copy">
+            <ChapterMark index={4} title={LAST_CUP.title} />
+            <h2 className="chapter-line">{LAST_CUP.line}</h2>
+            <OpeningTime className="landing-hours" />
+            <nav aria-label="Where next" className="landing-next">
+              <Link to="/menu" className={buttonClasses('primary')}>
+                The menu
+              </Link>
+              <Link to="/brew" className={buttonClasses('secondary')}>
+                Brew your own
+              </Link>
+              <Link to="/reserve" className={buttonClasses('secondary')}>
+                Reserve a table
+              </Link>
+              <Link to="/join" className={buttonClasses('secondary')}>
+                Join the list
+              </Link>
+            </nav>
+          </div>
+        </Chapter>
+      </div>
+    </div>
+  )
+}

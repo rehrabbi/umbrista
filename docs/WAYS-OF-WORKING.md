@@ -58,8 +58,8 @@ commit hashes, pull request link):
 - renaming a merged task branch to `merged/task-<n>-<slug>`.
 
 Before every commit the builder shows `git status`, checks that the diff holds only the
-intended work and no secrets, `.env` files, or build artifacts, and confirms the docs match
-reality.
+intended work and no secrets, `.env` files, or build artifacts, searches the docs and the commit
+messages for mentions of the tools used to write the work, and confirms the docs match reality.
 
 ## 5. Always ask the owner first
 
@@ -79,6 +79,8 @@ Stop and wait for a clear yes before any of these:
 First the builder proposes it, covering: what it is, why it is needed, where it will be used, the
 prompt or brief, the model, and the estimated credit cost. Only after the owner says go is it
 generated, and then it is recorded in `docs/brand.md` (what, where used, model, date).
+The owner cancelled the Higgsfield subscription on 2026-12-11: plan no new generated media; work
+with the committed assets, or ask the owner for new ones.
 
 ## 6. Commits
 

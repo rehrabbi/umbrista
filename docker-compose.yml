@@ -1,0 +1,27 @@
+# A local Postgres 17 for development, on a machine that can run it.
+#
+#   docker compose up -d
+#
+# It listens on this machine only (127.0.0.1). Its password comes from POSTGRES_PASSWORD in .env
+# (see .env.example), never from this file. The data lives in the pgdata volume, which stays on
+# this machine: a new machine starts with an empty database.
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: umbrista
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d umbrista']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
