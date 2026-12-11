@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-11 (v1.0.1 is live; the tags and one nightly run are left).
+Last updated: 2026-12-11 (v1.0.1 is live and both releases are tagged; one nightly run is left).
 
 ## 1. Current stage
 
@@ -869,8 +869,9 @@ canvas (`src/sequence/`).
      confirm it in the Vercel project's Settings, Cron Jobs (a `204`), or start it there with
      "Run" (the secret is write-only, so not by hand with `curl`). This also closes Task 17's
      gates (b) and (d).
-   - Tag `v1.0.0` on `main` and publish the GitHub release from the changelog's 1.0.0 section,
-     only on the owner's word.
+   - Tagged and published on the owner's word (2026-12-11): `v1.0.0` at `805bbb8` and `v1.0.1`
+     at `3574216`, annotated tags on `main`, each GitHub release carrying its changelog section;
+     v1.0.1 is marked latest.
    - **v1.0.1 is live** (release pull request #47, merge commit `3574216`, merged on the
      owner's word): `/robots.txt` answers as plain text on production, and PageSpeed's mobile
      run of `/visit` now scores 100 in all four categories (SEO was 91). Dependabot's alerts are
@@ -879,9 +880,7 @@ canvas (`src/sequence/`).
      found; and Lighthouse CI 0.17, which drops `glob` and `minimatch` and so closes both
      Dependabot alerts. Dependabot raises security fixes against the default branch, `main`, which
      takes releases only, so its own pull requests (#42, #43) are not merged: the same bump went
-     through `develop`, and Dependabot closes them once `main` has it. Still to do: tag `v1.0.0`
-     at `805bbb8` and `v1.0.1` at `3574216`, and publish their GitHub releases, on the owner's
-     word.
+     through `develop`; Dependabot closed both once `main` had it.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
