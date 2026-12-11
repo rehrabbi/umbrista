@@ -6,12 +6,22 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-11
+
+A patch release from the first evening in production.
+
 ### Fixed
 
 - The site has a `robots.txt`. Before, the page fallback answered `/robots.txt` with the app's
   HTML, which search engines read as an invalid robots file; it cost every page a few points in
   PageSpeed's SEO audit. It keeps crawlers out of `/api/` only: `/staff` already answers with
   `noindex`, which a crawler can only obey if it may read the page.
+
+### Security
+
+- Lighthouse CI, the tool behind the performance budget in CI, is updated to 0.17. It no longer
+  depends on `glob` and `minimatch`, which closes two Dependabot alerts (one moderate, one low).
+  Neither package ever reached the site: both were used only by the build tools.
 
 ## [1.0.0] - 2026-12-11
 
@@ -255,5 +265,6 @@ its database on Neon.
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
 
-[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/rehrabbi/umbrista/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/rehrabbi/umbrista/releases/tag/v1.0.0
