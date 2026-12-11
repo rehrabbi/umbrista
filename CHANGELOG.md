@@ -2,10 +2,14 @@
 
 All notable changes to Umbrista are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html). The first public release is v1.0.0,
-once the whole site is built.
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). The first public release is v1.0.0.
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-11
+
+The first public release: the whole site, its backend and the staff view, deployed on Vercel with
+its database on Neon.
 
 ### Added
 
@@ -13,8 +17,9 @@ once the whole site is built.
   Content Security Policy (only the site's own scripts, styles, fonts and connections; no inline
   script or style and no eval), HSTS, `nosniff`, a strict referrer policy, a permissions policy
   that turns off camera, microphone, location, payment and USB, and no framing. The staff page and
-  the staff functions also ask search engines not to index them. Hashed scripts, styles and fonts
-  are cached for a year, the photographs, loops and frames for a day; the functions' replies are
+  the staff functions also ask search engines not to index them. Scripts, styles, fonts, photographs,
+  loops and frames are cached for a day (a year was tried for the hashed files, but Vercel sends
+  the same header on a missing file's 404, which a browser would then keep past a rollback); the functions' replies are
   never cached, and a missing file is a plain 404, never the app's page.
 - A runbook for the deploy (`docs/RUNBOOK.md`): the Neon and Vercel setup, the secrets by name
   only, the checks on a preview, rollback and data requests.
@@ -231,6 +236,14 @@ once the whole site is built.
   for "once the forms are live". It also lists the reservation code and the sign-up date, and says
   that rate limits, repeat protection and expired sessions are deleted by the next nightly run
   (never more than two days). The retention windows themselves did not change.
+- The site builds on Node 24 on Vercel, as it does locally and in CI (`engines` is `24.x`; the
+  open-ended `>=24` let Vercel pick a newer major).
+- The runbook sets the database roles' passwords the way Neon accepts (Neon refuses psql's
+  pre-hashed `\password`), and covers the Vercel project's framework, Node version and region.
+- An end-to-end test no longer races the hero film against the browser's first idle moment.
 - The runbook gains a preview check that the rate limits cannot be dodged with a made-up
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
+
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/rehrabbi/umbrista/releases/tag/v1.0.0
