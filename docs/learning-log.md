@@ -1234,3 +1234,17 @@ for a preview of `develop`; `main` has only the governance files until the relea
   but the film mounts at the browser's first idle moment, not on intent; the assertion only won the
   race on a slow runner. Reading the code under test settled it.
 
+## 2026-12-11: Launch (v1.0.0 on production)
+
+- **The release is a pull request like any other**, from `develop` into `main`, but merged only on
+  the owner's word: it is the one merge that publishes. It was merged with the head commit pinned
+  (`--match-head-commit`), so what deployed is exactly what CI had tested.
+- **Production checks reuse the preview's runbook**, plus what only production has: the production
+  environment variables (a real sign-up proves `DATABASE_URL`, the staff demo proves
+  `DEMO_DATABASE_URL`) and Lighthouse on the real host.
+- **PageSpeed's keyless API has a shared daily quota** that was already spent, so the web page at
+  pagespeed.web.dev did the same run. Its SEO audit found what the local budget never could: an
+  app that answers every path with its own HTML also answers `/robots.txt` with HTML, which
+  Lighthouse reads as an invalid robots file. A static `robots.txt` in `public/` fixes it, since
+  real files are served before the app's fallback.
+
