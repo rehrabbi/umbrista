@@ -129,8 +129,12 @@ canvas (`src/sequence/`).
 - Look development (not code; ADR 0002): six generated assets approved and listed in
   `docs/brand.md`: the Calvessa street at dusk, the rain window, the crema macro, its 1080p steam loop,
   the studio cup still and the cup's 3D model. The design and the plan are amended for the photoreal
-  direction. The masters stay in Higgsfield; the owner's local copies are in the git-ignored
-  `.superpowers/lookdev/`, and Task 6 commits the web derivatives.
+  direction. The masters were kept in Higgsfield, with the owner's local copies in the git-ignored
+  `.superpowers/lookdev/`, and Task 6 commits the web derivatives. **Higgsfield ended
+  (2026-12-11):** the owner cancelled the subscription, so nothing more can be generated, and the
+  only copies of the masters are the owner's local ones (`media-src/` and `.superpowers/lookdev/`,
+  both git-ignored). Back them up off this PC; they cannot be made again. Every asset the site uses
+  is already committed (`public/media/`, `public/sequences/`).
 
 - Task 6, merged into `develop` (pull request #8): the media and 3D foundation.
   `npm run media` (`scripts/media.mjs`, ffmpeg only) builds `public/media/` (AVIF and WebP stills at
@@ -897,7 +901,8 @@ browser tab.
 ## 5. Bring-up on a new machine
 
 `npm ci`, then the scripts in the README. `npm run media` needs the masters in `media-src/` and
-`ffmpeg`; the committed derivatives are enough to run the site.
+`ffmpeg`; the committed derivatives are enough to run the site. The masters are not in Higgsfield
+any more (the subscription ended on 2026-12-11): copy them over from the owner's backup.
 
 The database, on a machine that can run Docker (never the owner's PC, which crashes under load):
 

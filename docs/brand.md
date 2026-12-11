@@ -119,7 +119,10 @@ until three."; 404 "Nothing down here but the dark." with the link "Back to the 
 ## Generated assets
 
 Every generated asset is listed here, and each one was made only after the owner's go. The full-size
-masters stay in Higgsfield and are found again by their job IDs; only web derivatives are committed.
+masters were kept in Higgsfield under the job IDs below; only web derivatives are committed. The
+Higgsfield subscription ended on 2026-12-11, so the job IDs are a record, not a way back to the
+files: the masters now exist only in the owner's local `media-src/` and `.superpowers/lookdev/`
+(git-ignored) and their backups. Nothing more will be generated.
 
 | Asset | Used for | Model | Job | Date |
 |---|---|---|---|---|
@@ -178,8 +181,8 @@ Notes:
   Brew's cup) gave way to the product sequences (the last note), so the repository no longer holds
   the models' web copies (`public/models/`), `npm run models`, `npm run cup-still`, the cup's still,
   the drinks' stills or the coffee-surface textures. The masters are kept: the cup and the drinks'
-  models, the drinks' studio stills and the surfaces stay in the git-ignored `media-src/` and in
-  Higgsfield under their job IDs, and the studio stills are still each turn's first and last
+  models, the drinks' studio stills and the surfaces stay in the git-ignored `media-src/` (Higgsfield
+  held them too, until the subscription ended on 2026-12-11), and the studio stills are still each turn's first and last
   frame. The notes on the models, the cup's still, the surfaces and the drinks' web copies below
   are the record of what was shipped before S6.
 - The cup's design (a flared low body, thin rim, rounded loop handle, plain white glaze) is

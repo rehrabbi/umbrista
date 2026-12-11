@@ -79,6 +79,8 @@ Stop and wait for a clear yes before any of these:
 First the builder proposes it, covering: what it is, why it is needed, where it will be used, the
 prompt or brief, the model, and the estimated credit cost. Only after the owner says go is it
 generated, and then it is recorded in `docs/brand.md` (what, where used, model, date).
+The owner cancelled the Higgsfield subscription on 2026-12-11: plan no new generated media; work
+with the committed assets, or ask the owner for new ones.
 
 ## 6. Commits
 
