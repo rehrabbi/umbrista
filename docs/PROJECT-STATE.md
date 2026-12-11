@@ -49,7 +49,8 @@ Medium or above found:
   are 401; a wrong staff password is 401 with the same message whether or not the email exists;
   the session cookie is not readable by script (`__Host-`, HttpOnly, Secure, SameSite=Lax).
 - **Low, parked** (section 4): on a phone held upright the cup fills the top quarter and the
-  copy sits near the bottom, with an empty band between (a design decision for the owner); while
+  copy sits near the bottom, with an empty band between (kept as it is: the owner's decision,
+  2026-12-11); while
   the copy of one chapter scrolls away it passes over the cup for a moment; after a jump of more
   than a screen on a cold load a chapter can show only the background until its frames arrive; an
   unknown path answers HTTP 200 with the "Not found" page (the single-page app's rewrite), with no
@@ -839,13 +840,13 @@ canvas (`src/sequence/`).
    production.
 2. **Task 18, on the preview**: the audits ran on 2026-12-11 and found nothing at Medium or
    above (section 1, "Task 18's preview audits"). Left for the owner: a short run with a real
-   screen reader (Windows Narrator), a scroll of the landing with the system's animations turned
-   off, and a decision on the phone landing's composition (the empty band under the cup).
+   screen reader (Windows Narrator) and a scroll of the landing with the system's animations
+   turned off. The phone landing's empty band under the cup stays (the owner's decision,
+   2026-12-11).
    Lighthouse runs on production in Task 19 step 4, through PageSpeed Insights.
 3. **Task 19**: release v1.0.0 (the owner's checkpoint).
 
-**Parked from Task 18's preview audits** (Low): the phone landing's empty band under the cup;
-the copy passing over the cup as it scrolls away; a chapter blank until its frames arrive after
+**Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls away; a chapter blank until its frames arrive after
 a long jump on a cold load; and a `noindex` for the "Not found" page, which answers HTTP 200.
 
 **Browser checks for the owner**, parked from S4 and S5:
