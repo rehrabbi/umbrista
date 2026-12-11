@@ -7,6 +7,8 @@
  */
 .landing {
   position: relative;
+  /* The hero runs up under the floating header, to the very top of the screen (Nav.css). */
+  margin-top: calc(-1 * var(--header-space));
 }
 
 .chapter {
@@ -103,10 +105,9 @@
   font-size: 1.125rem;
 }
 
-/* 1. The craft: the hero. */
+/* 1. The craft: the hero. It fills the first screen exactly, so the copy keeps a tenth of it below. */
 .chapter-hero .chapter-copy {
-  /* The site header sits above the hero at the top of the page: leave its height under the copy. */
-  padding-bottom: calc(10svh + 4.5rem);
+  padding-bottom: 10svh;
 }
 
 /* The film lies over its own poster, frame for frame, and fades in once it is actually playing. */
