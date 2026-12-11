@@ -6,6 +6,13 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The site has a `robots.txt`. Before, the page fallback answered `/robots.txt` with the app's
+  HTML, which search engines read as an invalid robots file; it cost every page a few points in
+  PageSpeed's SEO audit. It keeps crawlers out of `/api/` only: `/staff` already answers with
+  `noindex`, which a crawler can only obey if it may read the page.
+
 ## [1.0.0] - 2026-12-11
 
 The first public release: the whole site, its backend and the staff view, deployed on Vercel with
