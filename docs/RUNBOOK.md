@@ -21,12 +21,13 @@ somewhere it should not be, make a new one and replace it everywhere.
 - `develop` is green in CI, and the release to `main` is decided (section 6 of
   `docs/PROJECT-STATE.md`). Vercel builds previews from any branch; production is `main` only.
 - `psql`, PostgreSQL's command-line client, to set the roles' passwords (section 1). On Windows the
-  PostgreSQL installer can install the command-line tools alone; `psql --version` confirms it.
+  PostgreSQL installer can install the command-line tools alone; `psql --version` confirms it. The
+  installer does not put it on `PATH`: if `psql` is not found, call it by its full path,
+  `& 'C:\Program Files\PostgreSQL\17\bin\psql.exe'`, wherever the steps below say `psql`.
 
 ### The clipboard
 
-Some secrets have to travel through the clipboard (into Vercel's fields, and into `psql`'s hidden
-prompts). Windows 11 can keep every copied item in its clipboard history and sync it to other
+Some secrets have to travel through the clipboard, into Vercel's fields. Windows 11 can keep every copied item in its clipboard history and sync it to other
 devices, where clearing the current item does not reach. Before you start:
 
 1. Settings, System, Clipboard: check that **"Share across your devices"** (cloud clipboard sync) is
@@ -70,50 +71,53 @@ Paste it where it goes at once, then clear the clipboard and its history as abov
    This creates the tables, the `demo` schema and the two roles the functions use, `umbrista_app`
    and `umbrista_demo`, **without passwords**. Migrations are forward-only: never edit or delete one
    that has run here.
-5. Give each role its own password with `psql`'s `\password`, which sends the server only a
-   salted hash (SCRAM), never the password itself, and keeps nothing in a query history. Do one role
-   at a time, all in one PowerShell window, from the repository's folder. Do section 2, steps 1 to
-   3, first, so the Vercel project exists and each connection string goes straight into its field
-   (section 2, step 4). For `umbrista_app`:
+5. Give each role its own password. **Neon accepts only a plain password**, which it hashes
+   itself: `psql`'s `\password`, which sends a ready-made SCRAM hash, is refused with "Neon only
+   supports being given plaintext passwords". So set it with `ALTER ROLE`, over the owner's
+   TLS connection, from a variable: the password is never shown, and `psql -c` keeps no query
+   history. Do one role at a time, all in one PowerShell window, from the repository's folder. Do
+   section 2, steps 1 to 3, first, so the Vercel project exists and each connection string goes
+   straight into its field (section 2, step 4). For `umbrista_app`:
 
-   1. Make the password in a variable and put it on the clipboard, with nothing shown:
+   1. Make the password, and read the owner's direct string from `.env` (step 3), with nothing
+      shown:
 
       ```powershell
       $password = node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))"
-      $password | Set-Clipboard
-      ```
-
-   2. Connect as the owner role over the direct host, reading its string from `.env` (step 3), so
-      neither the screen nor the shell's history shows it:
-
-      ```powershell
       $owner = (Select-String -Path .env -Pattern '^MIGRATE_DATABASE_URL=(.+)$').Matches[0].Groups[1].Value
-      psql $owner
       ```
 
-   3. At the `psql` prompt, set the role's password, pasting it at both hidden prompts (Ctrl+V or a
-      right-click in Windows Terminal; nothing shows), then quit:
-
-      ```
-      \password umbrista_app
-      \q
-      ```
-
-   4. Build the role's pooled connection string from the pooled host and your database's name,
-      still without printing it, and paste it into Vercel as `DATABASE_URL` (section 2, step 4):
+   2. Set it. The password is hex, so it needs no escaping inside the quotes:
 
       ```powershell
-      "postgresql://umbrista_app:$password@<pooled host>/<database>?sslmode=require" | Set-Clipboard
+      psql $owner -q -c "ALTER ROLE umbrista_app PASSWORD '$password'"
       ```
 
-   5. `Remove-Variable password, owner`, then clear the clipboard and its history (section 0).
+   3. Build the role's pooled connection string, still without printing it. The pooled host is the
+      direct one with `-pooler` added to its first label (`ep-name-123.region.aws.neon.tech`
+      becomes `ep-name-123-pooler.region.aws.neon.tech`); the database is the path of the owner's
+      string (Neon's default is `neondb`). Then check that it signs in: this prints only the role's
+      name.
+
+      ```powershell
+      $url = "postgresql://umbrista_app:$password@<pooled host>/<database>?sslmode=require"
+      psql $url -tAc 'select current_user'
+      ```
+
+   4. Put it on the clipboard and paste it into Vercel as `DATABASE_URL` (section 2, step 4):
+
+      ```powershell
+      $url | Set-Clipboard
+      ```
+
+   5. `Remove-Variable password, owner, url`, then clear the clipboard and its history (section 0).
 
    Then the same for `umbrista_demo`, with one difference at step 4: its pooled string is
    `DEMO_DATABASE_URL`, and it goes **both** into Vercel **and** into your local `.env` (replace the
    existing `DEMO_DATABASE_URL=` line, which holds a localhost placeholder from `.env.example`, in
    an editor; do not add a second one), before step 5. Section 3 needs it there to seed the
    demo, and once the variable is removed the password cannot be read back from anywhere: Vercel's
-   sensitive variables are write-only.
+   secret variables are write-only.
 
    The two roles must have different passwords. If a connection is refused, compare the string's
    other parameters with the one Neon shows for the owner role. A role password that is lost is not
@@ -124,17 +128,22 @@ Paste it where it goes at once, then clear the clipboard and its history as abov
 1. Sign in to Vercel and add a new project from the GitHub repository `rehrabbi/umbrista` (Hobby
    plan). Name the project `umbrista`, so production is `https://umbrista.vercel.app`, or the
    closest free name Vercel offers.
-2. Build settings: framework preset **Vite**, build command `npm run build`, output directory
-   `dist`. Vercel takes the Node version from `package.json`'s `engines` (`>=24`), which it reads
-   as the newest major it offers, with a warning in the build log; pinning it to `24.x` is parked in
-   `docs/PROJECT-STATE.md`.
+2. Build settings: framework preset **Vite** (the import may suggest "Other"; pick Vite), build
+   command `npm run build`, output directory `dist`. Then Settings, Build and Deployment, Node.js
+   Version: **24.x**. `package.json`'s `engines` (`24.x`) takes precedence anyway, but the setting
+   should not disagree with it.
+   Settings, Functions, Function Region: the one Vercel region nearest the Neon project, and only
+   that one (Hobby allows one). Vercel's default is Washington, D.C. (`iad1`); for a Neon project in
+   Singapore (`ap-southeast-1`) choose **Singapore (`sin1`)**, or every query crosses an ocean. A new
+   deployment picks the change up.
 3. Settings, Git: set the **production branch to `main`**. Every other branch and every pull request
    gets a preview deployment. On the same page, check that **Git Fork Protection** is on, and never
    authorise a deployment for a pull request from a fork: the repository is public, and a preview
    build runs its code with the database strings below, so a fork's code could read every
    reservation, order and sign-up.
-4. Settings, Environment Variables. Add each of these, marked sensitive where Vercel offers it, for
-   the environments in the last column. Names only here; each value comes from the clipboard:
+4. Settings, Environment Variables. Add each of these as type **Secret** (Vercel's write-only
+   kind, the form's default), for the environments in the last column (the form starts on
+   Production alone; add Preview from its Environments list). Names only here; each value comes from the clipboard:
 
    | Name | Value | Environments |
    |---|---|---|
@@ -273,7 +282,7 @@ more secret to make and guard, for checks the browser already does.) In PowerShe
   columns and tables; never drop or rename what the live code still uses). Mend a bad migration
   with a new one, never by editing or deleting the old.
 - **A leaked or lost secret**: make a new one, replace it in Vercel (and in Neon, for a role
-  password: `\password <role>` in `psql`, as in section 1), and redeploy so the functions read it.
+  password: `ALTER ROLE` in `psql`, as in section 1, step 5), and redeploy so the functions read it.
   A lost password needs no other repair; nothing else stores it.
 - **A staff password or device is compromised.** Connect as the owner (the owner connection, as
   for migrations, section 1) and end that member's sessions at once, so a stolen cookie stops

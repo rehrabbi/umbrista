@@ -1178,3 +1178,26 @@ signature; `pool.on('connect')` could not have failed a query.
 
 **Questions to revisit.** Paging or a per-night filter for the staff lists, and a cap on
 reservations per café night.
+
+## 2026-12-11: Neon and Vercel set up (Task 17's owner steps)
+
+**Decisions.** Neon in Singapore, on Postgres 17 to match development and CI (a first project on
+18 was deleted and recreated). Vercel's functions run in Singapore too (`sin1`), next to the
+database, instead of the default Washington, D.C. Node is pinned to `24.x` in `engines` (parked
+item M5), because a range there overrides the project's own Node setting. The first deploy waits
+for a preview of `develop`; `main` has only the governance files until the release.
+
+**Concepts and lessons.**
+
+- A managed database is not a plain server. Neon refuses a ready-made SCRAM hash ("Neon only
+  supports being given plaintext passwords"): it takes the plain password over TLS and hashes it
+  itself, so `psql`'s `\password`, which the runbook prescribed, could never have worked there.
+  The runbook now uses `ALTER ROLE` from a variable, which keeps the password off the screen and
+  out of any history, and checks each pooled string by signing in with it.
+- Defaults are decisions made by someone else: the import guessed the "Other" preset, Node 26 and
+  Washington, D.C.; each needed changing and checking after a reload.
+- An interactive hidden prompt is fragile when someone else drives the terminal: pasting into it
+  shows nothing, so a mistyped paste only surfaces as "passwords don't match". A step that needs no
+  hidden input is easier to get right.
+
+**Questions to revisit.** Whether to move the preview builds to a Neon branch (parked L11).
