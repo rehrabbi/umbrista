@@ -26,7 +26,6 @@ const SECURITY = {
   'Cross-Origin-Opener-Policy': 'same-origin',
 }
 
-const YEAR = 'public, max-age=31536000, immutable'
 const DAY = 'public, max-age=86400, stale-while-revalidate=604800'
 
 let config: VercelConfig
@@ -50,10 +49,10 @@ describe('vercel.json', () => {
     }
   })
 
-  it('caches hashed assets for a year, media and frames for a day, pages not at all, functions never', () => {
-    // Only Vite's /assets/ names carry a content hash; a re-cut film or still keeps its name.
-    expect(headersFor(config, '/assets/index-abc.js')['Cache-Control']).toBe(YEAR)
-    for (const path of ['/sequences/hero/d/f001.webp', '/media/crema-macro-640.avif']) {
+  it('caches assets, media and frames for a day, pages not at all, functions never', () => {
+    // Vercel sends these rules on a 404 too, so a year on /assets/ would keep a missing chunk's
+    // 404 for a year, past an Instant Rollback that brings the chunk back. A day bounds that.
+    for (const path of ['/assets/index-abc.js', '/sequences/hero/d/f001.webp', '/media/crema-macro-640.avif']) {
       expect(headersFor(config, path)['Cache-Control']).toBe(DAY)
     }
     for (const path of ['/', '/menu', '/index.html', '/spa.html']) {
@@ -141,10 +140,10 @@ describe('siteHandler', () => {
     expect(staff.headers.get('x-robots-tag')).toBe('noindex')
   })
 
-  it('compresses text and caches hashed assets', async () => {
+  it('compresses text and caches assets for a day', async () => {
     const script = await fetch(`${origin}/assets/app-abc.js`, { headers: { 'accept-encoding': 'gzip' } })
     expect(script.headers.get('content-encoding')).toBe('gzip')
-    expect(script.headers.get('cache-control')).toBe(YEAR)
+    expect(script.headers.get('cache-control')).toBe(DAY)
     expect(await script.text()).toContain('console.log("app")')
   })
 

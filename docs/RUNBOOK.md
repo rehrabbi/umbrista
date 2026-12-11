@@ -226,10 +226,11 @@ more secret to make and guard, for checks the browser already does.) In PowerShe
    `curl.exe -s -o NUL -w "%{http_code}\n" -X PUT https://<site>/api/orders` prints `405`, and
    `curl.exe -s -D - -o NUL -X DELETE https://<site>/api/staff/me` shows `allow: GET`.
 3. **A missing file is a 404.** `/assets/does-not-exist.js` (and `/media/does-not-exist.avif`)
-   answer 404 with Vercel's own page, not the app's HTML. Note whether that 404 carries
-   `cache-control: public, max-age=31536000, immutable`: if Vercel sends the header rules on a
-   miss too, a browser could keep a missing chunk's 404 for a year, which matters after an Instant
-   Rollback. If it does, record it in `docs/PROJECT-STATE.md` and shorten the `/assets/` rule.
+   answer 404 with Vercel's own page, not the app's HTML. Vercel sends the header rules on a miss
+   too (seen on the first preview), so the 404 carries `/assets/`'s
+   `cache-control: public, max-age=86400, stale-while-revalidate=604800`. That day is why the rule
+   is not a year: a browser keeps a missing chunk's 404 that long, and after an Instant Rollback
+   the chunk exists again.
 4. **No Content Security Policy errors.** Open `/`, `/menu`, `/brew`, `/visit`, `/reserve` and
    `/staff` with the browser's console open: nothing is refused.
 5. **The forms, end to end.** Reserve a table, order ahead and join the list. Each ends on its
