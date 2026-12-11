@@ -240,6 +240,9 @@ its database on Neon.
   open-ended `>=24` let Vercel pick a newer major).
 - The runbook sets the database roles' passwords the way Neon accepts (Neon refuses psql's
   pre-hashed `\password`), and covers the Vercel project's framework, Node version and region.
+- A tab left open across a deploy or a rollback no longer goes blank when it moves to another
+  page: it reloads once to fetch the current site, and if the page still cannot load, only the
+  page area says so, with a reload button, while the navigation and footer stay.
 - An end-to-end test no longer races the hero film against the browser's first idle moment.
 - The runbook gains a preview check that the rate limits cannot be dodged with a made-up
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
