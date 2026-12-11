@@ -1,0 +1,5 @@
+# Umbrista is a design project, not a real café. Crawlers are welcome on the site.
+# The functions under /api/ are not pages. /staff stays crawlable on purpose: it answers with
+# X-Robots-Tag: noindex, and a crawler that is kept out never reads that.
+User-agent: *
+Disallow: /api/
