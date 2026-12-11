@@ -1201,3 +1201,18 @@ for a preview of `develop`; `main` has only the governance files until the relea
   hidden input is easier to get right.
 
 **Questions to revisit.** Whether to move the preview builds to a Neon branch (parked L11).
+
+## 2026-12-11: The launch audits on the preview (Task 18)
+
+- **What ran.** On the `develop` preview: a console sweep of every route, structural accessibility
+  checks per page (headings, names, labels, ids, landmarks), 320 px and 200% zoom, keyboard focus,
+  the menu, form errors, contrast, the motion tokens and the reduced-motion rule, and live probes of
+  the functions' validation and error messages. Nothing at Medium or above.
+- **Two false alarms worth remembering.** A chapter that looked blank was the screenshot catching a
+  cross-fade after an instant scroll jump, and the demo endpoint answering 204 to a nonsense status
+  was correct: its POST starts a demo session and ignores the body. Look at the code or wait for
+  the page to settle before calling a bug.
+- **What a script cannot do.** It reads the accessibility tree but does not hear a screen reader,
+  and it cannot judge composition: the phone landing's empty band is a design question for the
+  owner, not a defect to fix quietly.
+

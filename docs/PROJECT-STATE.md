@@ -26,6 +26,37 @@ L3, L5, L7, L8, L10) and the runbook parts of L9 and L11 are fixed and merged (p
 archived as `merged/task/18b-hardening`), one commit per finding, plus two test follow-ups and a
 review fix round. The remaining parts of L9 and L11 are parked (section 4).
 
+**Task 18's preview audits** (2026-12-11), on the `develop` preview in a browser, with nothing at
+Medium or above found:
+
+- **Console and CSP**: every route (`/`, `/menu`, `/brew`, `/story`, `/visit`, `/journal` and a
+  post, `/reserve`, `/order`, `/join`, `/privacy`, `/staff`, an unknown path) loads with no error
+  but Vercel's own preview toolbar, refused by the CSP (`vercel.live`, previews only).
+- **Accessibility**: on every route one `h1`, no skipped heading level, `lang="en"`, the
+  landmarks, no image without `alt`, no unnamed button or link, no unlabelled field, no
+  duplicate id. No sideways scroll at 320 px or at 200% zoom (640 px). A 2 px amber focus ring
+  on every stop; the skip link moves focus to `main`; the menu is a disclosure (`aria-expanded`,
+  Escape closes it and returns focus). The lowest text contrast sampled is 7.17:1. Targets are at
+  least 24 px (the brew choices' labels, 25 px). The landing's moving title is read once (its
+  letters are `aria-hidden`). A form sent empty moves focus to the first wrong field, and every
+  wrong field has `aria-invalid` and its message in `aria-describedby`.
+- **Motion**: interface feedback 160 to 240 ms on an ease-out curve, chapters 600 ms, scene
+  cross-fades 1.2 s; with reduced motion every animation and transition is 1 ms, except the
+  chapters' plain 600 ms fade.
+- **Security, live**: unreadable JSON, a wrong content type or a missing idempotency key is 400
+  with one plain message; a 200 KB body is 413; an unknown field and markup in an email are 422,
+  only the email flagged; the staff list, a staff change and the nightly job without the secret
+  are 401; a wrong staff password is 401 with the same message whether or not the email exists;
+  the session cookie is not readable by script (`__Host-`, HttpOnly, Secure, SameSite=Lax).
+- **Low, parked** (section 4): on a phone held upright the cup fills the top quarter and the
+  copy sits near the bottom, with an empty band between (a design decision for the owner); while
+  the copy of one chapter scrolls away it passes over the cup for a moment; after a jump of more
+  than a screen on a cold load a chapter can show only the background until its frames arrive; an
+  unknown path answers HTTP 200 with the "Not found" page (the single-page app's rewrite), with no
+  `noindex`.
+- **Not run here**: Lighthouse, which is not run on this machine; CI's Lighthouse budget passes
+  on every pull request, and production gets its Lighthouse run in Task 19.
+
 **Task 17's owner steps, in progress** (2026-12-11), following [`RUNBOOK.md`](RUNBOOK.md):
 
 - Neon: project `Umbrista` on the free plan, Postgres 17, AWS Singapore (`ap-southeast-1`), branch
@@ -806,11 +837,16 @@ canvas (`src/sequence/`).
 1. **Task 17, the rest**: everything but one confirmed cron run is done (section 1), gates (a),
    (c), (e) and (f) included. The cron run (gates (b) and (d)) can only follow the first night in
    production.
-2. **Task 18, on the preview**: a screen reader run, both reduced-motion settings on real scroll,
-   Lighthouse on `/`, `/menu`, `/visit` and `/brew`, the motion audit, the design critique, a real
-   sign-in, and the RUNBOOK §4 preview checks (the rate-limit check included); fix anything at
-   Medium or above.
+2. **Task 18, on the preview**: the audits ran on 2026-12-11 and found nothing at Medium or
+   above (section 1, "Task 18's preview audits"). Left for the owner: a short run with a real
+   screen reader (Windows Narrator), a scroll of the landing with the system's animations turned
+   off, and a decision on the phone landing's composition (the empty band under the cup).
+   Lighthouse runs on production in Task 19 step 4, through PageSpeed Insights.
 3. **Task 19**: release v1.0.0 (the owner's checkpoint).
+
+**Parked from Task 18's preview audits** (Low): the phone landing's empty band under the cup;
+the copy passing over the cup as it scrolls away; a chapter blank until its frames arrive after
+a long jump on a cold load; and a `noindex` for the "Not found" page, which answers HTTP 200.
 
 **Browser checks for the owner**, parked from S4 and S5:
 
