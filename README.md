@@ -17,7 +17,7 @@ The site sets out to show three things at once:
 
 ## Status
 
-**Version 1.0.0**, live at [umbrista.vercel.app](https://umbrista.vercel.app). The whole site is
+**Version 1.0.1**, live at [umbrista.vercel.app](https://umbrista.vercel.app). The whole site is
 built: the landing's scroll journey, the menu with its order-ahead cart, Brew-your-own, Story,
 Visit, the Journal, the privacy notice, the three forms (reserve a table, order ahead, join the
 list), staff sign-in with tonight's reservations, orders and sign-ups, a staff demo anyone can try
@@ -39,6 +39,10 @@ things stand and what comes next is in [`docs/PROJECT-STATE.md`](docs/PROJECT-ST
 | Landing on a phone | Brew your own on a phone |
 | --- | --- |
 | <img src="docs/images/landing-phone-night.jpg" width="300" alt="The landing on a phone at night"> | <img src="docs/images/brew-phone-night.jpg" width="300" alt="Brew your own on a phone: the cup above the first choice, the beans"> |
+
+![The staff demo: invented reservations for tonight, one already seated, the rest with a Seat button](docs/images/staff-demo-desktop.jpg)
+
+The staff view, in its demo: anyone can try it on invented records, which reset every night.
 
 The page follows the visitor's clock: it is night from their sunset until 06:00, and "See it at
 night" forces the night look at any hour.

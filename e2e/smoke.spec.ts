@@ -84,6 +84,19 @@ for (const path of ROUTES) {
   })
 }
 
+// Without the file, the page fallback would answer /robots.txt with HTML, which crawlers read as an
+// invalid robots file.
+test('robots.txt is the real file, as plain text, and keeps crawlers out of the functions', async ({ request }) => {
+  const response = await request.get('/robots.txt')
+  expect(response.status()).toBe(200)
+  expect(response.headers()['content-type']).toMatch(/^text\/plain/)
+  const body = await response.text()
+  expect(body).not.toMatch(/<html/i)
+  expect(body).toMatch(/^User-agent: \*$/m)
+  expect(body).toMatch(/^Disallow: \/api\/$/m)
+  expect(body).not.toMatch(/^Disallow: \/staff/m)
+})
+
 test('the staff functions carry the headers, noindex and no-store, and refuse other methods', async ({ request }) => {
   const url = `http://localhost:${API_PORT}/api/staff/me`
 
