@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-11 (Task 17's owner steps: Neon and Vercel set up, no deploy yet).
+Last updated: 2026-12-11 (Task 19: the v1.0.0 release pull request is open for the owner).
 
 ## 1. Current stage
 
@@ -25,6 +25,17 @@ approved a photoreal direction (ADR 0002), and on 2026-11-27 decided the landing
 L3, L5, L7, L8, L10) and the runbook parts of L9 and L11 are fixed and merged (pull request #31,
 archived as `merged/task/18b-hardening`), one commit per finding, plus two test follow-ups and a
 review fix round. The remaining parts of L9 and L11 are parked (section 4).
+
+**Task 19, the v1.0.0 release, in progress** (2026-12-11): the README (status, screenshots in
+`docs/images/`, brand, architecture, tests) and the changelog's `[1.0.0] - 2026-12-11` section are
+written. The screenshots come from a local build served with `vercel.json`'s headers (the preview
+is behind Vercel's sign-in); the staff demo's shot needs the database, so it is taken from
+production after the release. A final review of all of `develop` against `main` found no Critical
+or High finding and one Medium, fixed: a page chunk gone after a deploy or a rollback blanked the
+whole site, so `src/app/reloadOnStaleChunk.ts` now reloads once on `vite:preloadError` (guarded
+against a loop) and `src/app/RouteErrorBoundary.tsx` keeps the navigation and footer and offers a
+reload. Its Lows are parked in section 4, except the changelog's stale cache line, which is fixed.
+The release pull request (`develop` into `main`) waits for the owner's word.
 
 **Task 18's preview audits** (2026-12-11), on the `develop` preview in a browser, with nothing at
 Medium or above found:
@@ -829,9 +840,8 @@ canvas (`src/sequence/`).
       the root `tsconfig.json`. Missing extensions are fully covered (the specifiers are the same
       either way), but module format or type-only import elision could differ. Signed off on
       2026-12-11: the first preview's `/api/staff/me` answered 401 (gate (a)).
-    - **Stale tabs after a deploy.** A tab open across a deploy asks for chunks the new
-      deployment no longer has. A `vite:preloadError` listener that reloads once would let it
-      recover. (The 404's cache, which made this worse, is now a day; see the Task 17 entry above.)
+    - **Stale tabs after a deploy**: fixed in Task 19 (a reload on `vite:preloadError` and a
+      route error boundary; section 1).
 
 ## 4. Exact next step
 
@@ -842,12 +852,26 @@ canvas (`src/sequence/`).
    above (section 1, "Task 18's preview audits"). The owner's own checks passed the same day: a
    run with a real screen reader (Windows Narrator) and a scroll of the landing with the system's
    animations turned off. The phone landing's empty band under the cup stays (the owner's
-   decision, 2026-12-11). Task 18 is done.
-   Lighthouse runs on production in Task 19 step 4, through PageSpeed Insights.
-3. **Task 19**: release v1.0.0 (the owner's checkpoint).
+   decision, 2026-12-11). Task 18 is done; Lighthouse runs on production in Task 19.
+3. **Task 19, the release**: the release pull request (`develop` into `main`) is open. Merge it
+   only on the owner's word; the production deploy follows the merge. Then verify production:
+   the RUNBOOK §4 checks on `umbrista.vercel.app`, every route, the forms, the staff demo (and
+   take its screenshot for the README), Lighthouse on `/`, `/menu`, `/visit` and `/brew` through
+   PageSpeed Insights, and one run of the nightly job from the Vercel project's Settings, Cron
+   Jobs, "Run" (the secret is write-only, so not by hand with `curl`). Tag `v1.0.0` and publish
+   the GitHub release only on the owner's word.
 
-**Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls away; a chapter blank until its frames arrive after
-a long jump on a cold load; and a `noindex` for the "Not found" page, which answers HTTP 200.
+**Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
+away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
+for the "Not found" page, which answers HTTP 200.
+
+**Parked from Task 19's final review** (Low): Reserve's night choice goes stale once tonight's
+last slot (02:45) passes or the night turns at 03:00, leaving no times until the visitor picks
+another night; the privacy notice's "never more than two days" for rate-limit rows is not true
+for a visitor who returns daily (the row is reset in place, not deleted); a Brew name with an
+emoji built with a zero-width joiner goes into the cart but is refused at checkout; and the rate
+limits cap records, not database work, so a sustained flood could use up Neon's free compute
+(the runbook's Attack Challenge Mode is the lever).
 
 **Browser checks for the owner**, parked from S4 and S5:
 

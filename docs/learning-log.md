@@ -1216,3 +1216,21 @@ for a preview of `develop`; `main` has only the governance files until the relea
   and it cannot judge composition: the phone landing's empty band is a design question for the
   owner, not a defect to fix quietly.
 
+## 2026-12-11: Preparing the v1.0.0 release (Task 19)
+
+- **Screenshots from a protected preview.** Vercel's preview sits behind its own sign-in, which a
+  separate screenshot browser does not have. The same code built locally and served with
+  `vercel.json`'s headers (`scripts/serve-with-headers.mjs`) gives the same pages; the day look
+  came from starting the page with its clock moved to 13:00, since the site follows the visitor's
+  dusk. What needs the database (the staff demo) waits for production.
+- **Lazy pages need a plan for deploys.** Every route but `/` is its own chunk with a hashed name.
+  On the Hobby plan there is no skew protection, so a tab opened before a deploy asks for a chunk
+  that no longer exists, the import fails, and with no error boundary React unmounts the whole
+  app. Two small pieces fix it: reload once on Vite's `vite:preloadError` (with a guard in
+  `sessionStorage` so a truly missing chunk cannot loop), and an error boundary around the routes,
+  reset when the path changes, so a failure costs one page, not the site. Lint steered the reset
+  away from `setState` in `componentDidUpdate` to `getDerivedStateFromProps`.
+- **A flaky test was a wrong test.** The hero film test asserted "no video yet" right after load,
+  but the film mounts at the browser's first idle moment, not on intent; the assertion only won the
+  race on a slow runner. Reading the code under test settled it.
+

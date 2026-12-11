@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router'
 import { CartProvider } from '../cart/CartProvider'
 import { useSmoothScroll } from '../scroll/useSmoothScroll'
 import { TimeOfDay } from '../time/TimeOfDay'
@@ -6,6 +7,7 @@ import { Nav } from '../ui/Nav'
 import { SkipLink } from '../ui/SkipLink'
 import { Toaster } from '../ui/Toast'
 import './App.css'
+import { RouteErrorBoundary } from './RouteErrorBoundary'
 import { RouteTitleProvider, useDocumentTitle } from './routeTitle'
 import { AppRoutes } from './routes'
 import { RouteFocusProvider, useRouteFocus } from './useRouteFocus'
@@ -15,6 +17,7 @@ export function App() {
   const routeFocus = useRouteFocus()
   const claimTitle = useDocumentTitle()
   useSmoothScroll()
+  const { pathname } = useLocation()
 
   return (
     <RouteFocusProvider value={routeFocus}>
@@ -25,7 +28,9 @@ export function App() {
           <div className="shell">
             <Nav />
             <main id="main" tabIndex={-1} className="shell-main">
-              <AppRoutes />
+              <RouteErrorBoundary resetKey={pathname}>
+                <AppRoutes />
+              </RouteErrorBoundary>
             </main>
             <Footer />
           </div>
