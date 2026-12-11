@@ -40,9 +40,17 @@ review fix round. The remaining parts of L9 and L11 are parked (section 4).
   for Production and Preview, `CRON_SECRET` for Production only.
 - The owner's staff account exists (one row in `staff`), and the demo is seeded (10 reservations,
   6 orders, 5 sign-ups). `DEMO_DATABASE_URL` is emptied in `.env` again.
-- Not done: the first preview deploy and its checks (section 4), and one confirmed cron run. The
-  import's first production build failed, as expected: `main` holds only the governance files
-  until the release.
+- The first previews (of `docs/runbook-neon-setup`, then of `develop`) pass all eight checks in
+  [`RUNBOOK.md`](RUNBOOK.md) section 4: the headers and the exact CSP; `/api/staff/me` answers 401
+  (gate (a) signed off); the methods; 404s for missing files; no CSP refusals but Vercel's own
+  preview toolbar (`vercel.live`, previews only); the three forms; the staff demo; the owner's
+  real sign-in, seating a test booking (gate (f)); and the rate limit, which held against six
+  spoofed `x-real-ip` values (four 201s, then 429s). One finding, fixed: Vercel sends the header
+  rules on a 404 too, so `/assets/`' year-long cache now lasts a day. The test rows (name
+  "Preview Check" or "Limit Check", phones 555-0198 and 555-0199) are left for the nightly job.
+- Not done: one confirmed cron run, after the first night in production. The import's first
+  production build failed, as expected: `main` holds only the governance files until the
+  release.
 
 ## 2. Locked decisions
 
@@ -735,9 +743,9 @@ canvas (`src/sequence/`).
     strict-origin-when-cross-origin`, a `Permissions-Policy` denying camera, microphone,
     geolocation, payment and usb, `X-Frame-Options: DENY` and `Cross-Origin-Opener-Policy:
     same-origin`. `X-Robots-Tag: noindex` on `/staff`, `/staff/(.*)` and `/api/staff/(.*)`
-    (gate (e)). A year's immutable cache on Vercel's hashed `/assets/` only; `/media/` and
-    `/sequences/`, whose names carry no content hash, get `public, max-age=86400,
-    stale-while-revalidate=604800` (review M1); `no-store` on `/api/`; pages keep Vercel's
+    (gate (e)). `/assets/`, `/media/` and `/sequences/` get `public, max-age=86400,
+    stale-while-revalidate=604800` (review M1; `/assets/` had a year's immutable cache until the
+    first preview showed Vercel sends it on a 404 too); `no-store` on `/api/`; pages keep Vercel's
     default (revalidated every time). One rewrite: every path that is not a file and not under
     `/api/`, `/assets/`, `/media/` or `/sequences/` goes to `/spa.html`, so a missing chunk, still or
     frame is a 404, never the app's HTML cached under an asset's name (review I1). The cron is
@@ -787,21 +795,17 @@ canvas (`src/sequence/`).
     - **The CI functions check is not Vercel's compiler (M8).** `check:functions` compiles with
       `tsconfig.functions.json` through `tsc`; `@vercel/node` compiles each function itself, with
       the root `tsconfig.json`. Missing extensions are fully covered (the specifiers are the same
-      either way), but module format or type-only import elision could differ. The first preview's
-      `/api/staff/me` answering 401 is the sign-off for gate (a) (`docs/RUNBOOK.md` section 4).
-    - **A 404 under `/assets/` may carry the year-long cache.** Header rules match the request
-      path, so if Vercel sends them on a miss, a browser could keep a missing chunk's 404 for a
-      year, which bites after an Instant Rollback. Checked on the first preview (runbook section 4,
-      step 3); if it does, shorten the `/assets/` rule. A `vite:preloadError` listener that reloads
-      once would also let stale tabs recover after any deploy.
+      either way), but module format or type-only import elision could differ. Signed off on
+      2026-12-11: the first preview's `/api/staff/me` answered 401 (gate (a)).
+    - **Stale tabs after a deploy.** A tab open across a deploy asks for chunks the new
+      deployment no longer has. A `vite:preloadError` listener that reloads once would let it
+      recover. (The 404's cache, which made this worse, is now a day; see the Task 17 entry above.)
 
 ## 4. Exact next step
 
-1. **Task 17, the rest of the owner's steps**: Neon, Vercel, the passwords, the variables, the
-   staff account and the demo seed are done (section 1). Left: a preview deploy of `develop`, its
-   checks in [`RUNBOOK.md`](RUNBOOK.md) section 4 (gate (f)), and, after the first night in
-   production, one confirmed cron run (gates (b) and (d)). Gates (a), (c) and (e) are done in
-   code.
+1. **Task 17, the rest**: everything but one confirmed cron run is done (section 1), gates (a),
+   (c), (e) and (f) included. The cron run (gates (b) and (d)) can only follow the first night in
+   production.
 2. **Task 18, on the preview**: a screen reader run, both reduced-motion settings on real scroll,
    Lighthouse on `/`, `/menu`, `/visit` and `/brew`, the motion audit, the design critique, a real
    sign-in, and the RUNBOOK §4 preview checks (the rate-limit check included); fix anything at
