@@ -36,8 +36,9 @@ records, with no account) and the nightly job that re-seeds it and deletes expir
 The deploy's code side is merged (Task 17): the functions load as native ES modules, and
 `vercel.json` sends the security headers, a strict Content Security Policy and the page rewrites,
 all checked in CI. The pre-launch security audit's findings are fixed (Task 18b). The Neon
-database and the Vercel project are set up (2026-12-11); next is the first preview deploy and its
-checks ([`docs/RUNBOOK.md`](docs/RUNBOOK.md), section 4). There is no live site yet.
+database and the Vercel project are set up, and the previews pass every deploy check
+([`docs/RUNBOOK.md`](docs/RUNBOOK.md), section 4) and the launch audits (2026-12-11). Next is
+the v1.0.0 release. There is no live site yet.
 
 ## Running it
 
