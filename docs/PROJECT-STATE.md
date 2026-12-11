@@ -871,8 +871,9 @@ canvas (`src/sequence/`).
      gates (b) and (d).
    - Tag `v1.0.0` on `main` and publish the GitHub release from the changelog's 1.0.0 section,
      only on the owner's word.
-   - A `robots.txt` in `public/` (allow the site, disallow `/staff` and `/api/`), the one thing
-     PageSpeed's SEO audit found; it reaches production only with the next release into `main`.
+   - `public/robots.txt` is on `develop` (it keeps crawlers out of `/api/` only; `/staff` stays
+     crawlable so its `noindex` is read), the one thing PageSpeed's SEO audit found. It reaches
+     production only with the next release into `main`, on the owner's word.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
