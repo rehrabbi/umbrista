@@ -40,6 +40,10 @@ things stand and what comes next is in [`docs/PROJECT-STATE.md`](docs/PROJECT-ST
 | --- | --- |
 | <img src="docs/images/landing-phone-night.jpg" width="300" alt="The landing on a phone at night"> | <img src="docs/images/brew-phone-night.jpg" width="300" alt="Brew your own on a phone: the cup above the first choice, the beans"> |
 
+![The staff demo: invented reservations for tonight, one already seated, the rest with a Seat button](docs/images/staff-demo-desktop.jpg)
+
+The staff view, in its demo: anyone can try it on invented records, which reset every night.
+
 The page follows the visitor's clock: it is night from their sunset until 06:00, and "See it at
 night" forces the night look at any hour.
 

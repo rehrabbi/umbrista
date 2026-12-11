@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-11 (Task 19: the v1.0.0 release pull request is open for the owner).
+Last updated: 2026-12-11 (Task 19: v1.0.0 is live on production; the tag waits for the owner).
 
 ## 1. Current stage
 
@@ -26,7 +26,19 @@ L3, L5, L7, L8, L10) and the runbook parts of L9 and L11 are fixed and merged (p
 archived as `merged/task/18b-hardening`), one commit per finding, plus two test follow-ups and a
 review fix round. The remaining parts of L9 and L11 are parked (section 4).
 
-**Task 19, the v1.0.0 release, in progress** (2026-12-11): the README (status, screenshots in
+**v1.0.0 is live** (2026-12-11): the owner merged the release pull request (#41, `develop` into
+`main`, merge commit `805bbb8`), and Vercel deployed it to `umbrista.vercel.app`. Checked on
+production the same evening: every route answers 200 and `/api/staff/me` 401 when signed out; the
+eight security headers, the exact CSP and HSTS are sent; a missing asset or photograph is a 404, a
+wrong method a 405, and the nightly job without its secret a 401; the console is clean (the
+signed-out 401 on `/staff` is expected); the staff demo loads, seats a table and leaves cleanly;
+and a sign-up to the list (`production-check@example.com`) is accepted. PageSpeed Insights, on
+its mobile profile: `/` 100, 100, 100, 97 (performance, accessibility, best practices, SEO);
+`/menu` 100, 100, 100, 92; `/visit` 100, 100, 100, 91; `/brew` 99, 100, 100, 92. Largest
+contentful paint 1.1 to 1.7 s, layout shift 0. Every SEO point lost is one finding: there is no
+`robots.txt`, so the app's HTML answers at `/robots.txt` (section 4).
+
+**Task 19, the v1.0.0 release preparation** (2026-12-11): the README (status, screenshots in
 `docs/images/`, brand, architecture, tests) and the changelog's `[1.0.0] - 2026-12-11` section are
 written. The screenshots come from a local build served with `vercel.json`'s headers (the preview
 is behind Vercel's sign-in); the staff demo's shot needs the database, so it is taken from
@@ -35,7 +47,6 @@ or High finding and one Medium, fixed: a page chunk gone after a deploy or a rol
 whole site, so `src/app/reloadOnStaleChunk.ts` now reloads once on `vite:preloadError` (guarded
 against a loop) and `src/app/RouteErrorBoundary.tsx` keeps the navigation and footer and offers a
 reload. Its Lows are parked in section 4, except the changelog's stale cache line, which is fixed.
-The release pull request (`develop` into `main`) waits for the owner's word.
 
 **Task 18's preview audits** (2026-12-11), on the `develop` preview in a browser, with nothing at
 Medium or above found:
@@ -853,13 +864,15 @@ canvas (`src/sequence/`).
    run with a real screen reader (Windows Narrator) and a scroll of the landing with the system's
    animations turned off. The phone landing's empty band under the cup stays (the owner's
    decision, 2026-12-11). Task 18 is done; Lighthouse runs on production in Task 19.
-3. **Task 19, the release**: the release pull request (`develop` into `main`) is open. Merge it
-   only on the owner's word; the production deploy follows the merge. Then verify production:
-   the RUNBOOK §4 checks on `umbrista.vercel.app`, every route, the forms, the staff demo (and
-   take its screenshot for the README), Lighthouse on `/`, `/menu`, `/visit` and `/brew` through
-   PageSpeed Insights, and one run of the nightly job from the Vercel project's Settings, Cron
-   Jobs, "Run" (the secret is write-only, so not by hand with `curl`). Tag `v1.0.0` and publish
-   the GitHub release only on the owner's word.
+3. **Task 19, what is left**: v1.0.0 is merged, deployed and checked on production (section 1).
+   - One run of the nightly job: the first scheduled run is at 04:30 UTC, after the first night;
+     confirm it in the Vercel project's Settings, Cron Jobs (a `204`), or start it there with
+     "Run" (the secret is write-only, so not by hand with `curl`). This also closes Task 17's
+     gates (b) and (d).
+   - Tag `v1.0.0` on `main` and publish the GitHub release from the changelog's 1.0.0 section,
+     only on the owner's word.
+   - A `robots.txt` in `public/` (allow the site, disallow `/staff` and `/api/`), the one thing
+     PageSpeed's SEO audit found; it reaches production only with the next release into `main`.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
