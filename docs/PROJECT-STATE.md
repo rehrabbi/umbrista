@@ -839,10 +839,10 @@ canvas (`src/sequence/`).
    (c), (e) and (f) included. The cron run (gates (b) and (d)) can only follow the first night in
    production.
 2. **Task 18, on the preview**: the audits ran on 2026-12-11 and found nothing at Medium or
-   above (section 1, "Task 18's preview audits"). Left for the owner: a short run with a real
-   screen reader (Windows Narrator) and a scroll of the landing with the system's animations
-   turned off. The phone landing's empty band under the cup stays (the owner's decision,
-   2026-12-11).
+   above (section 1, "Task 18's preview audits"). The owner's own checks passed the same day: a
+   run with a real screen reader (Windows Narrator) and a scroll of the landing with the system's
+   animations turned off. The phone landing's empty band under the cup stays (the owner's
+   decision, 2026-12-11). Task 18 is done.
    Lighthouse runs on production in Task 19 step 4, through PageSpeed Insights.
 3. **Task 19**: release v1.0.0 (the owner's checkpoint).
 
