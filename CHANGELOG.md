@@ -6,6 +6,17 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The header is a compact bar centred at the top of the screen, a little see-through, instead of
+  a band across the page. It slides away while you read down a page and comes back as soon as you
+  scroll up. On the landing, the hero now runs up under it to the top of the screen.
+
+### Fixed
+
+- On the landing, the cup film below the hero blends into the night navy. Before, it began with a
+  hard top edge under the hero and a visible line on its left.
+
 ## [1.0.1] - 2026-12-11
 
 A patch release from the first evening in production.

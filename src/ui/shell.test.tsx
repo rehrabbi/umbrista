@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { Footer } from './Footer'
 import { Nav } from './Nav'
 import { SkipLink } from './SkipLink'
@@ -15,6 +15,14 @@ function renderNav(path = '/') {
       </Routes>
     </MemoryRouter>,
   )
+}
+
+/** Puts the window at `y` and tells the page it scrolled. */
+function scrollTo(y: number) {
+  act(() => {
+    Object.defineProperty(window, 'scrollY', { value: y, configurable: true })
+    fireEvent.scroll(window)
+  })
 }
 
 function BackButton() {
@@ -101,6 +109,34 @@ describe('Nav', () => {
     await userEvent.click(button)
     await userEvent.click(screen.getByRole('link', { name: 'Story' }))
     expect(button).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  describe('on scroll', () => {
+    afterEach(() => {
+      Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
+    })
+
+    it('slides away while the page goes down and comes back when it goes up', async () => {
+      renderNav()
+      const header = screen.getByRole('banner')
+      expect(header).not.toHaveAttribute('data-hidden')
+
+      scrollTo(600)
+      await waitFor(() => expect(header).toHaveAttribute('data-hidden'))
+
+      scrollTo(500)
+      await waitFor(() => expect(header).not.toHaveAttribute('data-hidden'))
+    })
+
+    it('stays while the menu is open', async () => {
+      renderNav()
+      const header = screen.getByRole('banner')
+      await userEvent.click(screen.getByRole('button', { name: 'Menu' }))
+
+      scrollTo(600)
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      expect(header).not.toHaveAttribute('data-hidden')
+    })
   })
 })
 

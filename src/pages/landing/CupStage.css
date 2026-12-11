@@ -21,15 +21,39 @@
 /*
  * A wide screen: the sequence covers a box the size of the stage, shifted a fifth of the screen to
  * the right, so the cup stands right of centre and the headlines on the left never sit on it. The
- * shifted box's left edge fades into the stage's navy (the frames' own navy), so there is no seam
- * and no box; the right of the frame runs off the screen, where there is only navy.
+ * shifted box's left edge and its top fade into the stage's navy, so there is no seam and no box:
+ * not on the left, and not where the stage first rises under the hero. Each fade eases in (a
+ * straight ramp leaves a line where it starts), and the two are intersected. The right of the frame
+ * runs off the screen, where there is only navy.
  */
 .cup-stage .cup-sequence {
   position: absolute;
   inset: 0 auto 0 20vw;
   width: 100%;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 18%);
-  mask-image: linear-gradient(to right, transparent, #000 18%);
+  -webkit-mask-image:
+    linear-gradient(
+      to right,
+      transparent 0%,
+      rgb(0 0 0 / 0.06) 6%,
+      rgb(0 0 0 / 0.22) 13%,
+      rgb(0 0 0 / 0.5) 21%,
+      rgb(0 0 0 / 0.8) 29%,
+      #000 36%
+    ),
+    linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.3) 8%, rgb(0 0 0 / 0.75) 16%, #000 24%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent 0%,
+      rgb(0 0 0 / 0.06) 6%,
+      rgb(0 0 0 / 0.22) 13%,
+      rgb(0 0 0 / 0.5) 21%,
+      rgb(0 0 0 / 0.8) 29%,
+      #000 36%
+    ),
+    linear-gradient(to bottom, transparent 0%, rgb(0 0 0 / 0.3) 8%, rgb(0 0 0 / 0.75) 16%, #000 24%);
+  mask-composite: intersect;
 }
 
 .cup-stage .cup-sequence .frame-sequence__media,
