@@ -6,6 +6,10 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-12
+
+A minor release: the site is shown like a film.
+
 ### Changed
 
 - The site is shown like a film: a fine grain and a vignette over every page, and a cut between
@@ -381,7 +385,8 @@ its database on Neon.
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
 
-[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/rehrabbi/umbrista/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/rehrabbi/umbrista/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/rehrabbi/umbrista/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/rehrabbi/umbrista/compare/v1.3.0...v1.4.0
