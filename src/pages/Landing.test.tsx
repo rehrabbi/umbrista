@@ -116,8 +116,11 @@ function heroImageSources(container: HTMLElement): string[] {
     .filter((src) => src.startsWith('/sequences/hero/'))
 }
 
+/** Each chapter headline as text: the phrase as assistive technology reads it (KineticTitle). */
 function chapterLines(): string[] {
-  return screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent ?? '')
+  return screen
+    .getAllByRole('heading', { level: 2 })
+    .map((heading) => heading.querySelector('.kinetic-text')?.textContent ?? heading.textContent ?? '')
 }
 
 describe('Landing', () => {
@@ -145,8 +148,8 @@ describe('Landing', () => {
   it('tells chapters 3 and 4 as the pour and the rosetta, in the owner’s words', () => {
     const { container } = renderLanding()
     const mark = (id: string) => container.querySelector(`section[data-chapter="${id}"] .chapter-mark`)?.textContent
-    expect(mark('dusk')).toBe('03 The pour')
-    expect(mark('window')).toBe('04 The rosetta')
+    expect(mark('dusk')).toBe('The pour')
+    expect(mark('window')).toBe('The rosetta')
     expect(screen.getByRole('heading', { level: 2, name: 'The milk goes in from high, and blooms up through the crema.' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'One pour, one leaf at a time, for whoever is still here at two.' })).toBeInTheDocument()
   })

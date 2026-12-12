@@ -106,19 +106,17 @@ describe('Visit', () => {
     expect(base).toMatch(/\.map-label \.map-label-minor \{\s*display: none;/)
   })
 
-  it('draws the streets and the day tram label strong enough to see', () => {
+  it('draws the streets strong enough to see', () => {
     const css = readFileSync('src/pages/visit/CityMap.css', 'utf8')
     const rule = (selector: string) => {
       const start = css.indexOf(`${selector} {`)
       expect(start).toBeGreaterThan(-1)
       return css.slice(start, css.indexOf('}', start))
     }
-    // Rain on Ink is 7.17:1 and Slate on Overcast 6.00:1; nothing may thin them.
+    // Rain on Ink is 7.17:1; nothing may thin it.
     expect(rule('.map-streets path')).toMatch(/stroke: var\(--color-text-quiet\)/)
     expect(rule('.map-street-main')).toMatch(/stroke: var\(--color-text-quiet\)/)
     expect(css).not.toMatch(/opacity/)
-    // The day crema is 4.47:1 on Overcast, under 4.5: the day label takes Slate.
-    expect(rule(':root[data-time="day"] .map-label .map-label-tram')).toMatch(/fill: var\(--color-text-quiet\)/)
   })
 
   it('says how to get there', () => {

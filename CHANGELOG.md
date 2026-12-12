@@ -6,6 +6,21 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The site is night only. The light daytime look and the "See it at night" switch are gone, so the
+  header is shorter too.
+- The landing's chapters sit closer together: the next headline comes up while the last is still
+  on screen, instead of after a screen of empty navy. The cup film runs a little faster for it.
+- The chapter numbers (01, 02 and so on) are gone; each chapter keeps its small name.
+
+### Added
+
+- Motion in the type. Each chapter headline on the landing rises into place letter by letter as it
+  arrives, with its name rising just ahead and any note or links after it; the hero's lines rise in
+  after its title. Every page's main heading rises letter by letter as the page opens. With reduced
+  motion everything is simply there.
+
 ## [1.1.1] - 2026-12-12
 
 A patch release for the landing by day.

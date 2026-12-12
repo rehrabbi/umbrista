@@ -1,14 +1,7 @@
 import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, it } from 'vitest'
-import { resetOverride } from '../time/night-store'
+import { describe, expect, it } from 'vitest'
 import { App } from './App'
-
-afterEach(() => {
-  resetOverride()
-  delete document.documentElement.dataset.time
-})
 
 describe('App', () => {
   it('renders the shell: skip link, navigation, a main landmark and the footer', async () => {
@@ -33,16 +26,5 @@ describe('App', () => {
     )
     await screen.findByRole('heading', { level: 1 })
     expect(screen.getAllByText(/café time/)[0]).toBeInTheDocument()
-  })
-
-  it('marks the page as night or day, and the switch forces night', async () => {
-    render(
-      <MemoryRouter>
-        <App />
-      </MemoryRouter>,
-    )
-    expect(['night', 'day']).toContain(document.documentElement.dataset.time)
-    await userEvent.click(screen.getByRole('button', { name: 'See it at night' }))
-    expect(document.documentElement.dataset.time).toBe('night')
   })
 })

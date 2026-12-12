@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { Logo } from '../brand/Logo'
 import { buttonClasses } from './Button'
-import { NightSwitch } from './NightSwitch'
 import { useHideOnScroll } from './useHideOnScroll'
 import './Nav.css'
 
@@ -67,9 +66,6 @@ export function Nav() {
               </NavLink>
             </li>
           ))}
-          <li className="nav-night">
-            <NightSwitch />
-          </li>
           <li className="nav-cta">
             <NavLink to="/reserve" className={buttonClasses('primary')}>
               Reserve a table

@@ -1,6 +1,6 @@
 /*
  * Design tokens. Values are copied from docs/brand.md (Palette 1, "Sodium").
- * Night is the default; the day set applies under [data-time="day"] on <html>.
+ * The site is night only (owner decision 2026-12-12): there is no day set.
  * tokens.test.ts checks every hex value and the contrast of each pair.
  */
 
@@ -44,17 +44,4 @@
   --dur-chapter: 600ms;
   --dur-scene: 1200ms;
   --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-:root[data-time="day"] {
-  color-scheme: light;
-
-  --color-bg: #dce3ec; /* Overcast */
-  --color-surface: #eef2f6; /* Paper */
-  --color-text: #0d1524; /* Ink */
-  --color-text-quiet: #46536a; /* Slate */
-  --color-signal: #965000; /* Unlit sodium */
-  --color-on-signal: #eef2f6;
-  --color-crema: #7e6040;
-  --color-shadow: #7d8aa2;
 }

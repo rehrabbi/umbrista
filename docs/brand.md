@@ -22,7 +22,7 @@ is the hour the bar opens. The crema on top is the one warm spot, catching the l
   drawing as `logo-a-16-on-dark.svg` and `logo-a-16-on-light.svg`. On light, the crema cap takes the
   day signal colour (`#965000`), not the board's `#C46A0C`, so every colour is in the palette.
 - One drawing in code: `src/brand/geometry.ts` holds the full and 16 px drawings and the colours,
-  `Logo` (mark, wordmark, lockup) draws from it and follows the day and night tokens, and
+  `Logo` (mark, wordmark, lockup) draws from it and follows the theme tokens, and
   `npm run icons` writes the files below from it.
 - Icons, from the same data: `public/favicon.svg` (the 16 px drawing, light or dark by the browser's
   scheme), `favicon.ico` (16 and 32 px with the 16 px drawing, 48 px with the full one),
@@ -35,7 +35,9 @@ is the hour the bar opens. The crema on top is the one warm spot, catching the l
 ## Palette: 1, "Sodium"
 
 Navy ink and the orange of a sodium street lamp. One warm signal colour against the night; crema
-only for small details. The day set is an overcast late afternoon, lamps not yet lit.
+only for small details. The day set was an overcast late afternoon, lamps not yet lit. **It is
+retired (owner decision 2026-12-12): the site is night only.** The Day column below is kept as the
+record of it; nothing uses it.
 
 | Role | Night | Day |
 |---|---|---|
