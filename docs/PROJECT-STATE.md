@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.4.0 is being released: page headings drawn the way they read; one nightly run is left).
+Last updated: 2026-12-12 (v1.4.0 is live and tagged; one nightly run is left).
 
 ## 1. Current stage
 
@@ -932,8 +932,11 @@ canvas (`src/sequence/`).
      motion allowed (CSS keyframes, no JavaScript); the rules outside each motion block are the
      finished design, so reduced motion shows it still. The menu board's counts come from the menu data. Order ahead, Join the
      list, the journal posts, the staff pages and the error pages keep the letter-by-letter rise.
-     Checked locally at 1440x860 and at 390x844 with reduced motion (no overflow, no animation);
-     not yet on production.
+     Checked locally at 1440x860 and at 390x844 with reduced motion (no overflow, no animation).
+     **Live** (release pull request #67, merge commit `ff65a62`), checked on production: all six
+     headings drawn, each read by its plain title with the drawing `aria-hidden`, each playing on
+     open; all twelve routes answer 200. Tagged `v1.4.0` at `ff65a62` and published as the
+     latest GitHub release.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
