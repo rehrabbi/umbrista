@@ -120,7 +120,7 @@ function heroImageSources(container: HTMLElement): string[] {
 function chapterLines(): string[] {
   return screen
     .getAllByRole('heading', { level: 2 })
-    .map((heading) => heading.querySelector('.kinetic-text')?.textContent ?? heading.textContent ?? '')
+    .map((heading) => heading.querySelector('.visually-hidden')?.textContent ?? heading.textContent ?? '')
 }
 
 describe('Landing', () => {
@@ -184,9 +184,9 @@ describe('Landing', () => {
     expect(links).toEqual(['/menu', '/brew', '/reserve', '/join'])
   })
 
-  it('raises the title letter by letter when motion is allowed', () => {
+  it('plays the light going out and the sign coming on when motion is allowed', () => {
     const { container } = renderLanding()
-    expect(container.querySelector('[data-kinetic]')).toHaveAttribute('data-state', 'rising')
+    expect(container.querySelector('[data-line="craft"]')).toHaveAttribute('data-state', 'playing')
   })
 
   it('has no live cup, cup controls or street scene any more', () => {
@@ -307,7 +307,9 @@ describe('Landing under reduced motion', () => {
     expect(chapters[0]).not.toHaveAttribute('data-fade')
     for (const chapter of chapters.slice(1)) expect(chapter).toHaveAttribute('data-fade')
     expect(container.querySelector('.journey')).toHaveAttribute('data-motion', 'still')
-    expect(container.querySelector('[data-kinetic]')).toHaveAttribute('data-state', 'shown')
+    expect(container.querySelector('[data-line="craft"]')).not.toHaveAttribute('data-state')
+    // Each line shows its finished design: nothing follows the scroll.
+    for (const chapter of chapters.slice(1)) expect((chapter as HTMLElement).style.getPropertyValue('--p')).toBe('')
     // The film stays its poster.
     expect(container.querySelector('video')).toBeNull()
     intent(container)
