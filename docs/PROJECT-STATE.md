@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.5.1 is being released: every new page opens at its top; one nightly run is left).
+Last updated: 2026-12-12 (v1.6.0 is being released: the site shown like a film; one nightly run is left).
 
 ## 1. Current stage
 
@@ -984,6 +984,21 @@ canvas (`src/sequence/`).
      path, through Lenis when it is on; back and forward (POP) and links to a `#section` are left
      alone. Checked locally with smooth scrolling on: footer links and leaving the landing
      mid-journey open the next page at 0, and back returns down the page.
+     **Live** (release pull request #76, merge commit `9d5c748`), checked on production: all
+     twelve routes answer 200 and the served bundle carries the scroll reset. Tagged `v1.5.1` at
+     `9d5c748` and published as the latest GitHub release.
+   - **v1.6.0, on the owner's word (2026-12-12), pull request #78**: the owner asked for the site
+     to feel more cinematic, "drama, effects, and such". `src/ui/scene/Film.tsx` (lazy, mounted in
+     `App` after load like the footer, `aria-hidden`, no pointer events, z-index 45 over the nav)
+     lays an SVG grain (jumped by transforms) and a corner vignette over every page, and plays a
+     cut on each change of path (never the first page): black between two bars with orange
+     edges that part. `Film.css` also brings the focus pull (a scroll-driven blur and scale on
+     the Story, Visit, Privacy, snacks, Journal and drink headings). The landing's
+     `JourneyProps` adds an anamorphic flare per chapter, driven by `--pass`, and in the last cup
+     fixed letterbox bars with a closing line; Story's bands get a sweeping flare
+     (`drop-shadow`, since Story's test forbids `box-shadow` and `border-radius`). Reduced motion:
+     still grain, no cut, no focus pull. Checked locally at a narrow window: the flare on the
+     pour, the letterbox at the last cup, the cut opening Story.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
