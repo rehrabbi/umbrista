@@ -20,12 +20,7 @@ type Bean = readonly [x: number, y: number, depth: number, spin: number, size: n
 interface Scene {
   cards: readonly Card[]
   beans: readonly Bean[]
-  /** Where the lens flare crosses the chapter, from its top (%). */
-  flare: number
 }
-
-/** The chapter the film closes on: letterbox bars come in, with a closing line in the lower one. */
-const LAST = 'last-cup'
 
 /*
  * What drifts past each chapter (owner's word, 2026-12-12: more should happen than the lines). Each
@@ -35,7 +30,6 @@ const LAST = 'last-cup'
 const SCENES: Record<string, Scene> = {
   cup: {
     cards: [{ name: 'crema-macro', shape: 'round', place: 'prop-cup-crema' }],
-    flare: 38,
     beans: [
       [40, 8, 1.3, 160, 2.4],
       [66, 2, 1.8, -260, 2.9],
@@ -46,7 +40,6 @@ const SCENES: Record<string, Scene> = {
   },
   dusk: {
     cards: [{ name: 'street-dusk', shape: 'print', place: 'prop-dusk-street' }],
-    flare: 62,
     beans: [
       [6, 10, 1.4, -200, 2.7],
       [30, 2, 1.9, 280, 3],
@@ -57,7 +50,6 @@ const SCENES: Record<string, Scene> = {
   },
   window: {
     cards: [{ name: 'rain-window', shape: 'print', place: 'prop-window-rain' }],
-    flare: 30,
     beans: [
       [56, 2, 1.2, 180, 2.2],
       [44, 30, 1.8, -300, 2.8],
@@ -72,7 +64,6 @@ const SCENES: Record<string, Scene> = {
       { name: 'snack-dark-chocolate-sea-salt', shape: 'round', place: 'prop-last-chocolate' },
       { name: 'snack-olive-oil-orange-cake', shape: 'round', place: 'prop-last-cake' },
     ],
-    flare: 55,
     beans: [
       [8, 6, 1.5, 210, 2.6],
       [46, 12, 0.8, -130, 1.8],
@@ -113,15 +104,6 @@ export function JourneyProps({ chapter }: { chapter: string }) {
       {scene.beans.map((bean, index) => (
         <BeanShape key={index} bean={bean} />
       ))}
-      <span className="prop-flare" style={{ '--flare-y': `${scene.flare}%` } as CSSProperties} />
-      {chapter === LAST && (
-        <>
-          <span className="letterbox letterbox-top" />
-          <span className="letterbox letterbox-bottom">
-            <span className="letterbox-line">Umbrista · a night in Calvessa</span>
-          </span>
-        </>
-      )}
     </div>
   )
 }
