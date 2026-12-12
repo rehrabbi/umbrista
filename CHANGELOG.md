@@ -6,6 +6,21 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-12
+
+A minor release: the header floats, and the landing's film blends into the night.
+
+### Changed
+
+- The header is a compact bar centred at the top of the screen, a little see-through, instead of
+  a band across the page. It slides away while you read down a page and comes back as soon as you
+  scroll up. On the landing, the hero now runs up under it to the top of the screen.
+
+### Fixed
+
+- On the landing, the cup film below the hero blends into the night navy. Before, it began with a
+  hard top edge under the hero and a visible line on its left.
+
 ## [1.0.1] - 2026-12-11
 
 A patch release from the first evening in production.
@@ -265,6 +280,7 @@ its database on Neon.
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
 
-[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/rehrabbi/umbrista/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/rehrabbi/umbrista/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/rehrabbi/umbrista/releases/tag/v1.0.0

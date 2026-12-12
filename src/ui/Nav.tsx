@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router'
 import { Logo } from '../brand/Logo'
 import { buttonClasses } from './Button'
 import { NightSwitch } from './NightSwitch'
+import { useHideOnScroll } from './useHideOnScroll'
 import './Nav.css'
 
 const LINKS = [
@@ -25,6 +26,9 @@ export function Nav() {
   }
   const listId = useId()
   const toggle = useRef<HTMLButtonElement>(null)
+  // The header slides away while the visitor reads down the page and comes back when they scroll
+  // up. An open menu keeps it in place.
+  const hidden = useHideOnScroll() && !open
 
   useEffect(() => {
     if (!open) return
@@ -38,7 +42,7 @@ export function Nav() {
   }, [open])
 
   return (
-    <header className="site-header">
+    <header className="site-header" data-hidden={hidden || undefined}>
       <nav className="nav" aria-label="Main">
         <NavLink to="/" end className="nav-home" aria-label="Umbrista, home">
           <Logo variant="lockup" decorative className="nav-logo" />

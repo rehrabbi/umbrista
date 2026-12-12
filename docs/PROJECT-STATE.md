@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-11 (v1.0.0 is live; the v1.0.1 release pull request waits for the owner).
+Last updated: 2026-12-12 (v1.1.0 is being released: the floating header and the film blend; one nightly run is left).
 
 ## 1. Current stage
 
@@ -869,17 +869,22 @@ canvas (`src/sequence/`).
      confirm it in the Vercel project's Settings, Cron Jobs (a `204`), or start it there with
      "Run" (the secret is write-only, so not by hand with `curl`). This also closes Task 17's
      gates (b) and (d).
-   - Tag `v1.0.0` on `main` and publish the GitHub release from the changelog's 1.0.0 section,
-     only on the owner's word.
-   - **v1.0.1**, prepared on `develop`: `public/robots.txt` (it keeps crawlers out of `/api/`
+   - Tagged and published on the owner's word (2026-12-11): `v1.0.0` at `805bbb8` and `v1.0.1`
+     at `3574216`, annotated tags on `main`, each GitHub release carrying its changelog section;
+     v1.0.1 is marked latest.
+   - **v1.0.1 is live** (release pull request #47, merge commit `3574216`, merged on the
+     owner's word): `/robots.txt` answers as plain text on production, and PageSpeed's mobile
+     run of `/visit` now scores 100 in all four categories (SEO was 91). Dependabot's alerts are
+     closed. What it carries: `public/robots.txt` (it keeps crawlers out of `/api/`
      only; `/staff` stays crawlable so its `noindex` is read), the one thing PageSpeed's SEO audit
      found; and Lighthouse CI 0.17, which drops `glob` and `minimatch` and so closes both
      Dependabot alerts. Dependabot raises security fixes against the default branch, `main`, which
      takes releases only, so its own pull requests (#42, #43) are not merged: the same bump went
-     through `develop`, and Dependabot closes them once `main` has it. The release pull request
-     (`develop` into `main`) waits for the owner's word; after it, check `/robots.txt` on
-     production, and tag `v1.0.0` at `805bbb8` and `v1.0.1` at the new merge, on the owner's
-     word.
+     through `develop`; Dependabot closed both once `main` had it.
+   - **v1.1.0, on the owner's word (2026-12-12)**: the header is a compact, centred,
+     see-through bar that slides away on scroll down and returns on scroll up (the landing's hero
+     runs up under it), and the cup film under the hero fades in from the navy at its top and
+     left instead of starting at hard edges (pull request #50).
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`

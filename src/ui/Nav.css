@@ -1,5 +1,33 @@
+/*
+ * The header floats: a compact bar centred at the top of the screen, a little see-through, that
+ * slides away while the visitor reads down the page and comes back as soon as they scroll up
+ * (useHideOnScroll.ts). It is fixed, so every page keeps --header-space free at its top (App.css)
+ * and the landing pulls its hero up under it (Landing.css). Keyboard focus inside it always shows it.
+ */
+:root {
+  --header-space: 5rem;
+}
+
 .site-header {
-  border-bottom: 1px solid var(--color-shadow);
+  position: fixed;
+  inset: var(--space-3) var(--space-3) auto;
+  z-index: 40;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transition:
+    translate var(--dur-ui-slow) var(--ease-settle),
+    opacity var(--dur-ui-slow) var(--ease-settle);
+}
+
+.site-header[data-hidden] {
+  translate: 0 calc(-100% - var(--space-4));
+  opacity: 0;
+}
+
+.site-header:focus-within {
+  translate: none;
+  opacity: 1;
 }
 
 .nav {
@@ -8,9 +36,31 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: var(--space-3) var(--space-4);
+  width: 100%;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-bg) 90%, transparent);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
+  pointer-events: auto;
+}
+
+.nav:has(.nav-list.is-open) {
+  padding-bottom: var(--space-3);
+}
+
+/* Where the page can be blurred behind it, the bar lets more of it through. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .nav {
+    background: color-mix(in srgb, var(--color-bg) 62%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+  }
+
+  /* The open menu on a phone lies over the page's text, so it is nearly solid. */
+  .nav:has(.nav-list.is-open) {
+    background: color-mix(in srgb, var(--color-bg) 94%, transparent);
+  }
 }
 
 .nav-home {
@@ -82,12 +132,17 @@
 }
 
 @media (min-width: 56rem) {
+  /* As wide as what it holds, and no wider: a pill, not a band across the screen. */
   .nav {
     flex-wrap: nowrap;
+    width: auto;
+    gap: var(--space-6);
+    padding-left: var(--space-5);
+    border-radius: var(--radius-pill);
   }
 
   .nav .nav-logo {
-    width: 11rem;
+    width: 10rem;
   }
 
   .nav-toggle {
@@ -100,7 +155,7 @@
     flex-basis: auto;
     flex-direction: row;
     align-items: center;
-    gap: var(--space-5);
+    gap: var(--space-4);
   }
 
   .nav-cta {
