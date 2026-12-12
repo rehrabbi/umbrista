@@ -288,3 +288,56 @@
     --n: 0;
   }
 }
+
+/*
+ * Cinematic (owner's word, 2026-12-12): a lens flare sweeps across each photograph as it passes,
+ * a thin streak of the lamp's light with a soft bloom, brightest mid-screen. For the eye only.
+ */
+.story-band::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 46%;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(244 161 58 / 0.3) 25%,
+    rgb(255 214 150 / 0.95) 48%,
+    #fff 50%,
+    rgb(255 214 150 / 0.95) 52%,
+    rgb(244 161 58 / 0.3) 75%,
+    transparent
+  );
+  filter: drop-shadow(0 0 14px rgb(244 161 58 / 0.6));
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .story-band::after {
+      animation: story-flare linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+  }
+}
+
+@keyframes story-flare {
+  0% {
+    translate: -60% 0;
+    opacity: 0;
+  }
+
+  50% {
+    opacity: 0.9;
+  }
+
+  100% {
+    translate: 60% 0;
+    opacity: 0;
+  }
+}
