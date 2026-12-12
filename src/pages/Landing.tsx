@@ -11,6 +11,7 @@ import { buttonClasses } from '../ui/Button'
 import { PageHeading } from '../ui/PageHeading'
 import { ChapterLine, HeroLine } from './landing/ChapterLines'
 import { CupStage, HeroStill } from './landing/CupStage'
+import { JourneyProps } from './landing/JourneyProps'
 import { useLineProgress } from './landing/lineProgress'
 import './Landing.css'
 
@@ -92,7 +93,8 @@ interface ChapterProps {
  * not movement); without IntersectionObserver it is simply shown. Its headline is drawn the way its
  * words read (ChapterLines), and with motion allowed it moves as the visitor scrolls it up the
  * screen; with reduced motion it shows its finished design. Where nothing scrubs (`still`) it shows
- * its own frame of the hero beside its headline.
+ * its own frame of the hero beside its headline; while the hero plays, its props drift past
+ * (JourneyProps).
  */
 function Chapter({ id, className, still, motion, title, children }: ChapterProps) {
   const frame = still ? STILLS[id] : undefined
@@ -122,6 +124,7 @@ function Chapter({ id, className, still, motion, title, children }: ChapterProps
       data-fade={arrived ? 'in' : 'waiting'}
       className={['chapter', className].filter(Boolean).join(' ')}
     >
+      {!still && <JourneyProps chapter={id} />}
       <div className="chapter-copy">
         <ChapterMark title={title} />
         <h2 className="chapter-line">
@@ -221,23 +224,8 @@ export function Landing() {
           <p className="chapter-note">Drawn by hand in a single pour, and nobody asking you to leave.</p>
         </Chapter>
 
-        <Chapter id={LAST_CUP.id} className="chapter-last" still={still} motion={!reduced} title={LAST_CUP.title}>
-          <OpeningTime className="landing-hours" />
-          <nav aria-label="Where next" className="landing-next">
-            <Link to="/menu" className={buttonClasses('primary')}>
-              The menu
-            </Link>
-            <Link to="/brew" className={buttonClasses('secondary')}>
-              Brew your own
-            </Link>
-            <Link to="/reserve" className={buttonClasses('secondary')}>
-              Reserve a table
-            </Link>
-            <Link to="/join" className={buttonClasses('secondary')}>
-              Join the list
-            </Link>
-          </nav>
-        </Chapter>
+        {/* The way on from here is the footer's last call (Footer.tsx), right after the last cup. */}
+        <Chapter id={LAST_CUP.id} className="chapter-last" still={still} motion={!reduced} title={LAST_CUP.title} />
       </div>
     </div>
   )

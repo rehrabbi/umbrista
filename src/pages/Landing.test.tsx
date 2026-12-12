@@ -177,11 +177,9 @@ describe('Landing', () => {
     expect(screen.getByRole('link', { name: 'See the menu' })).toHaveAttribute('href', '/menu')
   })
 
-  it('ends with the way on: the menu, brewing, a table and the list', () => {
+  it('ends on the last cup, and leaves the way on to the footer’s last call', () => {
     renderLanding()
-    const next = screen.getByRole('navigation', { name: 'Where next' })
-    const links = [...next.querySelectorAll('a')].map((link) => link.getAttribute('href'))
-    expect(links).toEqual(['/menu', '/brew', '/reserve', '/join'])
+    expect(screen.queryByRole('navigation', { name: 'Where next' })).toBeNull()
   })
 
   it('plays the light going out and the sign coming on when motion is allowed', () => {

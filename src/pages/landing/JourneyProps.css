@@ -1,0 +1,168 @@
+/*
+ * The props that drift past a chapter while the hero plays (JourneyProps.tsx). They lie behind the
+ * chapter's copy and over the cup's stage, and slide with the chapter's pass across the screen
+ * (--pass, 0 as it arrives, 1 as it leaves): the deeper a prop (--depth), the further it travels,
+ * so they move at different speeds, and each turns a little as it goes. Every move is a transform,
+ * so nothing shifts. They clip at the screen's sides, never at a chapter's top or bottom.
+ */
+.journey-props {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow-x: clip;
+  pointer-events: none;
+}
+
+.prop-card,
+.prop-bean {
+  --drift: calc((0.5 - var(--pass, 0.5)) * var(--depth, 1) * 80svh);
+
+  position: absolute;
+  translate: 0 var(--drift);
+  rotate: calc(var(--tilt, 0deg) + (var(--pass, 0.5) - 0.5) * var(--spin, 0deg));
+  opacity: clamp(0, calc(var(--pass, 0.5) * 6), 1);
+}
+
+/* A bean: drawn, the roast's browns, a little shine and its crease. */
+.prop-bean {
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  height: auto;
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.45));
+}
+
+.bean-body {
+  fill: #5a3522;
+}
+
+.bean-shine {
+  fill: #8a5634;
+  opacity: 0.55;
+}
+
+.bean-crease {
+  fill: none;
+  stroke: #25140b;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* The deep beans are small and soft, as if further off. */
+.prop-bean.bean-far {
+  filter: blur(0.6px) drop-shadow(0 4px 6px rgb(0 0 0 / 0.4));
+  opacity: clamp(0, calc(var(--pass, 0.5) * 6), 0.7);
+}
+
+/* A photograph: a print with a thin light border, or a round seen from above, rimmed like a cup. */
+.prop-card {
+  overflow: hidden;
+  background: var(--color-surface);
+  box-shadow:
+    0 24px 50px rgb(0 0 0 / 0.5),
+    0 0 0 1px color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+
+.prop-print {
+  aspect-ratio: 4 / 3;
+  border: 0.45rem solid #e9e1d4;
+  border-radius: 4px;
+}
+
+.prop-round {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: 0.6rem solid color-mix(in srgb, #e9e1d4 88%, transparent);
+  outline-offset: -0.6rem;
+}
+
+.prop-card picture,
+.prop-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/*
+ * Each chapter's photographs lie on the cup's side of the screen, never over the headline, and
+ * somewhere new each time: high right, high left, between the two, low by the saucer.
+ */
+
+/* The cup under the lamp: the crema from above, high on the right beside the cup. */
+.prop-cup-crema {
+  --depth: 0.7;
+  --tilt: -8deg;
+  --spin: 40deg;
+
+  right: 3vw;
+  top: -4%;
+  width: 17vw;
+}
+
+/* The pour: the street at dusk, a print high on the left, over the cup's shoulder. */
+.prop-dusk-street {
+  --depth: 0.6;
+  --tilt: -5deg;
+  --spin: 12deg;
+
+  left: 3vw;
+  top: -6%;
+  width: 23vw;
+}
+
+/* The rosetta: the rain on the window, between the headline and the cup, further off. */
+.prop-window-rain {
+  --depth: 0.5;
+  --tilt: 4deg;
+  --spin: -10deg;
+
+  left: 37vw;
+  top: -2%;
+  width: 16vw;
+}
+
+/* The last cup: the three small things, plates fanned on the left by the cup, each at its own depth. */
+.prop-last-tart,
+.prop-last-chocolate,
+.prop-last-cake {
+  width: 12vw;
+}
+
+.prop-last-tart {
+  --depth: 0.9;
+  --spin: 70deg;
+
+  left: 3vw;
+  top: -4%;
+}
+
+.prop-last-chocolate {
+  --depth: 0.5;
+  --spin: -50deg;
+
+  left: 15vw;
+  top: 14%;
+}
+
+.prop-last-cake {
+  --depth: 0.7;
+  --spin: 30deg;
+
+  left: 27vw;
+  top: -2%;
+}
+
+/*
+ * A screen held upright or a small one: the cup has the top of the screen, so there is no room for
+ * the photographs; the beans stay, smaller.
+ */
+@media not ((orientation: landscape) and (min-width: 60rem)) {
+  .prop-card {
+    display: none;
+  }
+
+  .prop-bean {
+    width: calc(var(--size) * 0.7);
+  }
+}

@@ -149,8 +149,7 @@
   color: var(--color-text);
 }
 
-.landing-actions,
-.landing-next {
+.landing-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
@@ -359,5 +358,18 @@
 
   .journey[data-motion='scroll'] .chapter-copy > * {
     max-width: min(36rem, 34vw);
+  }
+}
+
+/*
+ * A wide screen: the cup crosses the screen chapter by chapter (cupPose.ts), so the pour and the
+ * last cup tell theirs on the right, in the same column, while the cup stands on the left.
+ */
+@media (orientation: landscape) and (min-width: 60rem) {
+  .journey[data-motion='scroll'] :is(.chapter-dusk, .chapter-last) .chapter-copy {
+    max-width: none;
+    grid-template-columns: min(36rem, 34vw);
+    justify-content: end;
+    padding-right: 4vw;
   }
 }
