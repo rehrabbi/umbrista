@@ -24,3 +24,21 @@
   color: var(--color-text-quiet);
   font-size: 1.125rem;
 }
+
+/* A drawn heading (src/ui/heading-art) and the pieces its drawings share. */
+.heading-art {
+  display: block;
+}
+
+.heading-art .art-l {
+  display: inline-block;
+  white-space: pre;
+}
+
+/* The small lines under a heading stay readable on a phone and modest on a wide screen. */
+.board-small,
+.city-line,
+.journal-note,
+.card-mark {
+  font-size: clamp(0.8rem, 0.2em, 1.1rem);
+}

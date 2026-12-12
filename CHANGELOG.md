@@ -6,6 +6,21 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-12
+
+A minor release: six page headings drawn the way their pages read.
+
+### Changed
+
+- Six page headings are now drawn the way their pages read, instead of rising letter by letter:
+  the menu is a café letterboard whose letters are pressed in, with the night's count beneath; the
+  letters of "Brew your own" fill like a cup, espresso and then milk; "Story" is a skyline of
+  letters whose windows come on; "Visit" climbs a hill to an orange lamp that lights the S,
+  halfway up; "Journal" is written in ink, with a note typed under it after closing; and "Reserve a
+  table" is a reserved card that stands up on the table beside a candle. Each plays once as the
+  page opens. With reduced motion each shows its finished design, still, and every heading is
+  still read as its plain title.
+
 ## [1.3.0] - 2026-12-12
 
 A minor release: the landing's lines move the way they read.
@@ -321,7 +336,8 @@ its database on Neon.
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
 
-[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/rehrabbi/umbrista/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/rehrabbi/umbrista/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/rehrabbi/umbrista/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/rehrabbi/umbrista/compare/v1.1.0...v1.1.1

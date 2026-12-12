@@ -1,0 +1,113 @@
+/* JournalArt.tsx. The rules outside the motion block are the finished design, all that shows with reduced motion. */
+
+/* Journal: written in ink, a note typed beneath it after closing. */
+.journal-ink-art {
+  display: block;
+}
+
+.journal-ink {
+  width: min(100%, 6em);
+  height: auto;
+  overflow: visible;
+}
+
+.journal-ink text {
+  font-family: var(--font-display);
+  font-size: 128px;
+  font-weight: 800;
+}
+
+.journal-ink tspan {
+  fill: var(--color-text);
+  stroke: var(--color-crema);
+  stroke-width: 1.6;
+  stroke-opacity: 0;
+  stroke-dasharray: 1400;
+}
+
+.journal-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2em 0.6em;
+  width: min(100%, 50rem);
+  margin-top: 0.6em;
+  padding-top: 0.55em;
+  border-top: 1px solid #2b3858;
+  font-family: var(--font-text);
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--color-crema);
+}
+
+.note-time {
+  font-family: var(--font-display);
+  font-style: normal;
+  letter-spacing: 0.14em;
+  color: var(--color-text-quiet);
+}
+
+.note-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--color-crema);
+  translate: 0 0.15em;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .journal-ink tspan {
+    animation: art-ink 1.2s ease-in-out both;
+    animation-delay: calc(200ms + var(--i) * 190ms);
+  }
+
+  .note-words .art-l {
+    animation: art-type 90ms linear both;
+    animation-delay: calc(1.9s + var(--i) * 55ms);
+  }
+
+  .note-caret {
+    animation: art-caret 0.9s steps(1) 1.9s 4 both;
+  }
+}
+
+@keyframes art-ink {
+  0% {
+    stroke-dashoffset: 1400;
+    stroke-opacity: 1;
+    fill: transparent;
+  }
+
+  70% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 1;
+    fill: transparent;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 0;
+    fill: var(--color-text);
+  }
+}
+
+@keyframes art-type {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes art-caret {
+  0% {
+    opacity: 1;
+  }
+
+  50%,
+  100% {
+    opacity: 0;
+  }
+}

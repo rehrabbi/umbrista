@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.3.0 is being released: lines that move the way they read; one nightly run is left).
+Last updated: 2026-12-12 (v1.4.0 is being released: page headings drawn the way they read; one nightly run is left).
 
 ## 1. Current stage
 
@@ -913,8 +913,27 @@ canvas (`src/sequence/`).
      The hero plays once on load (the light goes out, the sign comes on); chapters 2 to 5 follow
      the scroll through `--p`, which `landing/lineProgress.ts` keeps at 0..1 as the headline
      climbs to 35% of the screen (default 1, so reduced motion shows the finished design).
-     `KineticTitle` stays for the other pages' headings. Checked locally at 1440x860 and a
-     390x844 phone; not yet on production.
+     `KineticTitle` stays for the other pages' headings. Everything that follows the scroll moves
+     by transform, opacity, filter or colour only (a letter-spacing stretch first failed the e2e
+     no-layout-shift check). **Live** (release pull request #63, merge commit `d32b3c3`), checked
+     on production: the sign lit, each chapter's `--p` running 0.5 to 1 as its line climbs, the
+     sentences read as text, no layout shift; all twelve routes answer 200. Tagged `v1.3.0` at
+     `d32b3c3` and published as the latest GitHub release.
+   - **v1.4.0, on the owner's word (2026-12-12), pull request #65**: the owner asked for the
+     same treatment on the other pages, approved a standalone preview of six designs, and said
+     build them. `src/ui/heading-art/` draws them, one component and stylesheet per page
+     (`MenuArt`, `BrewArt`, `StoryArt`, `VisitArt`, `JournalArt`, `ReserveArt`), and
+     `PageHeading` takes one as an `art` prop: the title stays as visually hidden text, the
+     drawing is `aria-hidden`, and `KineticTitle` is then skipped. Each is imported only by its
+     own page so it rides in that page's bundle: a first version shipped them as one shared chunk,
+     and the extra stylesheet request put `/menu`'s LCP over the 2500 ms Lighthouse budget (2545
+     and 2513 ms). The shared pieces (`ArtLetters`, `ArtVars`, the base CSS) sit in
+     `PageHeading`, which is in the main bundle already. Each design plays once on load, only with
+     motion allowed (CSS keyframes, no JavaScript); the rules outside each motion block are the
+     finished design, so reduced motion shows it still. The menu board's counts come from the menu data. Order ahead, Join the
+     list, the journal posts, the staff pages and the error pages keep the letter-by-letter rise.
+     Checked locally at 1440x860 and at 390x844 with reduced motion (no overflow, no animation);
+     not yet on production.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
