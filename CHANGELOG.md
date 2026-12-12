@@ -6,6 +6,14 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The site is shown like a film: a fine grain and a vignette over every page, and a cut between
+  pages, where the next page opens from black between letterbox bars. Section headings come
+  into focus as they arrive. Lens flares cross the landing's chapters and Story's photographs,
+  and as the last cup comes in, letterbox bars close in with a closing line. With reduced motion
+  the grain stands still and there is no cut.
+
 ## [1.5.1] - 2026-12-12
 
 A patch release: every new page opens at its top.
