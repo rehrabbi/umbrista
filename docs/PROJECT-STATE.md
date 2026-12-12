@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (night only, the chapters tightened, and type that rises: on develop, not released; one nightly run is left).
+Last updated: 2026-12-12 (v1.2.0 is being released: night only, the chapters tightened, and type that rises; one nightly run is left).
 
 ## 1. Current stage
 
@@ -895,7 +895,7 @@ canvas (`src/sequence/`).
      (release pull request #55, merge commit `5a14ca0`), checked on production by day: the hero
      fades into the journey with no line, and all twelve routes answer 200. Tagged `v1.1.1` at
      `5a14ca0` and published as the latest GitHub release.
-   - **Next, on `develop` and not released (owner's word, 2026-12-12)**: the site is night only
+   - **v1.2.0, on the owner's word (2026-12-12), pull request #57**: the site is night only
      (the day set, `TimeOfDay`, `useNight`, the night store and the "See it at night" switch are
      removed; `docs/brand.md` keeps the day column as a record), so v1.1.1's daytime fade went
      too. The chapter numbers are gone, the journey's chapters are 62svh while the film plays (a

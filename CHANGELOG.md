@@ -6,6 +6,10 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-12
+
+A minor release: night only, a tighter landing, and type that moves.
+
 ### Changed
 
 - The site is night only. The light daytime look and the "See it at night" switch are gone, so the
@@ -304,7 +308,8 @@ its database on Neon.
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
 
-[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/rehrabbi/umbrista/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/rehrabbi/umbrista/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/rehrabbi/umbrista/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/rehrabbi/umbrista/compare/v1.0.0...v1.0.1
