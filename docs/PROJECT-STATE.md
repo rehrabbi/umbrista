@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.3.0 is live and tagged; one nightly run is left).
+Last updated: 2026-12-12 (v1.3.0 is live and tagged; page headings drawn the way they read are on develop, not released; one nightly run is left).
 
 ## 1. Current stage
 
@@ -919,6 +919,21 @@ canvas (`src/sequence/`).
      on production: the sign lit, each chapter's `--p` running 0.5 to 1 as its line climbs, the
      sentences read as text, no layout shift; all twelve routes answer 200. Tagged `v1.3.0` at
      `d32b3c3` and published as the latest GitHub release.
+   - **Next, on `develop` and not released (owner's word, 2026-12-12)**: the owner asked for the
+     same treatment on the other pages, approved a standalone preview of six designs, and said
+     build them. `src/ui/heading-art/` draws them, one component and stylesheet per page
+     (`MenuArt`, `BrewArt`, `StoryArt`, `VisitArt`, `JournalArt`, `ReserveArt`), and
+     `PageHeading` takes one as an `art` prop: the title stays as visually hidden text, the
+     drawing is `aria-hidden`, and `KineticTitle` is then skipped. Each is imported only by its
+     own page so it rides in that page's bundle: a first version shipped them as one shared chunk,
+     and the extra stylesheet request put `/menu`'s LCP over the 2500 ms Lighthouse budget (2545
+     and 2513 ms). The shared pieces (`ArtLetters`, `ArtVars`, the base CSS) sit in
+     `PageHeading`, which is in the main bundle already. Each design plays once on load, only with
+     motion allowed (CSS keyframes, no JavaScript); the rules outside each motion block are the
+     finished design, so reduced motion shows it still. The menu board's counts come from the menu data. Order ahead, Join the
+     list, the journal posts, the staff pages and the error pages keep the letter-by-letter rise.
+     Checked locally at 1440x860 and at 390x844 with reduced motion (no overflow, no animation);
+     not yet on production.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`

@@ -1,0 +1,159 @@
+/* VisitArt.tsx. The rules outside the motion block are the finished design, all that shows with reduced motion. */
+
+/* Visit: up the hill, and the orange lamp over the S, halfway. */
+.visit-hill {
+  position: relative;
+  display: inline-block;
+  padding-top: 1.2em;
+  font-size: 1.3em;
+}
+
+.visit-hill .art-l {
+  position: relative;
+  color: color-mix(in srgb, #ffc46e calc(var(--warm) * 100%), var(--color-text));
+  text-shadow: 0 -0.08em 0.5em rgb(244 161 58 / calc(var(--warm) * 50%));
+  transform: translateY(calc(var(--i) * -0.17em));
+}
+
+.hill-street {
+  position: absolute;
+  left: -0.1em;
+  bottom: -0.1em;
+  width: calc(100% + 0.3em);
+  height: 1em;
+  overflow: visible;
+}
+
+.hill-street line {
+  stroke: var(--color-shadow);
+  stroke-width: 3;
+  stroke-dasharray: 6 9;
+  stroke-linecap: round;
+}
+
+.hill-lamp {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.2em);
+  height: 0.8em;
+  border-left: 2px solid #3b4767;
+}
+
+.lamp-bulb {
+  position: absolute;
+  left: -0.13em;
+  bottom: -0.12em;
+  width: 0.26em;
+  height: 0.2em;
+  border-radius: 0.2em 0.2em 0.06em 0.06em;
+  background: #ffcf80;
+  box-shadow:
+    0 0 0.3em 0.1em rgb(255 190 100 / 80%),
+    0 0 1.4em 0.4em rgb(244 161 58 / 45%);
+}
+
+.lamp-cone {
+  position: absolute;
+  left: -1.1em;
+  top: calc(100% + 0.1em);
+  width: 2.2em;
+  height: 1.5em;
+  background: radial-gradient(
+    ellipse 50% 100% at 50% 0,
+    rgb(255 190 100 / 55%),
+    rgb(244 161 58 / 18%) 55%,
+    transparent 75%
+  );
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+  filter: blur(4px);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .visit-hill .art-l {
+    animation:
+      art-climb 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--i) * 170ms) both,
+      art-warm 0.9s ease 1.6s both;
+  }
+
+  .hill-street {
+    animation: art-draw 1s ease both;
+  }
+
+  .lamp-bulb {
+    animation: art-bulb-on 1s steps(1) 1.3s both;
+  }
+
+  .lamp-cone {
+    animation: art-cone-on 1s steps(1) 1.3s both;
+  }
+}
+
+@keyframes art-climb {
+  from {
+    transform: translate(-0.35em, calc(var(--i) * -0.17em + 0.25em));
+    opacity: 0;
+  }
+
+  55% {
+    transform: translate(0, calc(var(--i) * -0.17em - 0.2em));
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(calc(var(--i) * -0.17em));
+    opacity: 1;
+  }
+}
+
+@keyframes art-warm {
+  from {
+    color: var(--color-text);
+    text-shadow: none;
+  }
+}
+
+@keyframes art-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+
+  to {
+    clip-path: inset(0 -1em 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes art-bulb-on {
+  0%,
+  30%,
+  55% {
+    background: #3b4767;
+    box-shadow: none;
+  }
+
+  15%,
+  42%,
+  100% {
+    background: #ffcf80;
+    box-shadow:
+      0 0 0.3em 0.1em rgb(255 190 100 / 80%),
+      0 0 1.4em 0.4em rgb(244 161 58 / 45%);
+  }
+}
+
+@keyframes art-cone-on {
+  0%,
+  30%,
+  55% {
+    opacity: 0;
+  }
+
+  15%,
+  42%,
+  100% {
+    opacity: 1;
+  }
+}
