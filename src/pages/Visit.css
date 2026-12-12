@@ -174,6 +174,69 @@
   filter: drop-shadow(0 0 6px #ffc46e);
 }
 
+/*
+ * The way here as a scene: the hill street at dusk, one screen, pinned behind the tram and the ways
+ * for as long as they take to scroll past, the full width of the screen. Its size is the screen's
+ * from the start, so nothing shifts when the photograph arrives; its top and bottom fade into the
+ * night, and a scrim keeps the words readable over it.
+ */
+.visit-scene {
+  position: relative;
+  width: 100vw;
+  margin: var(--space-6) calc(50% - 50vw) 0;
+  view-timeline: --visit-scene block;
+}
+
+.visit-set {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 14%, black 86%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 14%, black 86%, transparent);
+}
+
+.visit-set picture,
+.visit-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.visit-photo {
+  object-fit: cover;
+}
+
+.visit-set::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-bg) 88%, transparent) 0%,
+    color-mix(in srgb, var(--color-bg) 60%, transparent) 50%,
+    color-mix(in srgb, var(--color-bg) 25%, transparent) 100%
+  );
+}
+
+.visit-scene-body {
+  position: relative;
+  z-index: 1;
+  min-height: 150svh;
+  margin-top: -100svh;
+  padding: 25svh max(var(--space-4), calc(50vw - 36rem)) 40svh;
+}
+
+.visit-scene-body .visit-part {
+  margin-top: var(--space-6);
+}
+
+@media (max-width: 47.99rem) {
+  .visit-set::after {
+    background: color-mix(in srgb, var(--color-bg) 72%, transparent);
+  }
+}
+
 /* The ways here: each with its number, large, stepping in from alternate sides. */
 .visit-ways {
   counter-reset: way;
@@ -223,6 +286,12 @@
       transform-origin: center;
     }
 
+    .visit-photo {
+      animation: visit-push linear both;
+      animation-timeline: --visit-scene;
+      animation-range: cover;
+    }
+
     .visit-ways li {
       animation: visit-step linear both;
       animation-timeline: view();
@@ -238,6 +307,16 @@
 
   to {
     translate: 100vw 0;
+  }
+}
+
+@keyframes visit-push {
+  from {
+    scale: 1.04;
+  }
+
+  to {
+    scale: 1.2;
   }
 }
 

@@ -1,7 +1,8 @@
 /*
- * Story: text at a reading measure, with two of the approved stills running the full width between
- * the parts. The photographs are never boxed: no frame, no corners, no shadow; their top and bottom
- * edges fade into the night.
+ * Story: three scenes (owner's word, 2026-12-12: immersive). Each part's photograph fills the
+ * screen and stays pinned while the part's words scroll up over it, then the next scene takes
+ * over. The photographs are never boxed: no frame, no corners, no shadow; their top and bottom
+ * edges fade into the night, and a scrim keeps the words readable over them.
  */
 
 .story {
@@ -14,13 +15,57 @@
   padding-bottom: 0;
 }
 
+/* A scene: as tall as its words, and at least a screen and a half, so the photograph lingers. */
+.story-scene {
+  position: relative;
+  view-timeline: --story-scene block;
+}
+
+/*
+ * The set: one screen, pinned for the length of the scene, behind its words. Its size is the
+ * screen's from the start, so nothing shifts when the photograph arrives.
+ */
+.story-set {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 14%, black 86%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, black 14%, black 86%, transparent);
+}
+
+/* The scrim: the night, strongest on the left under the words, clearing towards the right. */
+.story-set::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-bg) 88%, transparent) 0%,
+      color-mix(in srgb, var(--color-bg) 62%, transparent) 45%,
+      color-mix(in srgb, var(--color-bg) 18%, transparent) 100%
+    );
+}
+
 .story-part {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 72rem;
-  margin: 0 auto;
-  padding: 0 var(--space-4);
+  min-height: 150svh;
+  margin: -100svh auto 0;
+  padding: 35svh var(--space-4) 45svh;
   display: grid;
+  align-content: start;
   gap: var(--space-4);
+}
+
+/* A narrow screen: the scrim covers the photograph evenly, since the words run its full width. */
+@media (max-width: 47.99rem) {
+  .story-set::after {
+    background: color-mix(in srgb, var(--color-bg) 70%, transparent);
+  }
 }
 
 .story-part > p {
@@ -33,24 +78,7 @@
   letter-spacing: 0.02em;
 }
 
-/* The band holds its height from the start, so nothing shifts when the photograph arrives. */
-.story-band {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  max-height: 70vh;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, black 16%, black 84%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, black 16%, black 84%, transparent);
-}
-
-@media (min-width: 48rem) {
-  .story-band {
-    aspect-ratio: 43 / 18;
-  }
-}
-
-.story-band picture,
+.story-set picture,
 .story-photo {
   display: block;
   width: 100%;
@@ -106,9 +134,9 @@
 }
 
 /*
- * The story moves (owner's word, 2026-12-12): beans drift down its length (Scatter), the
- * photographs settle as they pass with a word sliding across them, the people step in from
- * alternate sides, and the craft's numbers count up. The rules outside the motion block below are
+ * The story moves (owner's word, 2026-12-12): beans drift down its length (Scatter), each scene's
+ * photograph pushes in slowly while it plays with a word sliding across it, the words rise into
+ * place, the people step in from alternate sides, and the craft's numbers count up. The rules outside the motion block below are
  * the finished design, which is all that shows with reduced motion or where the browser cannot
  * tie motion to the scroll.
  */
@@ -118,7 +146,7 @@
 }
 
 /* A word across each photograph, outlined in the lamp's orange, far larger than the screen. */
-.story-band-word {
+.story-set-word {
   position: absolute;
   left: 50%;
   bottom: 8%;
@@ -131,7 +159,7 @@
   white-space: nowrap;
   color: transparent;
   -webkit-text-stroke: 2px var(--color-signal);
-  opacity: 0.85;
+  opacity: 0.5;
   pointer-events: none;
 }
 
@@ -227,16 +255,22 @@
 
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .story-band .story-photo {
-      animation: story-settle linear both;
-      animation-timeline: view();
+    .story-set .story-photo {
+      animation: story-push linear both;
+      animation-timeline: --story-scene;
       animation-range: cover;
     }
 
-    .story-band-word {
+    .story-set-word {
       animation: story-word linear both;
-      animation-timeline: view();
+      animation-timeline: --story-scene;
       animation-range: cover;
+    }
+
+    .story-part > * {
+      animation: story-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
     }
 
     .story-person {
@@ -253,15 +287,20 @@
   }
 }
 
-@keyframes story-settle {
+@keyframes story-push {
   from {
-    scale: 1.3;
-    translate: 0 -7%;
+    scale: 1.04;
   }
 
   to {
-    scale: 1.04;
-    translate: 0 7%;
+    scale: 1.22;
+  }
+}
+
+@keyframes story-rise {
+  from {
+    opacity: 0;
+    translate: 0 3rem;
   }
 }
 

@@ -6,6 +6,14 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Full-screen scenes, for a more immersive night. Story plays as three scenes: the street at
+  dusk, the rain on the window and the crema, each photograph filling the screen and staying
+  there while the part's words scroll up over it. On Visit, the hill street stays behind the
+  Night Line's tram and the ways here. On the landing, the cup now stands in a place: the street
+  at dusk around it for the pour, the rain for the rosetta, kept clear of the cup itself.
+
 ### Removed
 
 - The film look from 1.6.0, at the owner's word: the grain (on a wide screen it covered only part
