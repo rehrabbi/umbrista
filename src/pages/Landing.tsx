@@ -9,8 +9,9 @@ import { whenScenesMayStart } from '../scene/gate'
 import { OpeningTime } from '../time/OpeningTime'
 import { buttonClasses } from '../ui/Button'
 import { PageHeading } from '../ui/PageHeading'
+import { ChapterLine, HeroLine } from './landing/ChapterLines'
 import { CupStage, HeroStill } from './landing/CupStage'
-import { KineticTitle } from './landing/KineticTitle'
+import { useLineProgress } from './landing/lineProgress'
 import './Landing.css'
 
 const chapter = (id: string) => CHAPTERS[chapterIndex(id)]!
@@ -78,26 +79,26 @@ interface ChapterProps {
   className?: string
   /** Nothing scrubs (reduced motion, or the choreography could not load): show a still instead. */
   still: boolean
-  /** Motion is allowed: the headline's letters rise as the chapter arrives. */
+  /** Motion is allowed: the headline moves with the scroll, the way its words read (ChapterLines). */
   motion: boolean
   /** The chapter's small name, above its headline. */
   title: string
-  /** The headline. */
-  line: string
   /** Anything after the headline. */
   children?: ReactNode
 }
 
 /**
  * A chapter after the first. It fades up as it arrives, with or without reduced motion (a fade is
- * not movement), and with motion allowed its headline's letters rise into place one by one, as the
- * hero's do; without IntersectionObserver it is simply shown. Where nothing scrubs (`still`) it
- * shows its own frame of the hero beside its headline.
+ * not movement); without IntersectionObserver it is simply shown. Its headline is drawn the way its
+ * words read (ChapterLines), and with motion allowed it moves as the visitor scrolls it up the
+ * screen; with reduced motion it shows its finished design. Where nothing scrubs (`still`) it shows
+ * its own frame of the hero beside its headline.
  */
-function Chapter({ id, className, still, motion, title, line, children }: ChapterProps) {
+function Chapter({ id, className, still, motion, title, children }: ChapterProps) {
   const frame = still ? STILLS[id] : undefined
   const ref = useRef<HTMLElement>(null)
   const [arrived, setArrived] = useState(() => typeof IntersectionObserver === 'undefined')
+  useLineProgress(ref, motion)
 
   useEffect(() => {
     const element = ref.current
@@ -124,7 +125,7 @@ function Chapter({ id, className, still, motion, title, line, children }: Chapte
       <div className="chapter-copy">
         <ChapterMark title={title} />
         <h2 className="chapter-line">
-          <KineticTitle text={line} rise={motion && arrived} />
+          <ChapterLine id={id} />
         </h2>
         {children}
       </div>
@@ -185,7 +186,7 @@ export function Landing() {
         <div className="chapter-copy hero-copy">
           <ChapterMark title={CRAFT.title} />
           <PageHeading className="landing-title">
-            <span className="landing-name">Umbrista</span> <KineticTitle text={CRAFT.line} rise={!reduced} />
+            <span className="landing-name">Umbrista</span> <HeroLine motion={!reduced} />
           </PageHeading>
           <p className="landing-lede">A coffee bar in Calvessa, lit from dusk until three.</p>
           <OpeningTime className="landing-hours" />
@@ -212,15 +213,15 @@ export function Landing() {
       <div className="journey" data-motion={still ? 'still' : 'scroll'} data-journey={still ? undefined : journey}>
         {!still && <CupStage />}
 
-        <Chapter id={CUP.id} className="chapter-cup" still={still} motion={!reduced} title={CUP.title} line={CUP.line} />
+        <Chapter id={CUP.id} className="chapter-cup" still={still} motion={!reduced} title={CUP.title} />
 
-        <Chapter id={DUSK.id} className="chapter-dusk" still={still} motion={!reduced} title={DUSK.title} line={DUSK.line} />
+        <Chapter id={DUSK.id} className="chapter-dusk" still={still} motion={!reduced} title={DUSK.title} />
 
-        <Chapter id={WINDOW.id} className="chapter-window" still={still} motion={!reduced} title={WINDOW.title} line={WINDOW.line}>
+        <Chapter id={WINDOW.id} className="chapter-window" still={still} motion={!reduced} title={WINDOW.title}>
           <p className="chapter-note">Drawn by hand in a single pour, and nobody asking you to leave.</p>
         </Chapter>
 
-        <Chapter id={LAST_CUP.id} className="chapter-last" still={still} motion={!reduced} title={LAST_CUP.title} line={LAST_CUP.line}>
+        <Chapter id={LAST_CUP.id} className="chapter-last" still={still} motion={!reduced} title={LAST_CUP.title}>
           <OpeningTime className="landing-hours" />
           <nav aria-label="Where next" className="landing-next">
             <Link to="/menu" className={buttonClasses('primary')}>

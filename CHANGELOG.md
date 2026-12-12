@@ -6,6 +6,19 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-12
+
+A minor release: the landing's lines move the way they read.
+
+### Changed
+
+- Each landing line is now set and moved the way its words read, instead of every headline rising
+  the same way. The light goes out and the sign comes on; the lamp warms, the cup settles on its
+  saucer and the night stretches out; the milk falls from high and "blooms" opens out through the
+  crema; the rosetta's leaves sway in one at a time; the café goes out word by word and the last
+  cup drifts in slowly. Chapters 2 to 5 move with the scroll. With reduced motion each line shows
+  its finished design, still, and every line is still read as one plain sentence.
+
 ## [1.2.0] - 2026-12-12
 
 A minor release: night only, a tighter landing, and type that moves.
@@ -308,7 +321,8 @@ its database on Neon.
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
 
-[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/rehrabbi/umbrista/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/rehrabbi/umbrista/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/rehrabbi/umbrista/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/rehrabbi/umbrista/compare/v1.0.1...v1.1.0

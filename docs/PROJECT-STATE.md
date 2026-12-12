@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.2.0 is being released: night only, the chapters tightened, and type that rises; one nightly run is left).
+Last updated: 2026-12-12 (v1.3.0 is being released: lines that move the way they read; one nightly run is left).
 
 ## 1. Current stage
 
@@ -901,7 +901,20 @@ canvas (`src/sequence/`).
      too. The chapter numbers are gone, the journey's chapters are 62svh while the film plays (a
      screen of bare navy sat between headlines), and the type moves: chapter headlines rise letter
      by letter as they arrive (`KineticTitle`, as the hero's title), and so does every page's
-     plain-text `PageHeading`.
+     plain-text `PageHeading`. **Live** (release pull request #59, merge commit `e2b4c2a`),
+     checked on production: night navy at any hour, no switch, no numbers, the next headline in
+     view, letters rising; all twelve routes answer 200. Tagged `v1.2.0` at `e2b4c2a` and
+     published as the latest GitHub release.
+   - **v1.3.0, on the owner's word (2026-12-12), pull request #61**: the owner found every
+     headline rising the same way uncreative, so each landing line is designed and moved the way
+     its words read (approved from a standalone preview first). `landing/ChapterLines.tsx` draws
+     each line (the sentence stays visually hidden text, the drawing is `aria-hidden`, and a test
+     checks the drawing still spells each `CHAPTERS` line); `landing/ChapterLines.css` moves it.
+     The hero plays once on load (the light goes out, the sign comes on); chapters 2 to 5 follow
+     the scroll through `--p`, which `landing/lineProgress.ts` keeps at 0..1 as the headline
+     climbs to 35% of the screen (default 1, so reduced motion shows the finished design).
+     `KineticTitle` stays for the other pages' headings. Checked locally at 1440x860 and a
+     390x844 phone; not yet on production.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
