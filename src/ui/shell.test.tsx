@@ -79,6 +79,9 @@ describe('Nav', () => {
     const button = screen.getByRole('button', { name: 'Menu' })
     await userEvent.tab()
     await userEvent.tab()
+    // The night's sound comes between the logo and the menu, where it is drawn.
+    expect(screen.getByRole('button', { name: 'Night sounds' })).toHaveFocus()
+    await userEvent.tab()
     expect(button).toHaveFocus()
     await userEvent.keyboard('{Enter}')
     expect(button).toHaveAttribute('aria-expanded', 'true')
