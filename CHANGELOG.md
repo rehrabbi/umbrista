@@ -13,6 +13,10 @@ All notable changes to Umbrista are recorded here. The format follows
   there while the part's words scroll up over it. On Visit, the hill street stays behind the
   Night Line's tram and the ways here. On the landing, the cup now stands in a place: the street
   at dusk around it for the pour, the rain for the rosetta, kept clear of the cup itself.
+- Depth that follows you. On a computer the scenes shift in layers with the mouse: the
+  photographs far back, the big outlined words, the cup, and the beans and props nearest, each
+  moving its own distance. On a phone, tilting it does the same where the phone allows. The words
+  to read never move, and with reduced motion none of it happens.
 
 ### Removed
 

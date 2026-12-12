@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { useLocation } from 'react-router'
 import { CartProvider } from '../cart/CartProvider'
+import { useDepth } from '../scene/useDepth'
 import { useSmoothScroll } from '../scroll/useSmoothScroll'
 import { Nav } from '../ui/Nav'
 import { SkipLink } from '../ui/SkipLink'
@@ -27,6 +28,8 @@ export function App() {
   useScrollToTop()
   const { pathname } = useLocation()
   const footerMay = useAfterLoad()
+  // The scenes' depth follows the visitor's mouse or tilt, from after the page has loaded.
+  useDepth(footerMay)
 
   return (
     <RouteFocusProvider value={routeFocus}>
