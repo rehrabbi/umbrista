@@ -32,8 +32,18 @@ type Vars = CSSProperties & Record<`--${string}`, string | number>
  * The craft in four numbers, each counted up as it arrives (Story.css). The number is drawn for the
  * eye; what is read out is the sentence beside it.
  */
-const FACTS: readonly { to: number; unit?: string; spoken: string; label: string }[] = [
-  { to: 28, unit: 's', spoken: 'About 28 seconds', label: 'to pull the house double' },
+const FACTS: readonly {
+  to: number
+  unit?: string
+  spoken: string
+  label: string
+}[] = [
+  {
+    to: 28,
+    unit: 's',
+    spoken: 'About 28 seconds',
+    label: 'to pull the house double',
+  },
   { to: 9, spoken: 'Nine', label: 'drinks on the menu' },
   { to: 3, spoken: 'Three', label: 'night snacks beside them' },
   { to: 3, unit: ':00', spoken: 'At 03:00', label: 'the lamps go out' },
@@ -51,31 +61,40 @@ const BEANS: readonly Bean[] = [
   [10, 84, 0.8, -90, 1.6],
 ]
 
-/** One part of the story, named by its heading. */
-function Part({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * One part of the story, played as a scene: a photograph fills the screen and stays there, pinned,
+ * while the part's words scroll up over it; then the next scene takes over. The photograph's top
+ * and bottom fade into the night, so it is never a box, and a word in the lamp's orange slides
+ * across it, for the eye. With motion allowed the photograph pushes in slowly as the scene plays
+ * and the words rise into place (Story.css); with reduced motion it simply stays still behind them.
+ */
+function Scene({
+  title,
+  word,
+  photo,
+  children,
+}: {
+  title: string
+  word: string
+  photo: ReactNode
+  children: ReactNode
+}) {
   const headingId = useId()
   return (
-    <section aria-labelledby={headingId} className="story-part">
-      <h2 id={headingId} className="story-heading">
-        {title}
-      </h2>
-      {children}
+    <section aria-labelledby={headingId} className="story-scene">
+      <div className="story-set">
+        {photo}
+        <span className="story-set-word" aria-hidden="true">
+          {word}
+        </span>
+      </div>
+      <div className="story-part">
+        <h2 id={headingId} className="story-heading">
+          {title}
+        </h2>
+        {children}
+      </div>
     </section>
-  )
-}
-
-/**
- * A photograph across the whole width, its top and bottom edges fading into the night: never boxed.
- * With motion allowed it drifts and settles as it passes, and a word slides across it, for the eye.
- */
-function Band({ word, children }: { word: string; children: ReactNode }) {
-  return (
-    <div className="story-band">
-      {children}
-      <span className="story-band-word" aria-hidden="true">
-        {word}
-      </span>
-    </div>
   )
 }
 
@@ -89,27 +108,39 @@ export default function Story() {
         <p className="page-lede">A coffee bar that opens when the light goes, in a city that stays up.</p>
       </div>
 
-      <Part title="Why dusk">
+      <Scene
+        title="Why dusk"
+        word="Dusk"
+        photo={
+          <Picture
+            name="street-dusk"
+            alt="A fogged hill street in Calvessa at dusk, tram rails running down it and one café window lit."
+            className="story-photo"
+          />
+        }
+      >
         <p>
-          Calvessa is a port. The fog comes in every evening and the trams run all night. For a lot of the city, the
-          day starts at dusk: ferry crews, nurses on the night shift, bakers, students, and the people who simply
-          think better in the dark.
+          Calvessa is a port. The fog comes in every evening and the trams run all night. For a lot of the city, the day
+          starts at dusk: ferry crews, nurses on the night shift, bakers, students, and the people who simply think
+          better in the dark.
         </p>
         <p>
           The cafés were closing just as they woke up. So we open at sunset and close at three. The hour moves with the
           year, and so do we.
         </p>
-      </Part>
+      </Scene>
 
-      <Band word="Dusk">
-        <Picture
-          name="street-dusk"
-          alt="A fogged hill street in Calvessa at dusk, tram rails running down it and one café window lit."
-          className="story-photo"
-        />
-      </Band>
-
-      <Part title="The people">
+      <Scene
+        title="The people"
+        word="Rain"
+        photo={
+          <Picture
+            name="rain-window"
+            alt="A cup on the café's window ledge at night under the lamp, rain on the glass and the tram rails shining in the street outside."
+            className="story-photo"
+          />
+        }
+      >
         <ul className="story-people">
           {PEOPLE.map((person) => (
             <li key={person.name} className="story-person" data-initial={person.name[0]}>
@@ -120,16 +151,22 @@ export default function Story() {
           ))}
         </ul>
         <p className="story-note">Teo, Lia and Amaro are invented, like the café. The care they take is the point.</p>
-      </Part>
+      </Scene>
 
-      <Band word="Crema">
-        <Picture name="crema-macro" alt="Crema on a fresh espresso, close up, with steam rising from it." className="story-photo" />
-      </Band>
-
-      <Part title="The craft">
+      <Scene
+        title="The craft"
+        word="Crema"
+        photo={
+          <Picture
+            name="crema-macro"
+            alt="Crema on a fresh espresso, close up, with steam rising from it."
+            className="story-photo"
+          />
+        }
+      >
         <p>
-          The house espresso is a double, pulled slowly, in about twenty-eight seconds. A ristretto stops short of it,
-          a lungo runs long through the same coffee. The milk is steamed to drinking heat and no further, so it stays
+          The house espresso is a double, pulled slowly, in about twenty-eight seconds. A ristretto stops short of it, a
+          lungo runs long through the same coffee. The milk is steamed to drinking heat and no further, so it stays
           sweet. The water comes soft from the hill.
         </p>
         <p>
@@ -151,7 +188,7 @@ export default function Story() {
             </li>
           ))}
         </ul>
-      </Part>
+      </Scene>
 
       <nav aria-label="Where next" className="story-next">
         <Link to="/menu" className={buttonClasses('primary')}>

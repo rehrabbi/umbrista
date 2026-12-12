@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { useLocation } from 'react-router'
 import { CartProvider } from '../cart/CartProvider'
+import { useDepth } from '../scene/useDepth'
 import { useSmoothScroll } from '../scroll/useSmoothScroll'
 import { Nav } from '../ui/Nav'
 import { SkipLink } from '../ui/SkipLink'
@@ -18,8 +19,6 @@ import { useScrollToTop } from './useScrollToTop'
  * loaded (useAfterLoad), never in the way of the first paint.
  */
 const Footer = lazy(() => import('../ui/Footer').then((module) => ({ default: module.Footer })))
-/* The film over every page (grain, vignette, the cut between pages) arrives the same way. */
-const Film = lazy(() => import('../ui/scene/Film').then((module) => ({ default: module.Film })))
 
 /** The site shell. It needs a router above it (BrowserRouter in main.tsx, MemoryRouter in tests). */
 export function App() {
@@ -29,6 +28,8 @@ export function App() {
   useScrollToTop()
   const { pathname } = useLocation()
   const footerMay = useAfterLoad()
+  // The scenes' depth follows the visitor's mouse or tilt, from after the page has loaded.
+  useDepth(footerMay)
 
   return (
     <RouteFocusProvider value={routeFocus}>
@@ -48,11 +49,6 @@ export function App() {
               </Suspense>
             )}
           </div>
-          {footerMay && (
-            <Suspense fallback={null}>
-              <Film />
-            </Suspense>
-          )}
           <Toaster />
         </CartProvider>
       </RouteTitleProvider>

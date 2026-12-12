@@ -6,6 +6,38 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-12
+
+A minor release: the site is immersive instead of filmic. Full-screen scenes, depth that follows
+the visitor, and night sounds replace the film look of 1.6.0.
+
+### Changed
+
+- Full-screen scenes, for a more immersive night. Story plays as three scenes: the street at
+  dusk, the rain on the window and the crema, each photograph filling the screen and staying
+  there while the part's words scroll up over it. On Visit, the hill street stays behind the
+  Night Line's tram and the ways here. On the landing, the cup now stands in a place: the street
+  at dusk around it for the pour, the rain for the rosetta, kept clear of the cup itself.
+- Depth that follows you. On a computer the scenes shift in layers with the mouse: the
+  photographs far back, the big outlined words, the cup, and the beans and props nearest, each
+  moving its own distance. On a phone, tilting it does the same where the phone allows. The words
+  to read never move, and with reduced motion none of it happens.
+
+### Added
+
+- Night sounds: a speaker in the header turns on a soundscape made in the browser, with no
+  audio files: soft rain and the low tone of the room, the espresso machine now and then, and a
+  tram bell far down the hill. The mix follows the page, with more rain on Story, the tram nearer
+  on Visit and the machine on the menu. It is off until pressed, never plays by itself, remembers
+  the choice, and goes quiet while the tab is hidden.
+
+### Removed
+
+- The film look from 1.6.0, at the owner's word: the grain (on a wide screen it covered only part
+  of the page, and its edge showed as a line jumping left and right), the vignette, the black cut
+  between pages, the headings' focus pull, the lens flares and the landing's letterbox bars. The
+  site looks as it did in 1.5.1 while a more immersive treatment is worked out.
+
 ## [1.6.0] - 2026-12-12
 
 A minor release: the site is shown like a film.
@@ -385,7 +417,8 @@ its database on Neon.
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
 
-[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/rehrabbi/umbrista/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/rehrabbi/umbrista/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/rehrabbi/umbrista/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/rehrabbi/umbrista/compare/v1.4.0...v1.5.0

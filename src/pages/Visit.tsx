@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { cafeNight, openingWindow } from '../../shared/hours'
 import { cafeClock } from '../time/OpeningTime'
 import { useNow } from '../time/useNow'
+import { Picture } from '../media/Picture'
 import { buttonClasses } from '../ui/Button'
 import { VisitArt } from '../ui/heading-art/VisitArt'
 import { PageHeading } from '../ui/PageHeading'
@@ -113,28 +114,40 @@ export default function Visit() {
 
       <CityMap />
 
-      <NightLine />
+      {/*
+       * The way here, played as a scene (owner's word, 2026-12-12: immersive): the hill street at
+       * dusk fills the screen and stays pinned while the tram rolls past and the ways scroll up
+       * over it (Visit.css). The street is for the mood; the ways say everything in words.
+       */}
+      <div className="visit-scene">
+        <div className="visit-set">
+          <Picture name="street-dusk" alt="" className="visit-photo" />
+        </div>
+        <div className="visit-scene-body">
+          <NightLine />
 
-      <Part title="Getting here">
-        <ul className="visit-ways">
-          <li>
-            By tram: the Night Line runs all night, every twenty minutes, from the ferry quay to the top of the hill.
-            Get off at Lanternas. We are twenty steps along, on the same side.
-          </li>
-          <li>
-            On foot from the ferry quay: climb the Escadinhas do Farol, the lighthouse steps, then turn right along Rua
-            das Lanternas a short way, to the lamp. About eight minutes, nearly all of it uphill.
-          </li>
-          <li>
-            By car: Rua das Lanternas is too narrow to stop in. Park on Largo da Maré, by the water, walk along to the
-            ferry quay and take the tram one stop up.
-          </li>
-          <li>
-            Step-free: the Night Line’s low-floor trams stop level with the pavement at Lanternas, and our door has no
-            step.
-          </li>
-        </ul>
-      </Part>
+          <Part title="Getting here">
+            <ul className="visit-ways">
+              <li>
+                By tram: the Night Line runs all night, every twenty minutes, from the ferry quay to the top of the
+                hill. Get off at Lanternas. We are twenty steps along, on the same side.
+              </li>
+              <li>
+                On foot from the ferry quay: climb the Escadinhas do Farol, the lighthouse steps, then turn right along
+                Rua das Lanternas a short way, to the lamp. About eight minutes, nearly all of it uphill.
+              </li>
+              <li>
+                By car: Rua das Lanternas is too narrow to stop in. Park on Largo da Maré, by the water, walk along to
+                the ferry quay and take the tram one stop up.
+              </li>
+              <li>
+                Step-free: the Night Line’s low-floor trams stop level with the pavement at Lanternas, and our door has
+                no step.
+              </li>
+            </ul>
+          </Part>
+        </div>
+      </div>
     </div>
   )
 }
