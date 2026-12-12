@@ -12,6 +12,9 @@
 }
 
 .chapter {
+  /* How far the headline's own motion has got (landing/lineProgress.ts): finished unless it is moving. */
+  --p: 1;
+
   position: relative;
   isolation: isolate;
   display: flex;
@@ -116,6 +119,8 @@
 }
 
 .landing-title {
+  /* Wide enough for the promise to sit on two rows: "we open when", then "the light goes". */
+  max-width: min(60rem, 100%);
   display: grid;
   gap: var(--space-2);
   font-size: clamp(3.25rem, 8vw, 8rem);
@@ -252,10 +257,10 @@
 }
 
 /*
- * With motion allowed, an arriving chapter's headline rises letter by letter (KineticTitle); its
- * small name rises in just ahead of it, and whatever follows the headline (a note, the hours, the
- * links onward) rises in after it. The hero's own lines do the same as the page opens, after its
- * title. A rise is short and settles; with reduced motion everything is simply there.
+ * With motion allowed, an arriving chapter's small name rises in, and whatever follows the headline
+ * (a note, the hours, the links onward) rises in after it; the headline moves in its own way
+ * (landing/ChapterLines.css). The hero's own lines do the same as the page opens. A rise is short
+ * and settles; with reduced motion everything is simply there.
  */
 @media (prefers-reduced-motion: no-preference) {
   .chapter[data-fade='in'] .chapter-mark {
