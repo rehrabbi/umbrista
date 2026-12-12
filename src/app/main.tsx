@@ -6,11 +6,15 @@ import '../styles/tokens.css'
 import '../styles/base.css'
 import { App } from './App'
 import { reloadOnStaleChunk } from './reloadOnStaleChunk'
+import { preloadPage } from './routes'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')
 
 reloadOnStaleChunk()
+
+// The opened page's code starts downloading now, before the first render asks for it.
+preloadPage(window.location.pathname)
 
 createRoot(root).render(
   <StrictMode>
