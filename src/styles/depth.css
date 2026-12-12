@@ -1,0 +1,35 @@
+/*
+ * Depth that follows the visitor (owner's word, 2026-12-12: immersive; src/scene/depth.ts sets
+ * --look-x and --look-y, -1 to 1). Each layer of a scene moves its own distance with the look, so
+ * the scene shifts like a room seen from a step aside: the photographs far back move against it,
+ * the big outlined words a little less, the cup with it, and the beans and props nearest move the
+ * most, each by its own depth. Only `transform`, which nothing else here uses, so it adds to each
+ * layer's own scroll motion, and nothing shifts. The words to read never move. With reduced
+ * motion none of it applies, and the look is never set.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .story-photo,
+  .visit-photo,
+  .cup-world-photo {
+    transform: translate3d(calc(var(--look-x, 0) * -18px), calc(var(--look-y, 0) * -12px), 0);
+  }
+
+  .ghost-word,
+  .story-set-word {
+    transform: translate3d(calc(var(--look-x, 0) * -8px), calc(var(--look-y, 0) * -6px), 0);
+  }
+
+  .cup-stage .cup-sequence {
+    transform: translate3d(calc(var(--look-x, 0) * 14px), calc(var(--look-y, 0) * 10px), 0);
+  }
+
+  .scatter-bean,
+  .prop-card,
+  .prop-bean {
+    transform: translate3d(
+      calc(var(--look-x, 0) * var(--depth, 1) * 28px),
+      calc(var(--look-y, 0) * var(--depth, 1) * 20px),
+      0
+    );
+  }
+}
