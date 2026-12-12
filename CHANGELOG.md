@@ -6,6 +6,15 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-12
+
+A patch release: every new page opens at its top.
+
+### Fixed
+
+- Every new page opens at its top. Following a link from the footer used to land you at the
+  next page's footer; back and forward still return you to where you were.
+
 ## [1.5.0] - 2026-12-12
 
 A minor release: a bolder site, with motion on every page, a moving landing and a last-call footer.
@@ -364,7 +373,8 @@ its database on Neon.
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
 
-[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/rehrabbi/umbrista/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/rehrabbi/umbrista/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/rehrabbi/umbrista/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/rehrabbi/umbrista/compare/v1.2.0...v1.3.0
