@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { CART_KEY } from '../cart/cartStore'
 import { PageHeading } from '../ui/PageHeading'
+import { GhostWord } from '../ui/scene/GhostWord'
 import './Privacy.css'
 
 const ISSUES = 'https://github.com/rehrabbi/umbrista/issues'
@@ -26,6 +27,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 export default function Privacy() {
   return (
     <div className="page privacy">
+      <GhostWord word="Kept close" place="edge" />
       <PageHeading>Privacy</PageHeading>
       <p className="page-lede">
         Umbrista is a portfolio project for an invented café. Nothing here is for sale. The forms save what you type,

@@ -157,6 +157,37 @@ describe('Footer', () => {
     )
     expect(within(footer).getByText('Designed and built by Jireh Rabbi R. Bernardo')).toBeInTheDocument()
   })
+
+  it('makes the last call: the menu, brewing, a table and the list, each named by its label alone', () => {
+    render(
+      <MemoryRouter>
+        <Footer />
+      </MemoryRouter>,
+    )
+    const call = screen.getByRole('navigation', { name: 'Last call' })
+    const links = within(call).getAllByRole('link')
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/menu', '/brew', '/reserve', '/join'])
+    expect(links.map((link) => link.querySelector('.footer-row-label')?.textContent)).toEqual([
+      'The menu',
+      'Brew your own',
+      'Reserve a table',
+      'Join the list',
+    ])
+    expect(within(call).getByRole('link', { name: /^Reserve a table/ })).toHaveAttribute('href', '/reserve')
+  })
+
+  it('spells the café’s name for the eye only, each letter with its own drip', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <Footer />
+      </MemoryRouter>,
+    )
+    const name = container.querySelector('.footer-name')!
+    expect(name).toHaveAttribute('aria-hidden', 'true')
+    expect(name.textContent).toBe('UMBRISTA')
+    const drips = [...name.querySelectorAll<HTMLElement>('.footer-name-letter')].map((letter) => letter.style.getPropertyValue('--drip'))
+    expect(new Set(drips).size).toBe(8)
+  })
 })
 
 describe('SkipLink', () => {

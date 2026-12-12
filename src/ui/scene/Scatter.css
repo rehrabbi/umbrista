@@ -1,0 +1,71 @@
+/*
+ * Beans scattered over a part of a page (Scatter.tsx). They drift with the scroll where the browser
+ * can tie motion to it, only with motion allowed; otherwise they simply lie where they are. Every
+ * move is a transform, so nothing shifts; a bean
+ * may lie outside its part (beside a form's column), and the page's main area clips it (App.css).
+ */
+.scatter {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.scatter-bean {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--size);
+  height: auto;
+  rotate: calc(var(--spin) * 0.25);
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.45));
+}
+
+.scatter-bean.is-far {
+  opacity: 0.7;
+  filter: blur(0.6px) drop-shadow(0 4px 6px rgb(0 0 0 / 0.4));
+}
+
+.scatter-body {
+  fill: #5a3522;
+}
+
+.scatter-shine {
+  fill: #8a5634;
+  opacity: 0.55;
+}
+
+.scatter-crease {
+  fill: none;
+  stroke: #25140b;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+@media (max-width: 47.99rem) {
+  .scatter-bean {
+    width: calc(var(--size) * 0.65);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .scatter-bean {
+      animation: scatter-drift linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+  }
+}
+
+@keyframes scatter-drift {
+  from {
+    translate: 0 calc(var(--depth) * 28vh);
+    rotate: calc(var(--spin) * -0.5);
+  }
+
+  to {
+    translate: 0 calc(var(--depth) * -28vh);
+    rotate: calc(var(--spin) * 0.5);
+  }
+}

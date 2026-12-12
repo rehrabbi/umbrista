@@ -80,6 +80,45 @@
 }
 
 /*
+ * A wide screen: the cup moves (cupPose.ts). Its frame is the stage's size, shifted --cup-x vw from
+ * the middle and drawn at --cup-scale, and only a pool of light around the cup shows: the frame's
+ * edges fade into the navy all round, so it can stand anywhere without a seam. The scrim follows
+ * the headline (--side): low and left while the headline is on the left, low and right while it
+ * is on the right, crossing over as the cup does. Moving it is a transform, so nothing shifts.
+ */
+@media (orientation: landscape) and (min-width: 60rem) {
+  .cup-stage .cup-sequence {
+    inset: 0;
+    translate: calc(var(--cup-x, 20) * 1vw) 0;
+    scale: var(--cup-scale, 1);
+    -webkit-mask-image: radial-gradient(ellipse 44% 56% at 50% 52%, #000 42%, rgb(0 0 0 / 0.55) 70%, transparent 100%);
+    mask-image: radial-gradient(ellipse 44% 56% at 50% 52%, #000 42%, rgb(0 0 0 / 0.55) 70%, transparent 100%);
+  }
+
+  .cup-stage::before,
+  .cup-stage::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .cup-stage::after {
+    background:
+      linear-gradient(to top, color-mix(in srgb, var(--color-bg) 85%, transparent) 0%, transparent 45%),
+      linear-gradient(to right, color-mix(in srgb, var(--color-bg) 80%, transparent), transparent 50%);
+    opacity: calc(1 - var(--side, 0));
+  }
+
+  .cup-stage::before {
+    z-index: 1;
+    background:
+      linear-gradient(to top, color-mix(in srgb, var(--color-bg) 85%, transparent) 0%, transparent 45%),
+      linear-gradient(to left, color-mix(in srgb, var(--color-bg) 80%, transparent), transparent 50%);
+    opacity: var(--side, 0);
+  }
+}
+
+/*
  * A screen held upright: the whole film, the full width of the screen at its own 16:9 (so no bars
  * and nothing of the cup or saucer cropped), in the upper part of the screen with the headlines
  * below it. Its top and bottom edges fade into the stage's navy, so it never reads as a box; the

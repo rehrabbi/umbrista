@@ -14,7 +14,19 @@ import { Field } from '../ui/Field'
 import { PageHeading } from '../ui/PageHeading'
 import { SelectField } from '../ui/SelectField'
 import { focusFirstError, without } from './forms'
+import { LateScatter } from '../app/late'
+import { GhostWord } from '../ui/scene/GhostWord'
+import type { Bean } from '../ui/scene/Scatter'
 import './Forms.css'
+
+/** Beans behind the form, clear of the fields' middle. */
+const BEANS: readonly Bean[] = [
+  [-38, 4, 1.3, 200, 2.6],
+  [-24, 30, 0.7, -140, 1.5],
+  [-42, 58, 1.5, 160, 2.8],
+  [112, 72, 0.8, -100, 1.6],
+  [-30, 86, 1.1, 240, 2.2],
+]
 
 interface Placed {
   code: string
@@ -83,6 +95,7 @@ export default function Order() {
   if (placed) {
     return (
       <div className="page form-page">
+        <GhostWord word="It’s in" />
         <PageHeading>Order ahead</PageHeading>
         <Confirmation title="Your order is in">
           <p>
@@ -100,6 +113,7 @@ export default function Order() {
   if (lines.length === 0) {
     return (
       <div className="page form-page">
+        <GhostWord word="Empty" />
         <PageHeading>Order ahead</PageHeading>
         <p className="page-lede">
           Your order is empty. Choose something from <Link to="/menu">the menu</Link>, or <Link to="/brew">brew your own</Link>.
@@ -112,6 +126,8 @@ export default function Order() {
 
   return (
     <div className="page form-page">
+      <GhostWord word="Pick up" />
+      <LateScatter beans={BEANS} />
       <PageHeading>Order ahead</PageHeading>
       <p className="page-lede">
         Order now and pick it up tonight. Every time here is café time, Calvessa’s clock; give the bar at least{' '}

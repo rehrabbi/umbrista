@@ -173,3 +173,24 @@
     grid-row: 1;
   }
 }
+
+/*
+ * Brew moves (owner's word, 2026-12-12): the chosen method stands huge behind the cup and arrives
+ * again with each change, and beans lie around the cup's side (src/ui/scene).
+ */
+.brew-page {
+  position: relative;
+  isolation: isolate;
+}
+
+.brew-cup {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Over the cup, in the dark above the saucer, never across the form. */
+.brew-cup .ghost-behind {
+  top: 14%;
+  font-size: clamp(3.5rem, 8vw, 8rem);
+  opacity: 0.75;
+}

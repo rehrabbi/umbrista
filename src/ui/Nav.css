@@ -1,5 +1,5 @@
 /*
- * The header floats: a compact bar centred at the top of the screen, a little see-through, that
+ * The header floats: a compact, solid bar centred at the top of the screen, that
  * slides away while the visitor reads down the page and comes back as soon as they scroll up
  * (useHideOnScroll.ts). It is fixed, so every page keeps --header-space free at its top (App.css)
  * and the landing pulls its hero up under it (Landing.css). Keyboard focus inside it always shows it.
@@ -40,27 +40,14 @@
   padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
   border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--color-bg) 90%, transparent);
+  /* Solid, so nothing on the page shows through it (owner's word, 2026-12-12). */
+  background: var(--color-bg);
   box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
   pointer-events: auto;
 }
 
 .nav:has(.nav-list.is-open) {
   padding-bottom: var(--space-3);
-}
-
-/* Where the page can be blurred behind it, the bar lets more of it through. */
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .nav {
-    background: color-mix(in srgb, var(--color-bg) 62%, transparent);
-    -webkit-backdrop-filter: blur(14px) saturate(140%);
-    backdrop-filter: blur(14px) saturate(140%);
-  }
-
-  /* The open menu on a phone lies over the page's text, so it is nearly solid. */
-  .nav:has(.nav-list.is-open) {
-    background: color-mix(in srgb, var(--color-bg) 94%, transparent);
-  }
 }
 
 .nav-home {

@@ -45,6 +45,39 @@ function TonightsHours() {
   )
 }
 
+/**
+ * The Night Line's tram, rolling across the whole screen as the visitor scrolls down to the ways
+ * here, past the Lanternas stop (Visit.css). For the eye only; with reduced motion, or where the
+ * browser cannot tie motion to the scroll, it stands at the stop.
+ */
+function NightLine() {
+  return (
+    <div className="night-line" aria-hidden="true">
+      <span className="night-line-wire" />
+      <span className="night-line-stop">
+        <span className="night-line-sign">Lanternas</span>
+      </span>
+      <svg className="night-line-tram" viewBox="0 0 320 150">
+        <line x1="150" y1="4" x2="130" y2="34" className="tram-pole" />
+        <line x1="130" y1="34" x2="170" y2="34" className="tram-pole" />
+        <rect x="10" y="34" width="300" height="86" rx="14" className="tram-body" />
+        <rect x="10" y="94" width="300" height="17" className="tram-band" />
+        {[30, 90, 150, 210].map((x) => (
+          <rect key={x} x={x} y="48" width="44" height="36" rx="4" className="tram-window" />
+        ))}
+        <rect x="266" y="48" width="30" height="60" rx="4" className="tram-door" />
+        <text x="140" y="107.5" className="tram-number" textAnchor="middle">
+          NIGHT LINE
+        </text>
+        <circle cx="70" cy="128" r="14" className="tram-wheel" />
+        <circle cx="250" cy="128" r="14" className="tram-wheel" />
+        <circle cx="306" cy="104" r="5" className="tram-lamp" />
+      </svg>
+      <span className="night-line-rail" />
+    </div>
+  )
+}
+
 /** Where the café is, when it is open tonight, a map of the streets around it, and the ways there. */
 export default function Visit() {
   return (
@@ -79,6 +112,8 @@ export default function Visit() {
       </div>
 
       <CityMap />
+
+      <NightLine />
 
       <Part title="Getting here">
         <ul className="visit-ways">

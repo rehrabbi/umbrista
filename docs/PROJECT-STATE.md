@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.4.0 is being released: page headings drawn the way they read; one nightly run is left).
+Last updated: 2026-12-12 (v1.5.0 is being released: a bolder landing, a last-call footer and motion on every page; one nightly run is left).
 
 ## 1. Current stage
 
@@ -932,8 +932,48 @@ canvas (`src/sequence/`).
      motion allowed (CSS keyframes, no JavaScript); the rules outside each motion block are the
      finished design, so reduced motion shows it still. The menu board's counts come from the menu data. Order ahead, Join the
      list, the journal posts, the staff pages and the error pages keep the letter-by-letter rise.
-     Checked locally at 1440x860 and at 390x844 with reduced motion (no overflow, no animation);
-     not yet on production.
+     Checked locally at 1440x860 and at 390x844 with reduced motion (no overflow, no animation).
+     **Live** (release pull request #67, merge commit `ff65a62`), checked on production: all six
+     headings drawn, each read by its plain title with the drawing `aria-hidden`, each playing on
+     open; all twelve routes answer 200. Tagged `v1.4.0` at `ff65a62` and published as the
+     latest GitHub release.
+   - **v1.5.0, on the owner's word (2026-12-12), pull requests #69 and #70**: the owner asked for an
+     opaque nav, more happening on the landing than its lines (the cup "just stationary"), a
+     creative footer in place of the last chapter's buttons (a reel of seven footers as
+     inspiration), and everything bolder. The nav is solid (`Nav.css`, no backdrop blur). On a
+     wide landscape screen the hero cup moves: `landing/cupPose.ts` gives each chapter a spot and
+     size, gliding between them with the journey progress, written by `CupStage` as `--cup-x`,
+     `--cup-scale` and `--side`; the frame is masked to a pool of light so it can stand anywhere,
+     the scrim follows `--side`, and the pour and the last cup put their copy on the right
+     (`Landing.css`). `landing/JourneyProps.tsx` lays photographs from `public/media` and drawn
+     beans over each chapter, drifting by depth with `--pass` (a new measure in
+     `lineProgress.ts`); the photographs load only after intent, into fixed boxes, and step aside
+     on a phone or held upright. All of it only while the hero plays, so reduced motion keeps the
+     still chapters. The footer (`src/ui/Footer.tsx`) is a "Last call" nav of four large rows
+     (step-in from alternate sides and the drip of the name are scroll-driven animations, only
+     with motion allowed and where supported; elsewhere the finished design shows), and the
+     landing's "Where next" links moved into it. Checked locally at 1440x860 and 390x844: the
+     cup's four poses, no sideways overflow, a focused row filled orange.
+     To keep `/menu`'s text LCP inside its 2500 ms budget after this, the footer loads after
+     `load` and idle (`src/app/late.tsx`, `useAfterLoad`), the props load only while the hero
+     plays, and `main.tsx` starts fetching the opened route's chunk before the first render
+     (`preloadPage` in `routes.tsx`).
+   - **Then every page (owner's word, 2026-12-12: "that type of creativity in every page")**: a
+     small kit in `src/ui/scene`: `Scatter` (drawn beans drifting by depth with the scroll,
+     loaded lazily after load through `LateScatter` in `src/app/late.tsx`) and `GhostWord` (a
+     huge outlined word, `side` beside a narrow column, `edge` at a wide page's right edge,
+     `behind` across its part). Story: beans, photographs that settle with a word across them,
+     the people as tilted notes stepping in, the craft counted up in four numbers (an `@property`
+     integer animated by the scroll). Visit: the address large, the Night Line's tram crossing
+     the screen past the Lanternas stop (`NightLine` in `Visit.tsx`), the ways numbered. Journal:
+     entries numbered (oldest 01) stepping in from alternate sides, "After hours" down the edge.
+     Brew: the chosen method over the cup. Menu: "After midnight" behind the snacks. Reserve,
+     Order, Join: a word beside the form ("Tonight", "Pick up", "The list", and others once
+     done). Privacy: "Kept close". Not found: a lamp swinging over a huge 404 (no flicker, for
+     photosensitivity). Every move is a transform; scroll-driven parts sit inside
+     `@supports (animation-timeline: view())` and the reduced-motion guard. `App.css` clips
+     sideways overflow on `.shell-main`. Checked locally at 1920 wide and at 390: no sideways
+     overflow on any page.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`

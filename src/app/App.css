@@ -8,6 +8,11 @@
   flex: 1;
   /* The header floats over the page (Nav.css): its space is kept free at the top of every page. */
   padding-top: var(--header-space);
+  /*
+   * Anything drawn across the whole screen (the Night Line on Visit, a drifting prop) never makes
+   * the page scroll sideways. Clip is not a scroll container, so the landing's sticky stage holds.
+   */
+  overflow-x: clip;
 }
 
 /* Focus moves here only when the skip link is followed; the page heading is the visible target. */

@@ -1,5 +1,11 @@
 /* The privacy notice: plain text at a reading measure. */
 
+.privacy {
+  /* A word down the right edge, where the text leaves the page empty (src/ui/scene). */
+  position: relative;
+  isolation: isolate;
+}
+
 .privacy-part {
   display: grid;
   gap: var(--space-3);

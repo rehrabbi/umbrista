@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, type RefObject } from 'react'
 import { Link } from 'react-router'
+import { LateScatter } from '../app/late'
 import { DRINKS, MENU, type MenuItem } from '../../shared/menu'
 import { formatPrice, formatTotal } from '../../shared/money'
 import { useAddToOrder, useCart } from '../cart/CartProvider'
@@ -15,6 +16,7 @@ import { smoothScroller } from '../scroll/useSmoothScroll'
 import { Button } from '../ui/Button'
 import { MenuArt } from '../ui/heading-art/MenuArt'
 import { PageHeading } from '../ui/PageHeading'
+import type { Bean } from '../ui/scene/Scatter'
 import './Menu.css'
 
 const SNACKS = MENU.filter((item) => item.category === 'small-plates')
@@ -80,6 +82,15 @@ function useBarScroll(reduced: boolean, bar: RefObject<HTMLElement | null>): voi
  * turning once round as the visitor scrolls past it; then the night snacks. Every name, note and
  * price is text and every item can be added to the order, whether or not a drink's frames load.
  */
+/** Beans around the night snacks. */
+const SNACK_BEANS: readonly Bean[] = [
+  [4, 6, 1.4, 200, 2.6],
+  [90, 2, 0.7, -140, 1.5],
+  [94, 44, 1.2, 160, 2.3],
+  [2, 70, 1.5, -220, 2.8],
+  [80, 92, 0.8, 100, 1.6],
+]
+
 export default function Menu() {
   const reduced = usePrefersReducedMotion()
   const mayLoad = useScenesMayStart()
@@ -123,6 +134,10 @@ export default function Menu() {
       </section>
 
       <section aria-labelledby={snacksTitle} className="snacks">
+        <LateScatter beans={SNACK_BEANS} />
+        <span className="snacks-word" aria-hidden="true">
+          After midnight
+        </span>
         <div className="snacks-head">
           <h2 id={snacksTitle} className="snacks-title">
             Night snacks
