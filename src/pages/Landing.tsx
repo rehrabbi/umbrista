@@ -73,12 +73,28 @@ function useJourneyScroll(reduced: boolean, root: RefObject<HTMLElement | null>)
   return state
 }
 
+interface ChapterProps {
+  id: string
+  className?: string
+  /** Nothing scrubs (reduced motion, or the choreography could not load): show a still instead. */
+  still: boolean
+  /** Motion is allowed: the headline's letters rise as the chapter arrives. */
+  motion: boolean
+  /** The chapter's small name, above its headline. */
+  title: string
+  /** The headline. */
+  line: string
+  /** Anything after the headline. */
+  children?: ReactNode
+}
+
 /**
  * A chapter after the first. It fades up as it arrives, with or without reduced motion (a fade is
- * not movement); without IntersectionObserver it is simply shown. Where nothing scrubs (`still`)
- * it shows its own frame of the hero beside its headline.
+ * not movement), and with motion allowed its headline's letters rise into place one by one, as the
+ * hero's do; without IntersectionObserver it is simply shown. Where nothing scrubs (`still`) it
+ * shows its own frame of the hero beside its headline.
  */
-function Chapter({ id, className, still, children }: { id: string; className?: string; still: boolean; children: ReactNode }) {
+function Chapter({ id, className, still, motion, title, line, children }: ChapterProps) {
   const frame = still ? STILLS[id] : undefined
   const ref = useRef<HTMLElement>(null)
   const [arrived, setArrived] = useState(() => typeof IntersectionObserver === 'undefined')
@@ -105,7 +121,13 @@ function Chapter({ id, className, still, children }: { id: string; className?: s
       data-fade={arrived ? 'in' : 'waiting'}
       className={['chapter', className].filter(Boolean).join(' ')}
     >
-      {children}
+      <div className="chapter-copy">
+        <ChapterMark title={title} />
+        <h2 className="chapter-line">
+          <KineticTitle text={line} rise={motion && arrived} />
+        </h2>
+        {children}
+      </div>
       {frame && <HeroStill frame={frame.frame} alt={frame.alt} />}
     </section>
   )
@@ -137,13 +159,9 @@ function useFilmMayPlay(reduced: boolean): boolean {
   return may
 }
 
-/** A chapter's small number and name. */
-function ChapterMark({ index, title }: { index: number; title: string }) {
-  return (
-    <p className="chapter-mark">
-      <span className="chapter-number">{String(index + 1).padStart(2, '0')}</span> {title}
-    </p>
-  )
+/** A chapter's small name, above its headline. */
+function ChapterMark({ title }: { title: string }) {
+  return <p className="chapter-mark">{title}</p>
 }
 
 export function Landing() {
@@ -165,7 +183,7 @@ export function Landing() {
        */}
       <section data-chapter={CRAFT.id} className="chapter chapter-hero">
         <div className="chapter-copy hero-copy">
-          <ChapterMark index={0} title={CRAFT.title} />
+          <ChapterMark title={CRAFT.title} />
           <PageHeading className="landing-title">
             <span className="landing-name">Umbrista</span> <KineticTitle text={CRAFT.line} rise={!reduced} />
           </PageHeading>
@@ -194,48 +212,30 @@ export function Landing() {
       <div className="journey" data-motion={still ? 'still' : 'scroll'} data-journey={still ? undefined : journey}>
         {!still && <CupStage />}
 
-        <Chapter id={CUP.id} className="chapter-cup" still={still}>
-          <div className="chapter-copy">
-            <ChapterMark index={1} title={CUP.title} />
-            <h2 className="chapter-line">{CUP.line}</h2>
-          </div>
+        <Chapter id={CUP.id} className="chapter-cup" still={still} motion={!reduced} title={CUP.title} line={CUP.line} />
+
+        <Chapter id={DUSK.id} className="chapter-dusk" still={still} motion={!reduced} title={DUSK.title} line={DUSK.line} />
+
+        <Chapter id={WINDOW.id} className="chapter-window" still={still} motion={!reduced} title={WINDOW.title} line={WINDOW.line}>
+          <p className="chapter-note">Drawn by hand in a single pour, and nobody asking you to leave.</p>
         </Chapter>
 
-        <Chapter id={DUSK.id} className="chapter-dusk" still={still}>
-          <div className="chapter-copy">
-            <ChapterMark index={2} title={DUSK.title} />
-            <h2 className="chapter-line">{DUSK.line}</h2>
-          </div>
-        </Chapter>
-
-        <Chapter id={WINDOW.id} className="chapter-window" still={still}>
-          <div className="chapter-copy">
-            <ChapterMark index={3} title={WINDOW.title} />
-            <h2 className="chapter-line">{WINDOW.line}</h2>
-            <p className="chapter-note">Drawn by hand in a single pour, and nobody asking you to leave.</p>
-          </div>
-        </Chapter>
-
-        <Chapter id={LAST_CUP.id} className="chapter-last" still={still}>
-          <div className="chapter-copy">
-            <ChapterMark index={4} title={LAST_CUP.title} />
-            <h2 className="chapter-line">{LAST_CUP.line}</h2>
-            <OpeningTime className="landing-hours" />
-            <nav aria-label="Where next" className="landing-next">
-              <Link to="/menu" className={buttonClasses('primary')}>
-                The menu
-              </Link>
-              <Link to="/brew" className={buttonClasses('secondary')}>
-                Brew your own
-              </Link>
-              <Link to="/reserve" className={buttonClasses('secondary')}>
-                Reserve a table
-              </Link>
-              <Link to="/join" className={buttonClasses('secondary')}>
-                Join the list
-              </Link>
-            </nav>
-          </div>
+        <Chapter id={LAST_CUP.id} className="chapter-last" still={still} motion={!reduced} title={LAST_CUP.title} line={LAST_CUP.line}>
+          <OpeningTime className="landing-hours" />
+          <nav aria-label="Where next" className="landing-next">
+            <Link to="/menu" className={buttonClasses('primary')}>
+              The menu
+            </Link>
+            <Link to="/brew" className={buttonClasses('secondary')}>
+              Brew your own
+            </Link>
+            <Link to="/reserve" className={buttonClasses('secondary')}>
+              Reserve a table
+            </Link>
+            <Link to="/join" className={buttonClasses('secondary')}>
+              Join the list
+            </Link>
+          </nav>
         </Chapter>
       </div>
     </div>
