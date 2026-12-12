@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.5.0 is being released: a bolder landing, a last-call footer and motion on every page; one nightly run is left).
+Last updated: 2026-12-12 (v1.5.0 is live and tagged; one nightly run is left).
 
 ## 1. Current stage
 
@@ -974,6 +974,9 @@ canvas (`src/sequence/`).
      `@supports (animation-timeline: view())` and the reduced-motion guard. `App.css` clips
      sideways overflow on `.shell-main`. Checked locally at 1920 wide and at 390: no sideways
      overflow on any page.
+     **Live** (release pull request #72, merge commit `cf1bcd5`), checked on production: all
+     twelve routes answer 200 and the served bundle carries the late footer, the beans and the
+     Night Line. Tagged `v1.5.0` at `cf1bcd5` and published as the latest GitHub release.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
