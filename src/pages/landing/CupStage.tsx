@@ -1,16 +1,19 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react'
 import { useMaxWidth } from '../../media/usePrefersReducedMotion'
 import { useScenesMayStart } from '../../scene/gate'
 import { journeyProgress } from '../../scene/journey/progress'
 import { FrameSequence, PHONE_MAX_PX } from '../../sequence/FrameSequence'
 import { SEQUENCES } from '../../sequence/manifest'
 import { frameUrl } from '../../sequence/plan'
+import { Picture } from '../../media/Picture'
 import { cupPose } from './cupPose'
 import { heroProgress } from './heroProgress'
+import { WORLDS, worldWeight } from './world'
 import './CupStage.css'
 
 /** What the hero sequence shows, start to end. */
-export const HERO_ALT = 'The house espresso under the lamp; milk pours in and blooms into a rosetta; the last cup, half drunk.'
+export const HERO_ALT =
+  'The house espresso under the lamp; milk pours in and blooms into a rosetta; the last cup, half drunk.'
 
 const PORTRAIT = '(orientation: portrait)'
 
@@ -37,7 +40,10 @@ function usePortrait(): boolean {
  * the visitor shows intent (src/scene/gate.ts) the stage is its navy alone, then frame 0 as a lazy
  * still, then the frames, nearest first (FrameSequence). The stage's size is the screen's, so the
  * film arriving moves nothing. On a wide screen the cup does not keep one place: it glides to its
- * own spot and size in each chapter (cupPose.ts), and the headlines take the other side.
+ * own spot and size in each chapter (cupPose.ts), and the headlines take the other side. Around
+ * the cup, the night it stands in (world.ts): the street at dusk for the pour, the rain on the
+ * window for the rosetta, each fading in for its chapter and drifting slowly as it plays, kept
+ * clear of the cup itself. They come with the frames, after the visitor's intent, as decoration.
  */
 export function CupStage() {
   const portrait = usePortrait()
@@ -50,10 +56,15 @@ export function CupStage() {
     const element = stage.current
     if (!element) return
     const place = () => {
-      const { x, scale, side } = cupPose(journeyProgress.get())
+      const journey = journeyProgress.get()
+      const { x, scale, side } = cupPose(journey)
       element.style.setProperty('--cup-x', x.toFixed(2))
       element.style.setProperty('--cup-scale', scale.toFixed(3))
       element.style.setProperty('--side', side.toFixed(3))
+      for (const world of WORLDS) {
+        element.style.setProperty(`--world-${world.id}`, worldWeight(journey, world.middle).toFixed(3))
+        element.style.setProperty(`--drift-${world.id}`, (journey - world.middle).toFixed(3))
+      }
     }
     place()
     return journeyProgress.subscribe(place)
@@ -72,6 +83,18 @@ export function CupStage() {
           className="cup-sequence"
         />
       )}
+      {mayStart &&
+        WORLDS.map((world) => (
+          <div
+            key={world.id}
+            className="cup-world"
+            style={
+              { '--weight': `var(--world-${world.id}, 0)`, '--drift': `var(--drift-${world.id}, 0)` } as CSSProperties
+            }
+          >
+            <Picture name={world.still} alt="" className="cup-world-photo" />
+          </div>
+        ))}
     </div>
   )
 }

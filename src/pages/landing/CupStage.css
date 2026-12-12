@@ -62,6 +62,33 @@
 }
 
 /*
+ * The night around the cup (world.ts): a photograph over the whole stage, shown as its chapter
+ * plays (--weight) and dimmed into the navy, drifting sideways as the chapter passes (--drift).
+ * Its middle is cut away round the cup, so the cup keeps its pool of light and the photograph is
+ * only ever around it. Every size is the stage's, and it moves by transform, so nothing shifts.
+ */
+.cup-world {
+  position: absolute;
+  inset: 0;
+  opacity: calc(var(--weight, 0) * 0.75);
+  -webkit-mask-image: radial-gradient(ellipse 34% 48% at 70% 52%, transparent 30%, #000 100%);
+  mask-image: radial-gradient(ellipse 34% 48% at 70% 52%, transparent 30%, #000 100%);
+}
+
+.cup-world picture,
+.cup-world-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cup-world-photo {
+  object-fit: cover;
+  scale: 1.12;
+  translate: calc(var(--drift, 0) * -4vw) 0;
+}
+
+/*
  * The scrim: the stage's navy, strongest low and left under the chapter headlines, clear towards
  * the cup. The journey keeps its colours at night in both themes (Landing.css), so it stays dark.
  */
@@ -93,6 +120,21 @@
     scale: var(--cup-scale, 1);
     -webkit-mask-image: radial-gradient(ellipse 44% 56% at 50% 52%, #000 42%, rgb(0 0 0 / 0.55) 70%, transparent 100%);
     mask-image: radial-gradient(ellipse 44% 56% at 50% 52%, #000 42%, rgb(0 0 0 / 0.55) 70%, transparent 100%);
+  }
+
+  .cup-world {
+    -webkit-mask-image: radial-gradient(
+      ellipse calc(var(--cup-scale, 1) * 44%) calc(var(--cup-scale, 1) * 62%) at calc(50% + var(--cup-x, 20) * 1vw)
+        48%,
+      transparent 55%,
+      #000 100%
+    );
+    mask-image: radial-gradient(
+      ellipse calc(var(--cup-scale, 1) * 44%) calc(var(--cup-scale, 1) * 62%) at calc(50% + var(--cup-x, 20) * 1vw)
+        48%,
+      transparent 55%,
+      #000 100%
+    );
   }
 
   .cup-stage::before,
@@ -135,5 +177,11 @@
 
   .cup-stage::after {
     background: linear-gradient(to top, color-mix(in srgb, var(--color-bg) 85%, transparent) 0%, transparent 45%);
+  }
+
+  /* Upright: the world fills the screen below the film, behind the headlines, never over the cup. */
+  .cup-world {
+    -webkit-mask-image: linear-gradient(to bottom, transparent calc(4svh + 44vw), #000 calc(4svh + 66vw));
+    mask-image: linear-gradient(to bottom, transparent calc(4svh + 44vw), #000 calc(4svh + 66vw));
   }
 }
