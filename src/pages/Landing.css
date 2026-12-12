@@ -9,6 +9,11 @@
   position: relative;
   /* The hero runs up under the floating header, to the very top of the screen (Nav.css). */
   margin-top: calc(-1 * var(--header-space));
+  /*
+   * The page colour as the hero has it (light by day), kept under its own name: the journey sets
+   * --color-bg to its night navy, and the fade at its top starts from this.
+   */
+  --hero-bg: var(--color-bg);
 }
 
 .chapter {
@@ -196,6 +201,29 @@
   content: '';
   display: block;
   height: 50svh;
+}
+
+/*
+ * Where the journey rises under the hero, its top fades from the hero's colour into its night
+ * navy, so by day the light hero and the night journey do not meet at a hard line. At night the
+ * two colours are all but the same and the fade is not seen. It lies over the stage's top as the
+ * stage arrives and scrolls away with the journey's start, before the first chapter's copy.
+ */
+.journey[data-motion='scroll']::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 35svh;
+  background: linear-gradient(
+    to bottom,
+    var(--hero-bg) 0%,
+    color-mix(in srgb, var(--hero-bg) 72%, transparent) 22%,
+    color-mix(in srgb, var(--hero-bg) 38%, transparent) 48%,
+    color-mix(in srgb, var(--hero-bg) 12%, transparent) 75%,
+    transparent 100%
+  );
+  pointer-events: none;
 }
 
 /*

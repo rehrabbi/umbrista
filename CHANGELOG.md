@@ -6,6 +6,15 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-12
+
+A patch release for the landing by day.
+
+### Fixed
+
+- By day, the light hero no longer meets the night journey below it at a hard line. The top of
+  the journey fades from the hero's colour into its navy. At night nothing visible changes.
+
 ## [1.1.0] - 2026-12-12
 
 A minor release: the header floats, and the landing's film blends into the night.
@@ -280,7 +289,8 @@ its database on Neon.
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
 
-[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/rehrabbi/umbrista/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/rehrabbi/umbrista/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/rehrabbi/umbrista/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/rehrabbi/umbrista/releases/tag/v1.0.0

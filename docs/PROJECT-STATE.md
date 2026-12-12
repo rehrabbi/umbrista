@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.1.0 is live and tagged; one nightly run is left).
+Last updated: 2026-12-12 (v1.1.1 is being released: the daytime line under the hero; one nightly run is left).
 
 ## 1. Current stage
 
@@ -887,9 +887,11 @@ canvas (`src/sequence/`).
      left instead of starting at hard edges (pull request #50). **Live** (release pull request
      #52, merge commit `e72b902`), checked on production: the bar is centred, sits over the hero,
      hides on scroll down and returns on scroll up; all twelve routes answer 200. Tagged `v1.1.0`
-     at `e72b902` and published as the latest GitHub release. Still open, and older than this
-     release: by day the hero is light and the journey stays night, so the two meet at a hard
-     line under the hero.
+     at `e72b902` and published as the latest GitHub release.
+   - **v1.1.1, on the owner's word (2026-12-12)**: by day the hero is light and the journey stays
+     night, so the two met at a hard line under the hero (older than v1.1.0). The journey's top
+     now fades from the hero's colour into its navy (`src/pages/Landing.css`,
+     `.journey[data-motion='scroll']::before`); at night nothing visible changes.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
