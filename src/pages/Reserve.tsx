@@ -11,7 +11,19 @@ import { ReserveArt } from '../ui/heading-art/ReserveArt'
 import { PageHeading } from '../ui/PageHeading'
 import { SelectField } from '../ui/SelectField'
 import { focusFirstError, nightLabel, without } from './forms'
+import { LateScatter } from '../app/late'
+import { GhostWord } from '../ui/scene/GhostWord'
+import type { Bean } from '../ui/scene/Scatter'
 import './Forms.css'
+
+/** Beans behind the form, clear of the fields' middle. */
+const BEANS: readonly Bean[] = [
+  [-38, 4, 1.3, 200, 2.6],
+  [-24, 30, 0.7, -140, 1.5],
+  [-42, 58, 1.5, 160, 2.8],
+  [112, 72, 0.8, -100, 1.6],
+  [-30, 86, 1.1, 240, 2.2],
+]
 
 interface Booked {
   code: string
@@ -73,6 +85,7 @@ export default function Reserve() {
   if (booked) {
     return (
       <div className="page form-page">
+        <GhostWord word="Booked" />
         <PageHeading art={<ReserveArt />}>Reserve a table</PageHeading>
         <Confirmation title="Your table is booked">
           <p>
@@ -89,6 +102,8 @@ export default function Reserve() {
 
   return (
     <div className="page form-page">
+      <GhostWord word="Tonight" />
+      <LateScatter beans={BEANS} />
       <PageHeading art={<ReserveArt />}>Reserve a table</PageHeading>
       <p className="page-lede">
         A table for tonight or any night in the next {MAX_NIGHTS_AHEAD}, from sunset until 03:00. Every time here is café time,

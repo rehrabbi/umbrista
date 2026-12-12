@@ -9,7 +9,7 @@ import './App.css'
 import { RouteErrorBoundary } from './RouteErrorBoundary'
 import { RouteTitleProvider, useDocumentTitle } from './routeTitle'
 import { AppRoutes } from './routes'
-import { useAfterLoad } from './useAfterLoad'
+import { useAfterLoad } from './late'
 import { RouteFocusProvider, useRouteFocus } from './useRouteFocus'
 
 /*

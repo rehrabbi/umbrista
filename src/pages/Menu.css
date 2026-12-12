@@ -21,6 +21,9 @@
 }
 
 .snacks {
+  /* A word slides across behind the snacks, and beans lie around them (owner's word, 2026-12-12). */
+  position: relative;
+  isolation: isolate;
   width: 100%;
   max-width: 72rem;
   margin: 0 auto;
@@ -104,4 +107,42 @@
 
 .snack-card .btn {
   justify-self: start;
+}
+
+/* "After midnight", far larger than the screen, outlined, sliding across behind the snacks. */
+.snacks-word {
+  position: absolute;
+  top: var(--space-6);
+  left: 0;
+  z-index: -1;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(6rem, 19vw, 20rem);
+  line-height: 0.8;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--color-signal);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .snacks-word {
+      animation: snacks-slide linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+  }
+}
+
+@keyframes snacks-slide {
+  from {
+    translate: 10% 0;
+  }
+
+  to {
+    translate: -70% 0;
+  }
 }

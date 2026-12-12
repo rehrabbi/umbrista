@@ -57,3 +57,193 @@
 .visit-ways li::marker {
   color: var(--color-signal);
 }
+
+/*
+ * Visit moves (owner's word, 2026-12-12): the address is set large, the Night Line's tram rolls
+ * across the screen as the visitor scrolls, and the ways here step in from alternate sides with
+ * their numbers. The rules outside the motion block are the finished design, all that shows with
+ * reduced motion or where the browser cannot tie motion to the scroll.
+ */
+.visit-address {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2rem, 4.5vw, 3.5rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+/* The Night Line: a wire, a rail and a stop across the whole screen, and the tram on it. */
+.night-line {
+  position: relative;
+  width: 100vw;
+  height: clamp(9rem, 22vw, 15rem);
+  margin: var(--space-6) calc(50% - 50vw) 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.night-line-wire,
+.night-line-rail {
+  position: absolute;
+  inset-inline: 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--color-text) 35%, transparent);
+}
+
+.night-line-wire {
+  top: 0;
+}
+
+.night-line-rail {
+  bottom: 0;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, var(--color-shadow) 0 18px, transparent 18px 26px), var(--color-text-quiet);
+}
+
+.night-line-stop {
+  position: absolute;
+  left: 64%;
+  bottom: 0;
+  width: 4px;
+  height: 70%;
+  background: var(--color-text-quiet);
+}
+
+.night-line-sign {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.2em 0.6em;
+  background: var(--color-signal);
+  color: var(--color-on-signal);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(0.875rem, 1.4vw, 1.25rem);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.night-line-tram {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  height: 100%;
+  width: auto;
+  translate: calc(64vw - 85%) 0;
+}
+
+.tram-pole {
+  stroke: var(--color-text-quiet);
+  stroke-width: 3;
+}
+
+.tram-body {
+  fill: #e9e1d4;
+}
+
+.tram-band {
+  fill: var(--color-signal);
+}
+
+.tram-window {
+  fill: #ffc46e;
+}
+
+.tram-door {
+  fill: #c9bfae;
+}
+
+.tram-number {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 3px;
+  fill: #101a2e;
+}
+
+.tram-wheel {
+  fill: #101a2e;
+  stroke: var(--color-text-quiet);
+  stroke-width: 3;
+}
+
+.tram-lamp {
+  fill: #fff3d6;
+  filter: drop-shadow(0 0 6px #ffc46e);
+}
+
+/* The ways here: each with its number, large, stepping in from alternate sides. */
+.visit-ways {
+  counter-reset: way;
+  padding-left: 0;
+  list-style: none;
+  gap: var(--space-5);
+}
+
+.visit-ways li {
+  counter-increment: way;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  font-size: 1.125rem;
+}
+
+.visit-ways li::before {
+  content: counter(way, decimal-leading-zero);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(3rem, 7vw, 5rem);
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--color-signal);
+}
+
+.visit-ways li:nth-child(odd) {
+  --from: -1;
+}
+
+.visit-ways li:nth-child(even) {
+  --from: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .night-line-tram {
+      animation: visit-tram linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+
+    .night-line-tram .tram-wheel {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .visit-ways li {
+      animation: visit-step linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+  }
+}
+
+@keyframes visit-tram {
+  from {
+    translate: -110% 0;
+  }
+
+  to {
+    translate: 100vw 0;
+  }
+}
+
+@keyframes visit-step {
+  from {
+    translate: calc(var(--from) * 25vw) 0;
+    opacity: 0;
+  }
+}

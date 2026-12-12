@@ -1,6 +1,8 @@
-import { useId, type ReactNode } from 'react'
+import { useId, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { LateScatter } from '../app/late'
 import { Picture } from '../media/Picture'
+import type { Bean } from '../ui/scene/Scatter'
 import { buttonClasses } from '../ui/Button'
 import { StoryArt } from '../ui/heading-art/StoryArt'
 import { PageHeading } from '../ui/PageHeading'
@@ -24,6 +26,31 @@ const PEOPLE: readonly { name: string; role: string; line: string }[] = [
   },
 ]
 
+type Vars = CSSProperties & Record<`--${string}`, string | number>
+
+/**
+ * The craft in four numbers, each counted up as it arrives (Story.css). The number is drawn for the
+ * eye; what is read out is the sentence beside it.
+ */
+const FACTS: readonly { to: number; unit?: string; spoken: string; label: string }[] = [
+  { to: 28, unit: 's', spoken: 'About 28 seconds', label: 'to pull the house double' },
+  { to: 9, spoken: 'Nine', label: 'drinks on the menu' },
+  { to: 3, spoken: 'Three', label: 'night snacks beside them' },
+  { to: 3, unit: ':00', spoken: 'At 03:00', label: 'the lamps go out' },
+]
+
+/** Beans down the length of the story, clear of the reading column's middle. */
+const BEANS: readonly Bean[] = [
+  [86, 3, 1.4, 200, 2.6],
+  [70, 9, 0.6, -120, 1.4],
+  [92, 24, 1.1, -160, 2.2],
+  [4, 31, 1.6, 240, 2.8],
+  [80, 47, 0.7, 110, 1.5],
+  [6, 58, 1.2, -200, 2.3],
+  [88, 70, 1.5, 180, 2.7],
+  [10, 84, 0.8, -90, 1.6],
+]
+
 /** One part of the story, named by its heading. */
 function Part({ title, children }: { title: string; children: ReactNode }) {
   const headingId = useId()
@@ -37,15 +64,26 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** A photograph across the whole width, its top and bottom edges fading into the night: never boxed. */
-function Band({ children }: { children: ReactNode }) {
-  return <div className="story-band">{children}</div>
+/**
+ * A photograph across the whole width, its top and bottom edges fading into the night: never boxed.
+ * With motion allowed it drifts and settles as it passes, and a word slides across it, for the eye.
+ */
+function Band({ word, children }: { word: string; children: ReactNode }) {
+  return (
+    <div className="story-band">
+      {children}
+      <span className="story-band-word" aria-hidden="true">
+        {word}
+      </span>
+    </div>
+  )
 }
 
 /** Why a café opens at dusk, the people behind the counter (invented), and the craft. */
 export default function Story() {
   return (
     <div className="story">
+      <LateScatter beans={BEANS} />
       <div className="page story-intro">
         <PageHeading art={<StoryArt />}>Story</PageHeading>
         <p className="page-lede">A coffee bar that opens when the light goes, in a city that stays up.</p>
@@ -63,7 +101,7 @@ export default function Story() {
         </p>
       </Part>
 
-      <Band>
+      <Band word="Dusk">
         <Picture
           name="street-dusk"
           alt="A fogged hill street in Calvessa at dusk, tram rails running down it and one café window lit."
@@ -74,7 +112,7 @@ export default function Story() {
       <Part title="The people">
         <ul className="story-people">
           {PEOPLE.map((person) => (
-            <li key={person.name} className="story-person">
+            <li key={person.name} className="story-person" data-initial={person.name[0]}>
               <h3 className="story-name">{person.name}</h3>
               <p className="story-role">{person.role}</p>
               <p>{person.line}</p>
@@ -84,7 +122,7 @@ export default function Story() {
         <p className="story-note">Teo, Lia and Amaro are invented, like the café. The care they take is the point.</p>
       </Part>
 
-      <Band>
+      <Band word="Crema">
         <Picture name="crema-macro" alt="Crema on a fresh espresso, close up, with steam rising from it." className="story-photo" />
       </Band>
 
@@ -102,6 +140,17 @@ export default function Story() {
           The menu is short on purpose: nine drinks and three night snacks, few enough to make well at three in the
           morning.
         </p>
+        <ul className="story-facts">
+          {FACTS.map((fact) => (
+            <li key={fact.label} className="story-fact" style={{ '--to': fact.to } as Vars}>
+              <span className="story-fact-number" data-unit={fact.unit ?? ''} aria-hidden="true" />
+              <span className="story-fact-label">
+                <span className="visually-hidden">{fact.spoken} </span>
+                {fact.label}
+              </span>
+            </li>
+          ))}
+        </ul>
       </Part>
 
       <nav aria-label="Where next" className="story-next">

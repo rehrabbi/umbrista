@@ -1,0 +1,60 @@
+/*
+ * Not found (owner's word, 2026-12-12): a lamp hangs over the page and swings slowly, its light
+ * falling on a huge outlined 404. With reduced motion the lamp hangs still. Transforms only.
+ */
+.not-found {
+  position: relative;
+  isolation: isolate;
+  min-height: 70svh;
+  align-content: end;
+}
+
+.not-found-lamp {
+  position: absolute;
+  top: calc(-1 * var(--header-space, 0px));
+  right: clamp(1rem, 12vw, 14rem);
+  z-index: -1;
+  width: clamp(7rem, 16vw, 13rem);
+  height: auto;
+  overflow: visible;
+  transform-origin: 50% 0;
+}
+
+.lamp-wire {
+  stroke: var(--color-text-quiet);
+  stroke-width: 2;
+}
+
+.lamp-shade {
+  fill: var(--color-shadow);
+}
+
+.lamp-bulb {
+  fill: #fff3d6;
+  filter: drop-shadow(0 0 14px #ffc46e);
+}
+
+.not-found-number {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(9rem, 34vw, 30rem);
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 3px var(--color-signal);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .not-found-lamp {
+    animation: lamp-swing 4.5s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes lamp-swing {
+  from {
+    rotate: -9deg;
+  }
+
+  to {
+    rotate: 9deg;
+  }
+}
