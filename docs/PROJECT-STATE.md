@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.4.0 is live and tagged; a bolder landing and footer are on develop, not released; one nightly run is left).
+Last updated: 2026-12-12 (v1.5.0 is being released: a bolder landing, a last-call footer and motion on every page; one nightly run is left).
 
 ## 1. Current stage
 
@@ -937,7 +937,7 @@ canvas (`src/sequence/`).
      headings drawn, each read by its plain title with the drawing `aria-hidden`, each playing on
      open; all twelve routes answer 200. Tagged `v1.4.0` at `ff65a62` and published as the
      latest GitHub release.
-   - **Next, on `develop` and not released (owner's word, 2026-12-12)**: the owner asked for an
+   - **v1.5.0, on the owner's word (2026-12-12), pull requests #69 and #70**: the owner asked for an
      opaque nav, more happening on the landing than its lines (the cup "just stationary"), a
      creative footer in place of the last chapter's buttons (a reel of seven footers as
      inspiration), and everything bolder. The nav is solid (`Nav.css`, no backdrop blur). On a
