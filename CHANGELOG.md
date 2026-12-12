@@ -8,8 +8,10 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ### Removed
 
-- The film grain. On a wide screen it covered only part of the page, and its edge showed as a
-  line jumping left and right.
+- The film look from 1.6.0, at the owner's word: the grain (on a wide screen it covered only part
+  of the page, and its edge showed as a line jumping left and right), the vignette, the black cut
+  between pages, the headings' focus pull, the lens flares and the landing's letterbox bars. The
+  site looks as it did in 1.5.1 while a more immersive treatment is worked out.
 
 ## [1.6.0] - 2026-12-12
 
