@@ -161,8 +161,12 @@ function LastCupLine() {
       <span className="last-close">
         <Words text="We close at three." />
       </span>{' '}
-      <span className="last-calm">The last cup is</span>{' '}
-      <span className="last-calm last-rushed">never rushed.</span>
+      <span className="last-calm">
+        <Letters text="The last cup is" />
+      </span>{' '}
+      <span className="last-calm last-rushed">
+        <Letters text="never rushed." />
+      </span>
     </Line>
   )
 }

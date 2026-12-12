@@ -10,6 +10,9 @@
  * Colours: the lamp's amber (signal) and the crema are accents in display type here, on the
  * journey's navy; the dimmed words use the shadow slate (#5b6f93, 3.6:1 on the navy, which large
  * text needs only 3:1 for).
+ *
+ * Everything that follows the scroll moves by transform, opacity, filter or colour only, never by
+ * size or spacing, so the page's layout never shifts while it scrolls.
  */
 .line,
 .line-art {
@@ -185,14 +188,17 @@
   transform: scaleX(clamp(0, (var(--p) - 0.36) / 0.12, 1));
 }
 
-/* The night: hollow letters that come in one by one, the second row after the first, and stretch wider as you go. */
+/*
+ * The night: hollow letters that come in one by one, the second row after the first, and draw
+ * apart as you go, so the row stretches wider.
+ */
 [data-line='cup'] .cup-night {
   --stretch: clamp(0, (var(--p) - 0.44) / 0.52, 1);
   --row-after: 0;
 
   font-size: 0.86em;
   white-space: nowrap;
-  letter-spacing: calc(0.01em + 0.08em * var(--stretch));
+  letter-spacing: 0.01em;
   color: transparent;
   -webkit-text-stroke: 1.5px var(--color-text);
 }
@@ -203,6 +209,7 @@
 
 [data-line='cup'] .cup-night .art-letter {
   opacity: clamp(0, (var(--stretch) - var(--row-after) - var(--k) / var(--n) * 0.35) / 0.3, 1);
+  transform: translateX(calc(var(--k) * 0.08em * var(--stretch)));
 }
 
 /* ---- 3. The pour ---- */
@@ -319,16 +326,19 @@
 [data-line='last-cup'] .last-calm {
   --calm: clamp(0, (var(--p) - 0.4) / 0.58, 1);
   --calm-eased: calc(var(--calm) * var(--calm) * (3 - 2 * var(--calm)));
-  --rest: 0.01em;
 
   white-space: nowrap;
-  letter-spacing: calc(0.3em - (0.3em - var(--rest)) * var(--calm-eased));
+  letter-spacing: 0.01em;
   opacity: var(--calm-eased);
   filter: blur(calc((1 - var(--calm-eased)) * 8px));
 }
 
-[data-line='last-cup'] .last-rushed {
-  --rest: 0.1em;
+[data-line='last-cup'] .last-calm .art-letter {
+  transform: translateX(calc(var(--k) * 0.29em * (1 - var(--calm-eased))));
+}
 
+/* "Never rushed" keeps a calm, open spacing at rest. */
+[data-line='last-cup'] .last-rushed {
+  letter-spacing: 0.1em;
   color: var(--color-crema);
 }
