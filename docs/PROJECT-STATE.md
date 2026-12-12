@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.4.0 is live and tagged; one nightly run is left).
+Last updated: 2026-12-12 (v1.4.0 is live and tagged; a bolder landing and footer are on develop, not released; one nightly run is left).
 
 ## 1. Current stage
 
@@ -937,6 +937,23 @@ canvas (`src/sequence/`).
      headings drawn, each read by its plain title with the drawing `aria-hidden`, each playing on
      open; all twelve routes answer 200. Tagged `v1.4.0` at `ff65a62` and published as the
      latest GitHub release.
+   - **Next, on `develop` and not released (owner's word, 2026-12-12)**: the owner asked for an
+     opaque nav, more happening on the landing than its lines (the cup "just stationary"), a
+     creative footer in place of the last chapter's buttons (a reel of seven footers as
+     inspiration), and everything bolder. The nav is solid (`Nav.css`, no backdrop blur). On a
+     wide landscape screen the hero cup moves: `landing/cupPose.ts` gives each chapter a spot and
+     size, gliding between them with the journey progress, written by `CupStage` as `--cup-x`,
+     `--cup-scale` and `--side`; the frame is masked to a pool of light so it can stand anywhere,
+     the scrim follows `--side`, and the pour and the last cup put their copy on the right
+     (`Landing.css`). `landing/JourneyProps.tsx` lays photographs from `public/media` and drawn
+     beans over each chapter, drifting by depth with `--pass` (a new measure in
+     `lineProgress.ts`); the photographs load only after intent, into fixed boxes, and step aside
+     on a phone or held upright. All of it only while the hero plays, so reduced motion keeps the
+     still chapters. The footer (`src/ui/Footer.tsx`) is a "Last call" nav of four large rows
+     (step-in from alternate sides and the drip of the name are scroll-driven animations, only
+     with motion allowed and where supported; elsewhere the finished design shows), and the
+     landing's "Where next" links moved into it. Checked locally at 1440x860 and 390x844: the
+     cup's four poses, no sideways overflow, a focused row filled orange.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`

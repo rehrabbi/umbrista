@@ -1,9 +1,11 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useMaxWidth } from '../../media/usePrefersReducedMotion'
 import { useScenesMayStart } from '../../scene/gate'
+import { journeyProgress } from '../../scene/journey/progress'
 import { FrameSequence, PHONE_MAX_PX } from '../../sequence/FrameSequence'
 import { SEQUENCES } from '../../sequence/manifest'
 import { frameUrl } from '../../sequence/plan'
+import { cupPose } from './cupPose'
 import { heroProgress } from './heroProgress'
 import './CupStage.css'
 
@@ -34,13 +36,31 @@ function usePortrait(): boolean {
  * screen held upright shows the whole film at its own 16:9, so nothing is cropped off the cup. Nothing of it loads with the page: until
  * the visitor shows intent (src/scene/gate.ts) the stage is its navy alone, then frame 0 as a lazy
  * still, then the frames, nearest first (FrameSequence). The stage's size is the screen's, so the
- * film arriving moves nothing.
+ * film arriving moves nothing. On a wide screen the cup does not keep one place: it glides to its
+ * own spot and size in each chapter (cupPose.ts), and the headlines take the other side.
  */
 export function CupStage() {
   const portrait = usePortrait()
   const mayStart = useScenesMayStart()
+  const stage = useRef<HTMLDivElement>(null)
+
+  // Where the cup stands (cupPose.ts), written straight to the stage so a scroll frame re-renders
+  // nothing; only a wide screen reads it (CupStage.css).
+  useEffect(() => {
+    const element = stage.current
+    if (!element) return
+    const place = () => {
+      const { x, scale, side } = cupPose(journeyProgress.get())
+      element.style.setProperty('--cup-x', x.toFixed(2))
+      element.style.setProperty('--cup-scale', scale.toFixed(3))
+      element.style.setProperty('--side', side.toFixed(3))
+    }
+    place()
+    return journeyProgress.subscribe(place)
+  }, [])
+
   return (
-    <div className="cup-stage">
+    <div ref={stage} className="cup-stage">
       {mayStart && (
         <FrameSequence
           id="hero"

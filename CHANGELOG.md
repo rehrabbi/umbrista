@@ -6,6 +6,18 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The navigation bar is solid, so nothing on the page shows through it.
+- The landing's journey moves more: on a wide screen the cup crosses the screen from chapter to
+  chapter, a new spot and size each time, with the headline on the other side, and photographs
+  (the crema, the street at dusk, the rain on the window, the three small things) and coffee
+  beans drift past at different depths as the page scrolls.
+- The footer is now a last call on every page: the menu, brewing your own, a table and the list
+  as four large rows that step in from alternate sides and fill with the lamp's orange when
+  pointed at, then the small print, and the café's name across the whole width, its letters
+  dripping down as the page ends. The buttons at the end of the landing moved into it.
+
 ## [1.4.0] - 2026-12-12
 
 A minor release: six page headings drawn the way their pages read.

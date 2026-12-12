@@ -13,7 +13,7 @@ describe('App', () => {
     expect(screen.getByRole('link', { name: 'Skip to the content' })).toBeInTheDocument()
     expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument()
     expect(screen.getByRole('main')).toBeInTheDocument()
-    expect(screen.getByRole('contentinfo')).toBeInTheDocument()
+    expect(await screen.findByRole('contentinfo')).toBeInTheDocument()
     expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
     expect(document.title).toContain('Umbrista')
   })

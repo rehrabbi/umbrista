@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Link } from 'react-router'
 import { Picture } from '../media/Picture'
 import { VideoLoop } from '../media/VideoLoop'
@@ -13,6 +13,9 @@ import { ChapterLine, HeroLine } from './landing/ChapterLines'
 import { CupStage, HeroStill } from './landing/CupStage'
 import { useLineProgress } from './landing/lineProgress'
 import './Landing.css'
+
+/** The props that drift past the chapters: only while the hero plays, so their code comes with it. */
+const JourneyProps = lazy(() => import('./landing/JourneyProps').then((module) => ({ default: module.JourneyProps })))
 
 const chapter = (id: string) => CHAPTERS[chapterIndex(id)]!
 const CRAFT = chapter('craft')
@@ -81,6 +84,8 @@ interface ChapterProps {
   still: boolean
   /** Motion is allowed: the headline moves with the scroll, the way its words read (ChapterLines). */
   motion: boolean
+  /** The hero is playing on its stage: things drift past the chapter (JourneyProps). */
+  playing?: boolean
   /** The chapter's small name, above its headline. */
   title: string
   /** Anything after the headline. */
@@ -92,9 +97,10 @@ interface ChapterProps {
  * not movement); without IntersectionObserver it is simply shown. Its headline is drawn the way its
  * words read (ChapterLines), and with motion allowed it moves as the visitor scrolls it up the
  * screen; with reduced motion it shows its finished design. Where nothing scrubs (`still`) it shows
- * its own frame of the hero beside its headline.
+ * its own frame of the hero beside its headline; while the hero plays, its props drift past
+ * (JourneyProps).
  */
-function Chapter({ id, className, still, motion, title, children }: ChapterProps) {
+function Chapter({ id, className, still, motion, playing = false, title, children }: ChapterProps) {
   const frame = still ? STILLS[id] : undefined
   const ref = useRef<HTMLElement>(null)
   const [arrived, setArrived] = useState(() => typeof IntersectionObserver === 'undefined')
@@ -122,6 +128,11 @@ function Chapter({ id, className, still, motion, title, children }: ChapterProps
       data-fade={arrived ? 'in' : 'waiting'}
       className={['chapter', className].filter(Boolean).join(' ')}
     >
+      {playing && (
+        <Suspense fallback={null}>
+          <JourneyProps chapter={id} />
+        </Suspense>
+      )}
       <div className="chapter-copy">
         <ChapterMark title={title} />
         <h2 className="chapter-line">
@@ -172,6 +183,8 @@ export function Landing() {
   // Chapters as stills: reduced motion, or the choreography could not load.
   const still = reduced || journey === 'failed'
   const filmMayPlay = useFilmMayPlay(reduced)
+  // The hero plays on its stage: the choreography has loaded and motion is allowed.
+  const playing = !still && journey === 'playing'
 
   return (
     <div ref={root} className="landing">
@@ -213,31 +226,16 @@ export function Landing() {
       <div className="journey" data-motion={still ? 'still' : 'scroll'} data-journey={still ? undefined : journey}>
         {!still && <CupStage />}
 
-        <Chapter id={CUP.id} className="chapter-cup" still={still} motion={!reduced} title={CUP.title} />
+        <Chapter id={CUP.id} playing={playing} className="chapter-cup" still={still} motion={!reduced} title={CUP.title} />
 
-        <Chapter id={DUSK.id} className="chapter-dusk" still={still} motion={!reduced} title={DUSK.title} />
+        <Chapter id={DUSK.id} playing={playing} className="chapter-dusk" still={still} motion={!reduced} title={DUSK.title} />
 
-        <Chapter id={WINDOW.id} className="chapter-window" still={still} motion={!reduced} title={WINDOW.title}>
+        <Chapter id={WINDOW.id} playing={playing} className="chapter-window" still={still} motion={!reduced} title={WINDOW.title}>
           <p className="chapter-note">Drawn by hand in a single pour, and nobody asking you to leave.</p>
         </Chapter>
 
-        <Chapter id={LAST_CUP.id} className="chapter-last" still={still} motion={!reduced} title={LAST_CUP.title}>
-          <OpeningTime className="landing-hours" />
-          <nav aria-label="Where next" className="landing-next">
-            <Link to="/menu" className={buttonClasses('primary')}>
-              The menu
-            </Link>
-            <Link to="/brew" className={buttonClasses('secondary')}>
-              Brew your own
-            </Link>
-            <Link to="/reserve" className={buttonClasses('secondary')}>
-              Reserve a table
-            </Link>
-            <Link to="/join" className={buttonClasses('secondary')}>
-              Join the list
-            </Link>
-          </nav>
-        </Chapter>
+        {/* The way on from here is the footer's last call (Footer.tsx), right after the last cup. */}
+        <Chapter id={LAST_CUP.id} playing={playing} className="chapter-last" still={still} motion={!reduced} title={LAST_CUP.title} />
       </div>
     </div>
   )

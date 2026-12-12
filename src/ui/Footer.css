@@ -1,13 +1,169 @@
+/*
+ * The footer: the last call (Footer.tsx). Its rules outside the motion block are the finished
+ * design; the motion only ties the arrival of the rows and the dripping of the name to the scroll,
+ * where the browser can (scroll-driven animations), and only with motion allowed. It clips at the
+ * screen's sides, so a row stepping in from beyond them never makes the page scroll sideways.
+ */
 .site-footer {
-  border-top: 1px solid var(--color-shadow);
+  position: relative;
+  overflow-x: clip;
+  border-top: 2px solid var(--color-signal);
+  background:
+    radial-gradient(120% 60% at 50% 100%, color-mix(in srgb, var(--color-signal) 16%, transparent), transparent 70%),
+    var(--color-bg);
 }
 
 .footer-inner {
   display: grid;
-  gap: var(--space-3);
-  max-width: 72rem;
+  gap: var(--space-6);
+  max-width: 80rem;
   margin: 0 auto;
-  padding: var(--space-6) var(--space-4);
+  padding: var(--space-8) var(--space-4) var(--space-6);
+}
+
+/* Last call, and tonight's hours beside it. */
+.footer-call {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+}
+
+.footer-call-mark {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1rem, 0.8rem + 0.8vw, 1.5rem);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--color-signal);
+}
+
+.footer-hours {
+  color: var(--color-text-quiet);
+}
+
+.footer-hours time {
+  color: var(--color-text);
+}
+
+/* The ways on: a row each, edge to edge, in the display type. */
+.footer-next {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 22%, transparent);
+}
+
+.footer-next li {
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 22%, transparent);
+}
+
+.footer-row {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'number label arrow'
+    'number note arrow';
+  align-items: center;
+  column-gap: var(--space-4);
+  padding: var(--space-3) var(--space-2);
+  color: var(--color-text);
+  text-decoration: none;
+  overflow: hidden;
+  transition: color 300ms var(--ease-settle);
+}
+
+/* The lamp's orange, filling the row from the bottom like a cup. */
+.footer-row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-signal);
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform 450ms var(--ease-settle);
+}
+
+.footer-row:hover,
+.footer-row:focus-visible {
+  color: var(--color-on-signal);
+}
+
+.footer-row:hover::before,
+.footer-row:focus-visible::before {
+  transform: none;
+}
+
+.footer-row-number {
+  grid-area: number;
+  align-self: start;
+  padding-top: 0.6em;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(0.875rem, 0.7rem + 0.5vw, 1.25rem);
+  color: var(--color-signal);
+  transition: color 300ms var(--ease-settle);
+}
+
+.footer-row-label {
+  grid-area: label;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2.5rem, 1rem + 6.5vw, 7.5rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+  transition: translate 450ms var(--ease-settle);
+}
+
+.footer-row-note {
+  grid-area: note;
+  color: var(--color-text-quiet);
+  font-size: clamp(0.9375rem, 0.85rem + 0.3vw, 1.125rem);
+  transition: color 300ms var(--ease-settle);
+}
+
+.footer-row-arrow {
+  grid-area: arrow;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(2rem, 1rem + 4vw, 5rem);
+  color: var(--color-signal);
+  transition:
+    translate 450ms var(--ease-settle),
+    rotate 450ms var(--ease-settle),
+    color 300ms var(--ease-settle);
+  rotate: -45deg;
+}
+
+.footer-row:hover :is(.footer-row-number, .footer-row-note, .footer-row-arrow),
+.footer-row:focus-visible :is(.footer-row-number, .footer-row-note, .footer-row-arrow) {
+  color: var(--color-on-signal);
+}
+
+.footer-row:hover .footer-row-label,
+.footer-row:focus-visible .footer-row-label {
+  translate: 0.25em 0;
+}
+
+.footer-row:hover .footer-row-arrow,
+.footer-row:focus-visible .footer-row-arrow {
+  rotate: 0deg;
+  translate: -0.15em 0;
+}
+
+.footer-row:focus-visible {
+  outline: 3px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+/* The small print. */
+.footer-fine {
+  display: grid;
+  gap: var(--space-3);
 }
 
 .footer-links {
@@ -32,4 +188,63 @@
 
 .footer-credit {
   font-size: 0.9375rem;
+}
+
+/*
+ * The café's name across the whole width, in the lamp's orange, each letter dripped down to its
+ * own length (--drip, from the top of the letter). A drip is a transform, so the room it takes is
+ * kept below the name from the start, and nothing shifts.
+ */
+.footer-name {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: 0 var(--space-3) calc(0.95 * 0.8em);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(4.5rem, 21vw, 24rem);
+  line-height: 0.8;
+  color: var(--color-signal);
+  user-select: none;
+}
+
+.footer-name-letter {
+  display: inline-block;
+  transform-origin: 50% 0;
+  scale: 1 var(--drip);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* The rows step in from alternate sides, the first from the left, as the footer comes up. */
+    .footer-next li {
+      animation: footer-step linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+
+    .footer-next li:nth-child(even) {
+      --from: 1;
+    }
+
+    /* The name's letters drip as the page reaches its end, each to its own length. */
+    .footer-name-letter {
+      animation: footer-drip linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 100%;
+    }
+  }
+}
+
+@keyframes footer-step {
+  from {
+    translate: calc(var(--from, -1) * 40vw) 0;
+    opacity: 0;
+  }
+}
+
+@keyframes footer-drip {
+  from {
+    scale: 1 1;
+  }
 }
