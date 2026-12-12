@@ -20,7 +20,6 @@ function declarations(selector: string): Theme {
 }
 
 const night = declarations(':root')
-const day = { ...night, ...declarations(':root[data-time="day"]') }
 
 function channel(value: number): number {
   const c = value / 255
@@ -43,16 +42,16 @@ const colour = (theme: Theme, role: string): string => {
   return value.toUpperCase()
 }
 
-/** The hex values brand.md lists for each role, as [night, day]. */
-const APPROVED: Record<string, [string, string]> = {
-  bg: ['#0D1524', '#DCE3EC'],
-  surface: ['#15203A', '#EEF2F6'],
-  text: ['#E4E8EF', '#0D1524'],
-  'text-quiet': ['#97A3B8', '#46536A'],
-  signal: ['#F4A13A', '#965000'],
-  'on-signal': ['#0D1524', '#EEF2F6'],
-  crema: ['#D3B48C', '#7E6040'],
-  shadow: ['#5B6F93', '#7D8AA2'],
+/** The hex value brand.md lists for each role. The site is night only (owner decision 2026-12-12). */
+const APPROVED: Record<string, string> = {
+  bg: '#0D1524',
+  surface: '#15203A',
+  text: '#E4E8EF',
+  'text-quiet': '#97A3B8',
+  signal: '#F4A13A',
+  'on-signal': '#0D1524',
+  crema: '#D3B48C',
+  shadow: '#5B6F93',
 }
 
 const BODY_PAIRS: [string, string][] = [
@@ -66,22 +65,17 @@ const BODY_PAIRS: [string, string][] = [
 ]
 
 describe('tokens.css', () => {
-  it.each(Object.entries(APPROVED))('%s matches the approved night and day hex values', (role, [n, d]) => {
-    expect(colour(night, role)).toBe(n)
-    expect(colour(day, role)).toBe(d)
+  it.each(Object.entries(APPROVED))('%s matches the approved hex value', (role, hex) => {
+    expect(colour(night, role)).toBe(hex)
   })
 
   it('lists every approved hex value in docs/brand.md', () => {
-    for (const [n, d] of Object.values(APPROVED)) {
-      expect(brandDoc.toUpperCase()).toContain(n)
-      expect(brandDoc.toUpperCase()).toContain(d)
+    for (const hex of Object.values(APPROVED)) {
+      expect(brandDoc.toUpperCase()).toContain(hex)
     }
   })
 
-  describe.each([
-    ['night', night],
-    ['day', day],
-  ])('%s contrast', (name, theme) => {
+  describe.each([['night', night]])('%s contrast', (name, theme) => {
     it.each(BODY_PAIRS)('%s on %s is at least 4.5:1', (fg, bg) => {
       const ratio = contrast(colour(theme, fg), colour(theme, bg))
       console.info(`${name} ${fg} on ${bg}: ${ratio.toFixed(2)}`)

@@ -1,6 +1,6 @@
 /*
  * The map of Calvessa. Drawn straight on the page, with no frame: the water fades into the night.
- * Every colour is a token, so the map follows the night and day themes. Streets are drawn at full
+ * Every colour is a token, so the map follows the theme. Streets are drawn at full
  * strength in the quiet text colour (7.17:1 on Ink, 6.00:1 on Overcast), never thinned.
  *
  * Label sizes are in the drawing's units (600 across). On a 375 px phone the drawing is 343 px wide,
@@ -94,10 +94,6 @@
   fill: var(--color-crema);
 }
 
-/* The day crema is 4.47:1 on Overcast, just under 4.5: by day the label takes Slate (6.00:1). */
-:root[data-time="day"] .map-label .map-label-tram {
-  fill: var(--color-text-quiet);
-}
 
 .map-label .map-label-minor {
   display: none;
