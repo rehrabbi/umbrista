@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.6.0 is being released: the site shown like a film; one nightly run is left).
+Last updated: 2026-12-12 (v1.6.0 is live and tagged; one nightly run is left).
 
 ## 1. Current stage
 
@@ -999,6 +999,9 @@ canvas (`src/sequence/`).
      (`drop-shadow`, since Story's test forbids `box-shadow` and `border-radius`). Reduced motion:
      still grain, no cut, no focus pull. Checked locally at a narrow window: the flare on the
      pour, the letterbox at the last cup, the cut opening Story.
+     **Live** (release pull request #80, merge commit `72815d8`), checked on production: all
+     twelve routes answer 200 and the served bundle carries the film chunk. Tagged `v1.6.0` at
+     `72815d8` and published as the latest GitHub release.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
