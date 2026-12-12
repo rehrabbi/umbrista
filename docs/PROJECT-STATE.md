@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.2.0 is live and tagged; lines that move the way they read are on develop, not released; one nightly run is left).
+Last updated: 2026-12-12 (v1.3.0 is being released: lines that move the way they read; one nightly run is left).
 
 ## 1. Current stage
 
@@ -905,7 +905,7 @@ canvas (`src/sequence/`).
      checked on production: night navy at any hour, no switch, no numbers, the next headline in
      view, letters rising; all twelve routes answer 200. Tagged `v1.2.0` at `e2b4c2a` and
      published as the latest GitHub release.
-   - **Next, on `develop` and not released (owner's word, 2026-12-12)**: the owner found every
+   - **v1.3.0, on the owner's word (2026-12-12), pull request #61**: the owner found every
      headline rising the same way uncreative, so each landing line is designed and moved the way
      its words read (approved from a standalone preview first). `landing/ChapterLines.tsx` draws
      each line (the sentence stays visually hidden text, the drawing is `aria-hidden`, and a test
