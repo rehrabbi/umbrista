@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.2.0 is being released: night only, the chapters tightened, and type that rises; one nightly run is left).
+Last updated: 2026-12-12 (v1.2.0 is live and tagged; one nightly run is left).
 
 ## 1. Current stage
 
@@ -901,7 +901,10 @@ canvas (`src/sequence/`).
      too. The chapter numbers are gone, the journey's chapters are 62svh while the film plays (a
      screen of bare navy sat between headlines), and the type moves: chapter headlines rise letter
      by letter as they arrive (`KineticTitle`, as the hero's title), and so does every page's
-     plain-text `PageHeading`.
+     plain-text `PageHeading`. **Live** (release pull request #59, merge commit `e2b4c2a`),
+     checked on production: night navy at any hour, no switch, no numbers, the next headline in
+     view, letters rising; all twelve routes answer 200. Tagged `v1.2.0` at `e2b4c2a` and
+     published as the latest GitHub release.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
