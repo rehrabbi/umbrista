@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.3.0 is being released: lines that move the way they read; one nightly run is left).
+Last updated: 2026-12-12 (v1.3.0 is live and tagged; one nightly run is left).
 
 ## 1. Current stage
 
@@ -913,8 +913,12 @@ canvas (`src/sequence/`).
      The hero plays once on load (the light goes out, the sign comes on); chapters 2 to 5 follow
      the scroll through `--p`, which `landing/lineProgress.ts` keeps at 0..1 as the headline
      climbs to 35% of the screen (default 1, so reduced motion shows the finished design).
-     `KineticTitle` stays for the other pages' headings. Checked locally at 1440x860 and a
-     390x844 phone; not yet on production.
+     `KineticTitle` stays for the other pages' headings. Everything that follows the scroll moves
+     by transform, opacity, filter or colour only (a letter-spacing stretch first failed the e2e
+     no-layout-shift check). **Live** (release pull request #63, merge commit `d32b3c3`), checked
+     on production: the sign lit, each chapter's `--p` running 0.5 to 1 as its line climbs, the
+     sentences read as text, no layout shift; all twelve routes answer 200. Tagged `v1.3.0` at
+     `d32b3c3` and published as the latest GitHub release.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
