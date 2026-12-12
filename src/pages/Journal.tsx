@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { Link } from 'react-router'
 import { POSTS, postDate } from '../content/journal'
+import { JournalArt } from '../ui/HeadingArt'
 import { PageHeading } from '../ui/PageHeading'
 import './Journal.css'
 
@@ -9,7 +10,7 @@ export default function Journal() {
   const listId = useId()
   return (
     <div className="page journal">
-      <PageHeading>Journal</PageHeading>
+      <PageHeading art={<JournalArt />}>Journal</PageHeading>
       <p className="page-lede">Notes from behind the counter, written after closing.</p>
       <h2 id={listId} className="visually-hidden">
         Journal entries

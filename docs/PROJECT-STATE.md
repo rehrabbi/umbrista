@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.3.0 is live and tagged; one nightly run is left).
+Last updated: 2026-12-12 (v1.3.0 is live and tagged; page headings drawn the way they read are on develop, not released; one nightly run is left).
 
 ## 1. Current stage
 
@@ -919,6 +919,17 @@ canvas (`src/sequence/`).
      on production: the sign lit, each chapter's `--p` running 0.5 to 1 as its line climbs, the
      sentences read as text, no layout shift; all twelve routes answer 200. Tagged `v1.3.0` at
      `d32b3c3` and published as the latest GitHub release.
+   - **Next, on `develop` and not released (owner's word, 2026-12-12)**: the owner asked for the
+     same treatment on the other pages, approved a standalone preview of six designs, and said
+     build them. `src/ui/HeadingArt.tsx` draws them (`MenuArt`, `BrewArt`, `StoryArt`, `VisitArt`,
+     `JournalArt`, `ReserveArt`), and `PageHeading` takes them as an `art` prop: the title stays
+     as visually hidden text, the drawing is `aria-hidden`, and `KineticTitle` is then skipped.
+     `src/ui/HeadingArt.css` plays each once on load, only with motion allowed (CSS keyframes, no
+     JavaScript); the rules outside the motion block are the finished designs, so reduced motion
+     shows them still. The menu board's counts come from the menu data. Order ahead, Join the
+     list, the journal posts, the staff pages and the error pages keep the letter-by-letter rise.
+     Checked locally at 1440x860 and at 390x844 with reduced motion (no overflow, no animation);
+     not yet on production.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`

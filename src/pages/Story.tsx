@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Picture } from '../media/Picture'
 import { buttonClasses } from '../ui/Button'
+import { StoryArt } from '../ui/HeadingArt'
 import { PageHeading } from '../ui/PageHeading'
 import './Story.css'
 
@@ -46,7 +47,7 @@ export default function Story() {
   return (
     <div className="story">
       <div className="page story-intro">
-        <PageHeading>Story</PageHeading>
+        <PageHeading art={<StoryArt />}>Story</PageHeading>
         <p className="page-lede">A coffee bar that opens when the light goes, in a city that stays up.</p>
       </div>
 

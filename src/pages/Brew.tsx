@@ -24,6 +24,7 @@ import { createStore, mapStore, type ReadonlyStore } from '../sequence/store'
 import { useTurn, type Turn } from '../sequence/useTurn'
 import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
+import { BrewArt } from '../ui/HeadingArt'
 import { PageHeading } from '../ui/PageHeading'
 import { toast } from '../ui/toast-store'
 import './Brew.css'
@@ -271,7 +272,7 @@ export default function Brew() {
   return (
     <div className="page brew-page">
       <header className="brew-intro">
-        <PageHeading>Brew your own</PageHeading>
+        <PageHeading art={<BrewArt />}>Brew your own</PageHeading>
         <p className="page-lede">Choose the beans, the roast, the pull and the milk, and name it if you like. The cup follows each choice.</p>
         <p className="brew-key">Prices in crowns, the money of Calvessa. Nothing here is for sale.</p>
       </header>

@@ -7,6 +7,7 @@ import { useNow } from '../time/useNow'
 import { Button } from '../ui/Button'
 import { Code, Confirmation } from '../ui/Confirmation'
 import { Field } from '../ui/Field'
+import { ReserveArt } from '../ui/HeadingArt'
 import { PageHeading } from '../ui/PageHeading'
 import { SelectField } from '../ui/SelectField'
 import { focusFirstError, nightLabel, without } from './forms'
@@ -72,7 +73,7 @@ export default function Reserve() {
   if (booked) {
     return (
       <div className="page form-page">
-        <PageHeading>Reserve a table</PageHeading>
+        <PageHeading art={<ReserveArt />}>Reserve a table</PageHeading>
         <Confirmation title="Your table is booked">
           <p>
             Your code is <Code>{booked.code}</Code>
@@ -88,7 +89,7 @@ export default function Reserve() {
 
   return (
     <div className="page form-page">
-      <PageHeading>Reserve a table</PageHeading>
+      <PageHeading art={<ReserveArt />}>Reserve a table</PageHeading>
       <p className="page-lede">
         A table for tonight or any night in the next {MAX_NIGHTS_AHEAD}, from sunset until 03:00. Every time here is café time,
         Calvessa’s clock.

@@ -4,6 +4,7 @@ import { cafeNight, openingWindow } from '../../shared/hours'
 import { cafeClock } from '../time/OpeningTime'
 import { useNow } from '../time/useNow'
 import { buttonClasses } from '../ui/Button'
+import { VisitArt } from '../ui/HeadingArt'
 import { PageHeading } from '../ui/PageHeading'
 import { CityMap } from './visit/CityMap'
 import './Visit.css'
@@ -48,7 +49,7 @@ function TonightsHours() {
 export default function Visit() {
   return (
     <div className="page visit">
-      <PageHeading>Visit</PageHeading>
+      <PageHeading art={<VisitArt />}>Visit</PageHeading>
       <p className="page-lede">Halfway up the hill from the harbour, under the orange lamp.</p>
 
       <div className="visit-facts">

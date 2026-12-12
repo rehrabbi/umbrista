@@ -1,0 +1,662 @@
+/*
+ * The drawn page headings (HeadingArt.tsx). Every rule outside the motion block is the finished
+ * design, which is all that shows with reduced motion. The motion block plays each heading once
+ * as the page opens.
+ */
+
+.heading-art {
+  display: block;
+}
+
+.heading-art .art-l {
+  display: inline-block;
+  white-space: pre;
+}
+
+/* The small lines under a heading stay readable on a phone and modest on a wide screen. */
+.board-small,
+.city-line,
+.journal-note,
+.card-mark {
+  font-size: clamp(0.8rem, 0.2em, 1.1rem);
+}
+
+/* 1. Menu: a café letterboard. */
+.menu-board {
+  display: inline-grid;
+  gap: 0.12em;
+  margin-block: 8px;
+  padding: 0.28em 0.42em 0.26em;
+  border-radius: 12px;
+  background: repeating-linear-gradient(to bottom, #1c2232 0 7px, #111522 7px 9px);
+  box-shadow:
+    inset 0 3px 10px rgb(0 0 0 / 70%),
+    0 0 0 7px #2b2118,
+    0 0 0 8px #47362a,
+    0 24px 50px rgb(0 0 0 / 55%);
+}
+
+.menu-board .art-l {
+  color: #f1ece2;
+  text-shadow: 0 0.03em 0 rgb(0 0 0 / 55%);
+  transform: translateY(var(--lift)) rotate(var(--tilt));
+}
+
+.board-word {
+  white-space: nowrap;
+}
+
+.board-small {
+  letter-spacing: 0.22em;
+  line-height: 1.3;
+}
+
+.menu-board .art-dot {
+  color: var(--color-signal);
+}
+
+/* 2. Brew your own: the letters are a cup, espresso with crema on top, then milk. */
+.brew-cup-type {
+  display: grid;
+  gap: 0.02em;
+}
+
+.brew-fill {
+  display: block;
+  width: fit-content;
+  padding-top: 0.04em;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 2px rgb(211 180 140 / 55%);
+  background-repeat: repeat-x;
+  background-size: 2.4em 2.6em;
+  background-position: 0 -0.32em;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.brew-espresso {
+  font-size: 1.5em;
+  background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20240%20260%22%20width%3D%22240%22%20height%3D%22260%22%20preserveAspectRatio%3D%22none%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220.12%22%20stop-color%3D%22%23e2b273%22/%3E%3Cstop%20offset%3D%220.2%22%20stop-color%3D%22%23b9763a%22/%3E%3Cstop%20offset%3D%220.45%22%20stop-color%3D%22%237a4520%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath%20d%3D%22M0%2C35%20C40%2C23%2080%2C23%20120%2C35%20S200%2C47%20240%2C35%20L240%2C260%20L0%2C260%20Z%22%20fill%3D%22url%28%23g%29%22/%3E%3C/svg%3E');
+}
+
+.brew-milk {
+  font-size: 0.62em;
+  letter-spacing: 0.14em;
+  -webkit-text-stroke-color: rgb(239 230 216 / 45%);
+  background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20240%20260%22%20width%3D%22240%22%20height%3D%22260%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M0%2C35%20C40%2C23%2080%2C23%20120%2C35%20S200%2C47%20240%2C35%20L240%2C260%20L0%2C260%20Z%22%20fill%3D%22%23f1e9dc%22/%3E%3Cpath%20d%3D%22M0%2C35%20C40%2C23%2080%2C23%20120%2C35%20S200%2C47%20240%2C35%22%20fill%3D%22none%22%20stroke%3D%22%23fffaf1%22%20stroke-width%3D%225%22/%3E%3C/svg%3E');
+}
+
+/* 3. Story: a skyline of letters at night, its windows lit. */
+.story-city {
+  position: relative;
+  display: inline-block;
+  font-size: 1.45em;
+  line-height: 0.86;
+  letter-spacing: 0.04em;
+}
+
+.city-base {
+  color: #1d2846;
+  -webkit-text-stroke: 1px #3f4f7c;
+}
+
+.city-lit {
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background-size: 1.32em 1.32em;
+  -webkit-background-clip: text;
+  background-clip: text;
+  pointer-events: none;
+}
+
+.city-a {
+  background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20132%20132%22%20width%3D%22132%22%20height%3D%22132%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20x%3D%22114%22%20y%3D%2270%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffe2a8%22/%3E%3Crect%20x%3D%224%22%20y%3D%2292%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23f4a13a%22/%3E%3Crect%20x%3D%2226%22%20y%3D%2248%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffe2a8%22/%3E%3Crect%20x%3D%2248%22%20y%3D%2292%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffd58f%22/%3E%3Crect%20x%3D%2226%22%20y%3D%2226%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffd58f%22/%3E%3Crect%20x%3D%224%22%20y%3D%2226%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23f4a13a%22/%3E%3Crect%20x%3D%2248%22%20y%3D%2226%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffe2a8%22/%3E%3Crect%20x%3D%224%22%20y%3D%2270%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffc46e%22/%3E%3Crect%20x%3D%224%22%20y%3D%224%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffc46e%22/%3E%3C/svg%3E');
+}
+
+.city-b {
+  background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20132%20132%22%20width%3D%22132%22%20height%3D%22132%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20x%3D%2270%22%20y%3D%22114%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffe2a8%22/%3E%3Crect%20x%3D%2292%22%20y%3D%22114%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23f4a13a%22/%3E%3Crect%20x%3D%2270%22%20y%3D%2292%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffe2a8%22/%3E%3Crect%20x%3D%2270%22%20y%3D%2270%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffc46e%22/%3E%3Crect%20x%3D%22114%22%20y%3D%2226%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23f4a13a%22/%3E%3Crect%20x%3D%2292%22%20y%3D%2226%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23f4a13a%22/%3E%3Crect%20x%3D%2292%22%20y%3D%2270%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffd58f%22/%3E%3Crect%20x%3D%2226%22%20y%3D%22114%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23f4a13a%22/%3E%3C/svg%3E');
+}
+
+.city-c {
+  background-image: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20132%20132%22%20width%3D%22132%22%20height%3D%22132%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20x%3D%2226%22%20y%3D%224%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffc46e%22/%3E%3Crect%20x%3D%22114%22%20y%3D%2248%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffc46e%22/%3E%3Crect%20x%3D%2248%22%20y%3D%224%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffc46e%22/%3E%3Crect%20x%3D%2292%22%20y%3D%224%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffe2a8%22/%3E%3Crect%20x%3D%2270%22%20y%3D%2226%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffc46e%22/%3E%3Crect%20x%3D%2248%22%20y%3D%2248%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23f4a13a%22/%3E%3Crect%20x%3D%2270%22%20y%3D%224%22%20width%3D%229%22%20height%3D%2212%22%20rx%3D%221%22%20fill%3D%22%23ffe2a8%22/%3E%3C/svg%3E');
+}
+
+.city-line {
+  display: block;
+  margin-top: 0.9em;
+  letter-spacing: 0.32em;
+  line-height: 1.3;
+  color: var(--color-text-quiet);
+}
+
+/* 4. Visit: up the hill, and the orange lamp over the S, halfway. */
+.visit-hill {
+  position: relative;
+  display: inline-block;
+  padding-top: 1.2em;
+  font-size: 1.3em;
+}
+
+.visit-hill .art-l {
+  position: relative;
+  color: color-mix(in srgb, #ffc46e calc(var(--warm) * 100%), var(--color-text));
+  text-shadow: 0 -0.08em 0.5em rgb(244 161 58 / calc(var(--warm) * 50%));
+  transform: translateY(calc(var(--i) * -0.17em));
+}
+
+.hill-street {
+  position: absolute;
+  left: -0.1em;
+  bottom: -0.1em;
+  width: calc(100% + 0.3em);
+  height: 1em;
+  overflow: visible;
+}
+
+.hill-street line {
+  stroke: var(--color-shadow);
+  stroke-width: 3;
+  stroke-dasharray: 6 9;
+  stroke-linecap: round;
+}
+
+.hill-lamp {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.2em);
+  height: 0.8em;
+  border-left: 2px solid #3b4767;
+}
+
+.lamp-bulb {
+  position: absolute;
+  left: -0.13em;
+  bottom: -0.12em;
+  width: 0.26em;
+  height: 0.2em;
+  border-radius: 0.2em 0.2em 0.06em 0.06em;
+  background: #ffcf80;
+  box-shadow:
+    0 0 0.3em 0.1em rgb(255 190 100 / 80%),
+    0 0 1.4em 0.4em rgb(244 161 58 / 45%);
+}
+
+.lamp-cone {
+  position: absolute;
+  left: -1.1em;
+  top: calc(100% + 0.1em);
+  width: 2.2em;
+  height: 1.5em;
+  background: radial-gradient(
+    ellipse 50% 100% at 50% 0,
+    rgb(255 190 100 / 55%),
+    rgb(244 161 58 / 18%) 55%,
+    transparent 75%
+  );
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%);
+  filter: blur(4px);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* 5. Journal: written in ink, a note typed beneath it after closing. */
+.journal-ink-art {
+  display: block;
+}
+
+.journal-ink {
+  width: min(100%, 6em);
+  height: auto;
+  overflow: visible;
+}
+
+.journal-ink text {
+  font-family: var(--font-display);
+  font-size: 128px;
+  font-weight: 800;
+}
+
+.journal-ink tspan {
+  fill: var(--color-text);
+  stroke: var(--color-crema);
+  stroke-width: 1.6;
+  stroke-opacity: 0;
+  stroke-dasharray: 1400;
+}
+
+.journal-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2em 0.6em;
+  width: min(100%, 50rem);
+  margin-top: 0.6em;
+  padding-top: 0.55em;
+  border-top: 1px solid #2b3858;
+  font-family: var(--font-text);
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--color-crema);
+}
+
+.note-time {
+  font-family: var(--font-display);
+  font-style: normal;
+  letter-spacing: 0.14em;
+  color: var(--color-text-quiet);
+}
+
+.note-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--color-crema);
+  translate: 0 0.15em;
+  opacity: 0;
+}
+
+/* 6. Reserve a table: the reserved card on the table, a candle beside it. */
+.reserve-table {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  margin-right: 0.8em;
+  padding-bottom: 0.25em;
+  perspective: 900px;
+  perspective-origin: 50% 20%;
+}
+
+.reserve-table::after {
+  content: '';
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 0.08em;
+  z-index: -1;
+  height: 0.22em;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 55%), transparent);
+}
+
+.reserve-card {
+  position: relative;
+  display: inline-grid;
+  justify-items: center;
+  gap: 0.1em;
+  padding: 0.3em 0.55em 0.32em;
+  border-radius: 3px;
+  background: linear-gradient(170deg, #f5eee3, #e8dcc9);
+  color: #101a2e;
+  transform-origin: 50% 100%;
+  box-shadow:
+    inset 0 0 0 0.05em #f5eee3,
+    inset 0 0 0 0.065em #c39a5e,
+    0 0.12em 0.25em rgb(0 0 0 / 35%);
+}
+
+.card-big {
+  letter-spacing: 0.04em;
+}
+
+.card-sub {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 0.38em;
+  letter-spacing: 0.3em;
+  color: #6b4e2a;
+}
+
+.card-sub::before,
+.card-sub::after {
+  content: '';
+  width: 1.6em;
+  height: 2px;
+  background: #c39a5e;
+}
+
+.card-mark {
+  margin-top: 0.3em;
+  letter-spacing: 0.5em;
+  color: #6b5638;
+}
+
+.reserve-candle {
+  position: absolute;
+  right: -0.55em;
+  bottom: 0.25em;
+  width: 0.16em;
+  height: 0.26em;
+  border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(circle at 50% 70%, #fff1c9, #f4a13a 60%, transparent 72%);
+  box-shadow: 0 0 0.5em 0.2em rgb(244 161 58 / 35%);
+}
+
+.reserve-candle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 0.07em;
+  height: 0.22em;
+  translate: -50% 0;
+  border-radius: 2px;
+  background: #e9e1d2;
+}
+
+/* The motion: each heading plays once as the page opens, only with motion allowed. */
+@media (prefers-reduced-motion: no-preference) {
+  .menu-board .art-l {
+    animation: art-press 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+    animation-delay: calc(200ms + var(--i) * 110ms);
+  }
+
+  .board-small .art-l {
+    animation-duration: 0.35s;
+    animation-delay: calc(700ms + var(--i) * 28ms);
+  }
+
+  .brew-fill {
+    animation:
+      art-rise 2.4s cubic-bezier(0.45, 0.05, 0.3, 1) 200ms both,
+      art-slosh 3.2s linear 3;
+  }
+
+  .brew-milk {
+    animation-delay: 1.6s, 0s;
+    animation-duration: 1.8s, 2.6s;
+  }
+
+  .city-base {
+    animation: art-dusk 1.8s ease-in both;
+  }
+
+  .city-lit {
+    animation: art-windows 1.1s steps(1) both;
+  }
+
+  .city-a {
+    animation-delay: 1.5s;
+  }
+
+  .city-b {
+    animation-delay: 2.3s;
+  }
+
+  .city-c {
+    animation-delay: 3s;
+  }
+
+  .city-line {
+    animation: art-fade 1s ease 3.6s both;
+  }
+
+  .visit-hill .art-l {
+    animation:
+      art-climb 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--i) * 170ms) both,
+      art-warm 0.9s ease 1.6s both;
+  }
+
+  .hill-street {
+    animation: art-draw 1s ease both;
+  }
+
+  .lamp-bulb {
+    animation: art-bulb-on 1s steps(1) 1.3s both;
+  }
+
+  .lamp-cone {
+    animation: art-cone-on 1s steps(1) 1.3s both;
+  }
+
+  .journal-ink tspan {
+    animation: art-ink 1.2s ease-in-out both;
+    animation-delay: calc(200ms + var(--i) * 190ms);
+  }
+
+  .note-words .art-l {
+    animation: art-type 90ms linear both;
+    animation-delay: calc(1.9s + var(--i) * 55ms);
+  }
+
+  .note-caret {
+    animation: art-caret 0.9s steps(1) 1.9s 4 both;
+  }
+
+  .reserve-card {
+    animation: art-stand 1.3s cubic-bezier(0.3, 1.25, 0.45, 1) 200ms both;
+  }
+
+  .reserve-table::after {
+    animation: art-shade 1.3s ease 200ms both;
+  }
+
+  .reserve-candle {
+    animation:
+      art-flame-in 0.8s ease 1.4s both,
+      art-flicker 2.6s ease-in-out 2.2s 6;
+  }
+}
+
+@keyframes art-press {
+  from {
+    transform: translateY(-0.55em) rotate(calc(var(--tilt) * 8));
+    opacity: 0;
+  }
+
+  55% {
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(var(--lift)) rotate(var(--tilt));
+    opacity: 1;
+  }
+}
+
+@keyframes art-rise {
+  from {
+    background-position-y: 1.15em;
+  }
+
+  to {
+    background-position-y: -0.32em;
+  }
+}
+
+@keyframes art-slosh {
+  to {
+    background-position-x: -2.4em;
+  }
+}
+
+@keyframes art-dusk {
+  from {
+    color: #8a7fa0;
+    -webkit-text-stroke-color: #a596b8;
+  }
+
+  45% {
+    color: #4a4e78;
+  }
+}
+
+@keyframes art-windows {
+  0% {
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  32% {
+    opacity: 0.2;
+  }
+
+  48%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes art-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes art-climb {
+  from {
+    transform: translate(-0.35em, calc(var(--i) * -0.17em + 0.25em));
+    opacity: 0;
+  }
+
+  55% {
+    transform: translate(0, calc(var(--i) * -0.17em - 0.2em));
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(calc(var(--i) * -0.17em));
+    opacity: 1;
+  }
+}
+
+@keyframes art-warm {
+  from {
+    color: var(--color-text);
+    text-shadow: none;
+  }
+}
+
+@keyframes art-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+
+  to {
+    clip-path: inset(0 -1em 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes art-bulb-on {
+  0%,
+  30%,
+  55% {
+    background: #3b4767;
+    box-shadow: none;
+  }
+
+  15%,
+  42%,
+  100% {
+    background: #ffcf80;
+    box-shadow:
+      0 0 0.3em 0.1em rgb(255 190 100 / 80%),
+      0 0 1.4em 0.4em rgb(244 161 58 / 45%);
+  }
+}
+
+@keyframes art-cone-on {
+  0%,
+  30%,
+  55% {
+    opacity: 0;
+  }
+
+  15%,
+  42%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes art-ink {
+  0% {
+    stroke-dashoffset: 1400;
+    stroke-opacity: 1;
+    fill: transparent;
+  }
+
+  70% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 1;
+    fill: transparent;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+    stroke-opacity: 0;
+    fill: var(--color-text);
+  }
+}
+
+@keyframes art-type {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes art-caret {
+  0% {
+    opacity: 1;
+  }
+
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes art-stand {
+  from {
+    transform: rotateX(86deg);
+  }
+
+  65% {
+    transform: rotateX(-9deg);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes art-shade {
+  from {
+    opacity: 0;
+    transform: scaleX(0.6);
+  }
+}
+
+@keyframes art-flame-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes art-flicker {
+  0%,
+  100% {
+    transform: none;
+  }
+
+  30% {
+    transform: scale(0.92, 1.06) rotate(-3deg);
+  }
+
+  60% {
+    transform: scale(1.04, 0.96) rotate(2deg);
+  }
+}

@@ -13,6 +13,7 @@ import { stillOf } from '../menu/stills'
 import { useScenesMayStart } from '../scene/gate'
 import { smoothScroller } from '../scroll/useSmoothScroll'
 import { Button } from '../ui/Button'
+import { MenuArt } from '../ui/HeadingArt'
 import { PageHeading } from '../ui/PageHeading'
 import './Menu.css'
 
@@ -104,7 +105,7 @@ export default function Menu() {
   return (
     <div className="menu-page">
       <header className="page menu-intro">
-        <PageHeading>Menu</PageHeading>
+        <PageHeading art={<MenuArt coffees={DRINKS.length} snacks={SNACKS.length} />}>Menu</PageHeading>
         <p className="page-lede">Nine coffees for the night, and three small things to eat beside them.</p>
         <p className="menu-key">Prices in crowns, the money of Calvessa. Nothing here is for sale.</p>
         <OrderNote />
