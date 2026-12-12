@@ -18,6 +18,14 @@ All notable changes to Umbrista are recorded here. The format follows
   moving its own distance. On a phone, tilting it does the same where the phone allows. The words
   to read never move, and with reduced motion none of it happens.
 
+### Added
+
+- Night sounds: a speaker in the header turns on a soundscape made in the browser, with no
+  audio files: soft rain and the low tone of the room, the espresso machine now and then, and a
+  tram bell far down the hill. The mix follows the page, with more rain on Story, the tram nearer
+  on Visit and the machine on the menu. It is off until pressed, never plays by itself, remembers
+  the choice, and goes quiet while the tab is hidden.
+
 ### Removed
 
 - The film look from 1.6.0, at the owner's word: the grain (on a wide screen it covered only part

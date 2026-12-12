@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router'
 import { Logo } from '../brand/Logo'
 import { buttonClasses } from './Button'
+import { SoundToggle } from './SoundToggle'
 import { useHideOnScroll } from './useHideOnScroll'
 import './Nav.css'
 
@@ -46,6 +47,8 @@ export function Nav() {
         <NavLink to="/" end className="nav-home" aria-label="Umbrista, home">
           <Logo variant="lockup" decorative className="nav-logo" />
         </NavLink>
+
+        <SoundToggle />
 
         <button
           ref={toggle}
