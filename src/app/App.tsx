@@ -11,6 +11,7 @@ import { RouteTitleProvider, useDocumentTitle } from './routeTitle'
 import { AppRoutes } from './routes'
 import { useAfterLoad } from './late'
 import { RouteFocusProvider, useRouteFocus } from './useRouteFocus'
+import { useScrollToTop } from './useScrollToTop'
 
 /*
  * The footer is below the first screen on every page, so its code arrives after the page has
@@ -23,6 +24,7 @@ export function App() {
   const routeFocus = useRouteFocus()
   const claimTitle = useDocumentTitle()
   useSmoothScroll()
+  useScrollToTop()
   const { pathname } = useLocation()
   const footerMay = useAfterLoad()
 

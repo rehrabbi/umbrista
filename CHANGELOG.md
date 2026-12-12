@@ -6,6 +6,11 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Every new page opens at its top. Following a link from the footer used to land you at the
+  next page's footer; back and forward still return you to where you were.
+
 ## [1.5.0] - 2026-12-12
 
 A minor release: a bolder site, with motion on every page, a moving landing and a last-call footer.
