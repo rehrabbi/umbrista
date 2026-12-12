@@ -18,6 +18,8 @@ import { useScrollToTop } from './useScrollToTop'
  * loaded (useAfterLoad), never in the way of the first paint.
  */
 const Footer = lazy(() => import('../ui/Footer').then((module) => ({ default: module.Footer })))
+/* The film over every page (grain, vignette, the cut between pages) arrives the same way. */
+const Film = lazy(() => import('../ui/scene/Film').then((module) => ({ default: module.Film })))
 
 /** The site shell. It needs a router above it (BrowserRouter in main.tsx, MemoryRouter in tests). */
 export function App() {
@@ -46,6 +48,11 @@ export function App() {
               </Suspense>
             )}
           </div>
+          {footerMay && (
+            <Suspense fallback={null}>
+              <Film />
+            </Suspense>
+          )}
           <Toaster />
         </CartProvider>
       </RouteTitleProvider>
