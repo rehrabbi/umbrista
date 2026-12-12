@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Picture } from '../media/Picture'
 import { buttonClasses } from '../ui/Button'
-import { StoryArt } from '../ui/HeadingArt'
+import { StoryArt } from '../ui/heading-art/StoryArt'
 import { PageHeading } from '../ui/PageHeading'
 import './Story.css'
 

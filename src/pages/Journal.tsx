@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Link } from 'react-router'
 import { POSTS, postDate } from '../content/journal'
-import { JournalArt } from '../ui/HeadingArt'
+import { JournalArt } from '../ui/heading-art/JournalArt'
 import { PageHeading } from '../ui/PageHeading'
 import './Journal.css'
 

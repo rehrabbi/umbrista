@@ -13,7 +13,7 @@ import { stillOf } from '../menu/stills'
 import { useScenesMayStart } from '../scene/gate'
 import { smoothScroller } from '../scroll/useSmoothScroll'
 import { Button } from '../ui/Button'
-import { MenuArt } from '../ui/HeadingArt'
+import { MenuArt } from '../ui/heading-art/MenuArt'
 import { PageHeading } from '../ui/PageHeading'
 import './Menu.css'
 

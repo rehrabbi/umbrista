@@ -2,8 +2,13 @@ import { render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
-import { BrewArt, JournalArt, MenuArt, ReserveArt, StoryArt, VisitArt } from './HeadingArt'
-import { PageHeading } from './PageHeading'
+import { PageHeading } from '../PageHeading'
+import { BrewArt } from './BrewArt'
+import { JournalArt } from './JournalArt'
+import { MenuArt } from './MenuArt'
+import { ReserveArt } from './ReserveArt'
+import { StoryArt } from './StoryArt'
+import { VisitArt } from './VisitArt'
 
 const ARTS: [string, ReactNode][] = [
   ['Menu', <MenuArt key="menu" coffees={9} snacks={3} />],

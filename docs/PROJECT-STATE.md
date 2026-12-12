@@ -921,12 +921,16 @@ canvas (`src/sequence/`).
      `d32b3c3` and published as the latest GitHub release.
    - **Next, on `develop` and not released (owner's word, 2026-12-12)**: the owner asked for the
      same treatment on the other pages, approved a standalone preview of six designs, and said
-     build them. `src/ui/HeadingArt.tsx` draws them (`MenuArt`, `BrewArt`, `StoryArt`, `VisitArt`,
-     `JournalArt`, `ReserveArt`), and `PageHeading` takes them as an `art` prop: the title stays
-     as visually hidden text, the drawing is `aria-hidden`, and `KineticTitle` is then skipped.
-     `src/ui/HeadingArt.css` plays each once on load, only with motion allowed (CSS keyframes, no
-     JavaScript); the rules outside the motion block are the finished designs, so reduced motion
-     shows them still. The menu board's counts come from the menu data. Order ahead, Join the
+     build them. `src/ui/heading-art/` draws them, one component and stylesheet per page
+     (`MenuArt`, `BrewArt`, `StoryArt`, `VisitArt`, `JournalArt`, `ReserveArt`), and
+     `PageHeading` takes one as an `art` prop: the title stays as visually hidden text, the
+     drawing is `aria-hidden`, and `KineticTitle` is then skipped. Each is imported only by its
+     own page so it rides in that page's bundle: a first version shipped them as one shared chunk,
+     and the extra stylesheet request put `/menu`'s LCP over the 2500 ms Lighthouse budget (2545
+     and 2513 ms). The shared pieces (`ArtLetters`, `ArtVars`, the base CSS) sit in
+     `PageHeading`, which is in the main bundle already. Each design plays once on load, only with
+     motion allowed (CSS keyframes, no JavaScript); the rules outside each motion block are the
+     finished design, so reduced motion shows it still. The menu board's counts come from the menu data. Order ahead, Join the
      list, the journal posts, the staff pages and the error pages keep the letter-by-letter rise.
      Checked locally at 1440x860 and at 390x844 with reduced motion (no overflow, no animation);
      not yet on production.
