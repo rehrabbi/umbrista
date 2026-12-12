@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.5.0 is live and tagged; one nightly run is left).
+Last updated: 2026-12-12 (v1.5.1 is being released: every new page opens at its top; one nightly run is left).
 
 ## 1. Current stage
 
@@ -977,6 +977,13 @@ canvas (`src/sequence/`).
      **Live** (release pull request #72, merge commit `cf1bcd5`), checked on production: all
      twelve routes answer 200 and the served bundle carries the late footer, the beans and the
      Night Line. Tagged `v1.5.0` at `cf1bcd5` and published as the latest GitHub release.
+   - **v1.5.1, on the owner's word (2026-12-12), pull request #74**: the owner reported that
+     changing page kept the last page's scroll, so a footer link landed on the next page's
+     footer. Nothing ever reset the scroll on a route change; the taller footer made it obvious.
+     `src/app/useScrollToTop.ts` (called in `App`) jumps to the top before paint on each change of
+     path, through Lenis when it is on; back and forward (POP) and links to a `#section` are left
+     alone. Checked locally with smooth scrolling on: footer links and leaving the landing
+     mid-journey open the next page at 0, and back returns down the page.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
