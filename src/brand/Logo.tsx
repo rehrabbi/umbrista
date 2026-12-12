@@ -15,8 +15,8 @@ export interface LogoProps {
   className?: string
 }
 
-// The fill attributes are the night colours; Logo.css overrides them from the theme tokens, so the
-// logo follows [data-time="day"] and still draws correctly if the stylesheet is missing.
+// The fill attributes are the night colours; Logo.css sets the same colours from the theme tokens,
+// so the logo still draws correctly if the stylesheet is missing.
 const NIGHT = logoColors(BRAND_COLORS.night)
 const CLASS: Record<Role, string> = { body: 'logo-body', shadow: 'logo-shadow', crema: 'logo-crema' }
 

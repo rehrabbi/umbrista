@@ -9,11 +9,6 @@
   position: relative;
   /* The hero runs up under the floating header, to the very top of the screen (Nav.css). */
   margin-top: calc(-1 * var(--header-space));
-  /*
-   * The page colour as the hero has it (light by day), kept under its own name: the journey sets
-   * --color-bg to its night navy, and the fade at its top starts from this.
-   */
-  --hero-bg: var(--color-bg);
 }
 
 .chapter {
@@ -87,13 +82,6 @@
   color: var(--color-text-quiet);
   font-size: 0.9375rem;
   letter-spacing: 0.04em;
-}
-
-.chapter-number {
-  font-family: var(--font-display);
-  font-weight: 800;
-  color: var(--color-signal);
-  letter-spacing: 0.08em;
 }
 
 .chapter-line {
@@ -203,28 +191,6 @@
   height: 50svh;
 }
 
-/*
- * Where the journey rises under the hero, its top fades from the hero's colour into its night
- * navy, so by day the light hero and the night journey do not meet at a hard line. At night the
- * two colours are all but the same and the fade is not seen. It lies over the stage's top as the
- * stage arrives and scrolls away with the journey's start, before the first chapter's copy.
- */
-.journey[data-motion='scroll']::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 1;
-  height: 35svh;
-  background: linear-gradient(
-    to bottom,
-    var(--hero-bg) 0%,
-    color-mix(in srgb, var(--hero-bg) 72%, transparent) 22%,
-    color-mix(in srgb, var(--hero-bg) 38%, transparent) 48%,
-    color-mix(in srgb, var(--hero-bg) 12%, transparent) 75%,
-    transparent 100%
-  );
-  pointer-events: none;
-}
 
 /*
  * Where nothing scrubs (reduced motion, or the choreography could not load) there is no stage:
@@ -274,6 +240,59 @@
 
 .chapter[data-fade='waiting'] {
   opacity: 0;
+}
+
+/*
+ * While the film plays, a chapter is a little under a screen tall, not a whole one, so the next
+ * headline is already coming up while the last is still on screen: no screen of bare navy between
+ * them. The film runs a little faster for it.
+ */
+.journey[data-motion='scroll'] .chapter {
+  min-height: 62svh;
+}
+
+/*
+ * With motion allowed, an arriving chapter's headline rises letter by letter (KineticTitle); its
+ * small name rises in just ahead of it, and whatever follows the headline (a note, the hours, the
+ * links onward) rises in after it. The hero's own lines do the same as the page opens, after its
+ * title. A rise is short and settles; with reduced motion everything is simply there.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .chapter[data-fade='in'] .chapter-mark {
+    animation: chapter-rise var(--dur-chapter) var(--ease-settle) both;
+  }
+
+  .chapter[data-fade='in'] .chapter-line ~ * {
+    animation: chapter-rise var(--dur-chapter) var(--ease-settle) 700ms both;
+  }
+
+  .chapter-hero .chapter-mark {
+    animation: chapter-rise var(--dur-chapter) var(--ease-settle) 100ms both;
+  }
+
+  .chapter-hero .landing-lede {
+    animation: chapter-rise var(--dur-chapter) var(--ease-settle) 650ms both;
+  }
+
+  .chapter-hero .landing-hours {
+    animation: chapter-rise var(--dur-chapter) var(--ease-settle) 750ms both;
+  }
+
+  .chapter-hero .landing-actions {
+    animation: chapter-rise var(--dur-chapter) var(--ease-settle) 850ms both;
+  }
+}
+
+@keyframes chapter-rise {
+  from {
+    transform: translateY(0.75rem);
+    opacity: 0;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
 }
 
 /*

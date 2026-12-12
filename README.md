@@ -17,7 +17,7 @@ The site sets out to show three things at once:
 
 ## Status
 
-**Version 1.1.1**, live at [umbrista.vercel.app](https://umbrista.vercel.app). The whole site is
+**Version 1.2.0**, live at [umbrista.vercel.app](https://umbrista.vercel.app). The whole site is
 built: the landing's scroll journey, the menu with its order-ahead cart, Brew-your-own, Story,
 Visit, the Journal, the privacy notice, the three forms (reserve a table, order ahead, join the
 list), staff sign-in with tonight's reservations, orders and sign-ups, a staff demo anyone can try
@@ -30,9 +30,7 @@ things stand and what comes next is in [`docs/PROJECT-STATE.md`](docs/PROJECT-ST
 
 ## Screenshots
 
-| Night, the visitor's own dusk | Day |
-| --- | --- |
-| ![The landing at night: a close-up of a cup of crema and the line "We open when the light goes."](docs/images/landing-desktop-night.jpg) | ![The same landing by day, in the light palette](docs/images/landing-desktop-day.jpg) |
+![The landing: a close-up of a cup of crema at night and the line "We open when the light goes."](docs/images/landing-desktop-night.jpg)
 
 ![The menu: Last Tram, a double espresso, with its price and an "Add to order" button beside the cup](docs/images/menu-desktop-night.jpg)
 
@@ -50,8 +48,7 @@ night" forces the night look at any hour.
 ## Brand
 
 The logo is a small cup throwing a long shadow, the *umbra* in the name. The palette is a deep
-navy night with one warm signal colour, the lamp's amber; by day the page turns light and the
-amber deepens to keep its contrast. The display face is Big Shoulders Display, set in capitals.
+navy night with one warm signal colour, the lamp's amber. The site is night only. The display face is Big Shoulders Display, set in capitals.
 Everything is in [`docs/brand.md`](docs/brand.md), and a test checks the design tokens against it,
 contrast included.
 

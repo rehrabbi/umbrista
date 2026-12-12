@@ -124,7 +124,7 @@ describe('brewLook', () => {
     expect(cremas).toContain(CREMA_DARK)
   })
 
-  it('keeps its crema ends equal to the brand’s crema tokens and docs/brand.md, so they cannot drift', () => {
+  it('keeps its crema ends equal to the brand’s crema token and docs/brand.md, so they cannot drift', () => {
     // shared/ imports nothing, so the values are written there; this reads the sources they copy.
     const tokens = readFileSync('src/styles/tokens.css', 'utf8')
     const crema = (selector: string) => {
@@ -133,7 +133,7 @@ describe('brewLook', () => {
       return /--color-crema:\s*(#[0-9a-f]{6})/i.exec(rule)?.[1]?.toLowerCase()
     }
     expect(crema(':root')).toBe(CREMA_LIGHT)
-    expect(crema(':root[data-time="day"]')).toBe(CREMA_DARK)
+    // The darkest is the retired day set's crema: no token now, but still recorded in brand.md.
     const brand = readFileSync('docs/brand.md', 'utf8')
     const row = /^\| Crema \(details only\) \| `(#[0-9A-F]{6})` \| `(#[0-9A-F]{6})` \|$/im.exec(brand)
     expect(row?.slice(1).map((hex) => hex.toLowerCase())).toEqual([CREMA_LIGHT, CREMA_DARK])

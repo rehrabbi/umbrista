@@ -6,6 +6,25 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-12
+
+A minor release: night only, a tighter landing, and type that moves.
+
+### Changed
+
+- The site is night only. The light daytime look and the "See it at night" switch are gone, so the
+  header is shorter too.
+- The landing's chapters sit closer together: the next headline comes up while the last is still
+  on screen, instead of after a screen of empty navy. The cup film runs a little faster for it.
+- The chapter numbers (01, 02 and so on) are gone; each chapter keeps its small name.
+
+### Added
+
+- Motion in the type. Each chapter headline on the landing rises into place letter by letter as it
+  arrives, with its name rising just ahead and any note or links after it; the hero's lines rise in
+  after its title. Every page's main heading rises letter by letter as the page opens. With reduced
+  motion everything is simply there.
+
 ## [1.1.1] - 2026-12-12
 
 A patch release for the landing by day.
@@ -289,7 +308,8 @@ its database on Neon.
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
 
-[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.1.1...HEAD
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/rehrabbi/umbrista/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/rehrabbi/umbrista/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/rehrabbi/umbrista/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/rehrabbi/umbrista/compare/v1.0.0...v1.0.1
