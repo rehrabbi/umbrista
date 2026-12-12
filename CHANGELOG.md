@@ -17,6 +17,18 @@ All notable changes to Umbrista are recorded here. The format follows
   as four large rows that step in from alternate sides and fill with the lamp's orange when
   pointed at, then the small print, and the café's name across the whole width, its letters
   dripping down as the page ends. The buttons at the end of the landing moved into it.
+- Every page has its own motion now. Story: beans drift down its length, the photographs settle
+  as they pass with a word sliding across them, the three people are notes pinned up at angles
+  that step in from alternate sides, and the craft is counted up in four large numbers. Visit:
+  the address is set large, the Night Line's tram rolls across the whole screen past the
+  Lanternas stop, and the ways here are numbered. Journal: each entry numbered large, stepping in
+  from alternate sides, with a word down the right edge. Brew: the chosen method stands huge over
+  the cup and changes with it. Menu: "After midnight" slides behind the night snacks. Reserve,
+  Order ahead and Join: a word standing on its end beside the form. Privacy: a word down the
+  right edge. Not found: a lamp swinging over a huge 404. With reduced motion every page keeps
+  its finished design and stands still.
+- The footer and the landing's drifting props load after the page itself, and each page's code
+  starts downloading before the first render, so the first paint comes sooner.
 
 ## [1.4.0] - 2026-12-12
 

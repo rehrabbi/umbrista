@@ -3,6 +3,9 @@
  * line, the action at the end.
  */
 .form-page {
+  /* The page's ghost word stands beside the column, and its beans behind it (src/ui/scene). */
+  position: relative;
+  isolation: isolate;
   display: grid;
   gap: var(--space-5);
   max-width: 40rem;

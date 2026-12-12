@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import { LateScatter } from '../app/late'
 import {
   BEANS,
   DEFAULT_BREW,
@@ -26,6 +27,8 @@ import { Button } from '../ui/Button'
 import { Field } from '../ui/Field'
 import { BrewArt } from '../ui/heading-art/BrewArt'
 import { PageHeading } from '../ui/PageHeading'
+import { GhostWord } from '../ui/scene/GhostWord'
+import type { Bean } from '../ui/scene/Scatter'
 import { toast } from '../ui/toast-store'
 import './Brew.css'
 
@@ -237,6 +240,15 @@ function OrderNote() {
   )
 }
 
+/** Beans around the cup's side of the page. */
+const SCATTER: readonly Bean[] = [
+  [92, 6, 1.4, 200, 2.6],
+  [56, 18, 0.7, -140, 1.5],
+  [94, 48, 1.2, 160, 2.3],
+  [60, 70, 1.5, -220, 2.8],
+  [88, 88, 0.8, 100, 1.6],
+]
+
 /**
  * Brew-your-own: a plain form (the beans, the roast, how it is pulled, the milk and, if the visitor
  * likes, a name) beside the cup, which shows the chosen milk and turns by hand. A live region says
@@ -271,6 +283,7 @@ export default function Brew() {
 
   return (
     <div className="page brew-page">
+      <LateScatter beans={SCATTER} />
       <header className="brew-intro">
         <PageHeading art={<BrewArt />}>Brew your own</PageHeading>
         <p className="page-lede">Choose the beans, the roast, the pull and the milk, and name it if you like. The cup follows each choice.</p>
@@ -279,6 +292,7 @@ export default function Brew() {
 
       <div className="brew-layout">
         <div className="brew-cup">
+          <GhostWord word={METHODS.find((method) => method.id === choice.method)?.label ?? ''} place="behind" />
           <CupTurn milk={choice.milk} />
         </div>
 
