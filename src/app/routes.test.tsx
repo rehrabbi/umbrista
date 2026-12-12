@@ -37,7 +37,8 @@ describe('routes', () => {
     renderAt(path)
     expect(await screen.findByRole('heading', { level: 1, name: h1 }, LAZY)).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(screen.getByText('Umbrista is a design project, not a real café.')).toBeInTheDocument()
+    // The footer, which carries the note, arrives once the page has loaded (App.tsx).
+    expect(await screen.findByText('Umbrista is a design project, not a real café.', {}, LAZY)).toBeInTheDocument()
     await waitFor(() => expect(document.title).toBe(title))
   }, 15_000)
 
@@ -47,7 +48,7 @@ describe('routes', () => {
     expect(screen.getByText('Wrong turn after midnight. It happens. The lamps are back this way.')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to the bar' })).toHaveAttribute('href', '/')
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    expect(screen.getByText('Umbrista is a design project, not a real café.')).toBeInTheDocument()
+    expect(await screen.findByText('Umbrista is a design project, not a real café.', {}, LAZY)).toBeInTheDocument()
     await waitFor(() => expect(document.title).toBe('Not found · Umbrista'))
   })
 

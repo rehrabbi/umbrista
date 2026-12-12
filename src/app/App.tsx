@@ -1,7 +1,7 @@
+import { lazy, Suspense } from 'react'
 import { useLocation } from 'react-router'
 import { CartProvider } from '../cart/CartProvider'
 import { useSmoothScroll } from '../scroll/useSmoothScroll'
-import { Footer } from '../ui/Footer'
 import { Nav } from '../ui/Nav'
 import { SkipLink } from '../ui/SkipLink'
 import { Toaster } from '../ui/Toast'
@@ -9,7 +9,14 @@ import './App.css'
 import { RouteErrorBoundary } from './RouteErrorBoundary'
 import { RouteTitleProvider, useDocumentTitle } from './routeTitle'
 import { AppRoutes } from './routes'
+import { useAfterLoad } from './useAfterLoad'
 import { RouteFocusProvider, useRouteFocus } from './useRouteFocus'
+
+/*
+ * The footer is below the first screen on every page, so its code arrives after the page has
+ * loaded (useAfterLoad), never in the way of the first paint.
+ */
+const Footer = lazy(() => import('../ui/Footer').then((module) => ({ default: module.Footer })))
 
 /** The site shell. It needs a router above it (BrowserRouter in main.tsx, MemoryRouter in tests). */
 export function App() {
@@ -17,6 +24,7 @@ export function App() {
   const claimTitle = useDocumentTitle()
   useSmoothScroll()
   const { pathname } = useLocation()
+  const footerMay = useAfterLoad()
 
   return (
     <RouteFocusProvider value={routeFocus}>
@@ -30,7 +38,11 @@ export function App() {
                 <AppRoutes />
               </RouteErrorBoundary>
             </main>
-            <Footer />
+            {footerMay && (
+              <Suspense fallback={null}>
+                <Footer />
+              </Suspense>
+            )}
           </div>
           <Toaster />
         </CartProvider>
