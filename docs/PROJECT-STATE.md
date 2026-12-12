@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.1.1 is being released: the daytime line under the hero; one nightly run is left).
+Last updated: 2026-12-12 (v1.1.1 is live and tagged; one nightly run is left).
 
 ## 1. Current stage
 
@@ -891,7 +891,10 @@ canvas (`src/sequence/`).
    - **v1.1.1, on the owner's word (2026-12-12)**: by day the hero is light and the journey stays
      night, so the two met at a hard line under the hero (older than v1.1.0). The journey's top
      now fades from the hero's colour into its navy (`src/pages/Landing.css`,
-     `.journey[data-motion='scroll']::before`); at night nothing visible changes.
+     `.journey[data-motion='scroll']::before`); at night nothing visible changes. **Live**
+     (release pull request #55, merge commit `5a14ca0`), checked on production by day: the hero
+     fades into the journey with no line, and all twelve routes answer 200. Tagged `v1.1.1` at
+     `5a14ca0` and published as the latest GitHub release.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
