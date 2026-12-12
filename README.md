@@ -17,7 +17,7 @@ The site sets out to show three things at once:
 
 ## Status
 
-**Version 1.3.0**, live at [umbrista.vercel.app](https://umbrista.vercel.app). The whole site is
+**Version 1.4.0**, live at [umbrista.vercel.app](https://umbrista.vercel.app). The whole site is
 built: the landing's scroll journey, the menu with its order-ahead cart, Brew-your-own, Story,
 Visit, the Journal, the privacy notice, the three forms (reserve a table, order ahead, join the
 list), staff sign-in with tonight's reservations, orders and sign-ups, a staff demo anyone can try

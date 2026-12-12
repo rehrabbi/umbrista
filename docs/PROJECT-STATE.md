@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.3.0 is live and tagged; page headings drawn the way they read are on develop, not released; one nightly run is left).
+Last updated: 2026-12-12 (v1.4.0 is being released: page headings drawn the way they read; one nightly run is left).
 
 ## 1. Current stage
 
@@ -919,7 +919,7 @@ canvas (`src/sequence/`).
      on production: the sign lit, each chapter's `--p` running 0.5 to 1 as its line climbs, the
      sentences read as text, no layout shift; all twelve routes answer 200. Tagged `v1.3.0` at
      `d32b3c3` and published as the latest GitHub release.
-   - **Next, on `develop` and not released (owner's word, 2026-12-12)**: the owner asked for the
+   - **v1.4.0, on the owner's word (2026-12-12), pull request #65**: the owner asked for the
      same treatment on the other pages, approved a standalone preview of six designs, and said
      build them. `src/ui/heading-art/` draws them, one component and stylesheet per page
      (`MenuArt`, `BrewArt`, `StoryArt`, `VisitArt`, `JournalArt`, `ReserveArt`), and
