@@ -6,6 +6,11 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- The film grain. On a wide screen it covered only part of the page, and its edge showed as a
+  line jumping left and right.
+
 ## [1.6.0] - 2026-12-12
 
 A minor release: the site is shown like a film.
