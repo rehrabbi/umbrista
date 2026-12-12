@@ -6,6 +6,11 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-12
+
+A minor release: the site is immersive instead of filmic. Full-screen scenes, depth that follows
+the visitor, and night sounds replace the film look of 1.6.0.
+
 ### Changed
 
 - Full-screen scenes, for a more immersive night. Story plays as three scenes: the street at
@@ -412,7 +417,8 @@ its database on Neon.
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
 
-[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.7.0...HEAD
+[1.7.0]: https://github.com/rehrabbi/umbrista/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/rehrabbi/umbrista/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/rehrabbi/umbrista/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/rehrabbi/umbrista/compare/v1.4.0...v1.5.0

@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.6.0 is live and tagged; one nightly run is left).
+Last updated: 2026-12-12 (v1.7.0 is being released: immersive scenes, depth and sound; one nightly run is left).
 
 ## 1. Current stage
 
@@ -1002,6 +1002,27 @@ canvas (`src/sequence/`).
      **Live** (release pull request #80, merge commit `72815d8`), checked on production: all
      twelve routes answer 200 and the served bundle carries the film chunk. Tagged `v1.6.0` at
      `72815d8` and published as the latest GitHub release.
+   - **The film look removed, on the owner's word (2026-12-12), pull request #82**: the owner saw a
+     vertical line moving left and right; it was the grain's SVG, which resolved to about half a
+     wide screen's width. The owner did not want the film look ("not what I meant by
+     cinematic"), so all of #78 was taken out (`b6427a8^` restored) and the site asked to be
+     immersive instead. Their picks: full-screen scenes, depth that follows the visitor, ambient
+     sound (not the darker lighting).
+   - **v1.7.0, immersive, on the owner's word (2026-12-12)**: three pull requests.
+     - **#83, scenes**: Story's three parts are pinned full-screen scenes (`Scene` in Story.tsx,
+       `.story-set` sticky behind `.story-part`, pushing in over a named view timeline); Visit's
+       tram and ways sit over the pinned hill street (`.visit-scene`); on the landing,
+       `landing/world.ts` puts each chapter's own still around the cup on its stage, weighted
+       by the journey and masked clear of the cup by `--cup-x` and `--cup-scale`.
+     - **#84, depth**: `src/scene/depth.ts` (after load, via `useDepth` in App) writes
+       `--look-x/--look-y` from the mouse, or from `deviceorientation` on phones that send it
+       without asking (no iOS permission prompt); `src/styles/depth.css` moves each layer by
+       `transform` only. Nothing under reduced motion.
+     - **#85, sound**: `src/sound/nightSound.ts` is Web Audio from noise and tones (rain, room
+       tone, machine hiss, a far tram bell), mixed per page (`mixFor`); `SoundToggle` in the
+       nav, off until pressed, the context made inside the press, remembered as
+       `umbrista-sound` = `on`, suspended while the tab is hidden. Not heard by me; the owner
+       is to judge the levels.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
