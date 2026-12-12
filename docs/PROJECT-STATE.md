@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-12 (v1.7.0 is being released: immersive scenes, depth and sound; one nightly run is left).
+Last updated: 2026-12-12 (v1.7.0 is live and tagged; one nightly run is left).
 
 ## 1. Current stage
 
@@ -1023,6 +1023,9 @@ canvas (`src/sequence/`).
        nav, off until pressed, the context made inside the press, remembered as
        `umbrista-sound` = `on`, suspended while the tab is hidden. Not heard by me; the owner
        is to judge the levels.
+     **Live** (release pull request #87, merge commit `3446ba6`), checked on production: all
+     twelve routes answer 200, the served bundle carries the speaker and the depth chunk, and
+     no film chunk. Tagged `v1.7.0` at `3446ba6` and published as the latest GitHub release.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
