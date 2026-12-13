@@ -6,6 +6,11 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+### Removed
+
+- Night sounds, at the owner's word: the soundscape was too noisy. The speaker button is gone
+  from the header, and nothing plays.
+
 ## [1.7.0] - 2026-12-12
 
 A minor release: the site is immersive instead of filmic. Full-screen scenes, depth that follows
