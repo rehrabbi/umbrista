@@ -6,6 +6,15 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-14
+
+A patch release: the night sounds are removed.
+
+### Removed
+
+- Night sounds, at the owner's word: the soundscape was too noisy. The speaker button is gone
+  from the header, and nothing plays.
+
 ## [1.7.0] - 2026-12-12
 
 A minor release: the site is immersive instead of filmic. Full-screen scenes, depth that follows
@@ -417,7 +426,8 @@ its database on Neon.
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
 
-[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.7.1...HEAD
+[1.7.1]: https://github.com/rehrabbi/umbrista/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/rehrabbi/umbrista/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/rehrabbi/umbrista/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/rehrabbi/umbrista/compare/v1.5.0...v1.5.1
