@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-14 (v1.7.1 is being released: the night sounds removed; one nightly run is left).
+Last updated: 2026-12-14 (v1.7.1 is live and tagged; one nightly run is left).
 
 ## 1. Current stage
 
@@ -1030,6 +1030,9 @@ canvas (`src/sequence/`).
      sounds too noisy and asked for them removed. `src/sound/`, `SoundToggle` and the
      `.nav-sound` styles are deleted; the Nav keyboard test is back to logo then Menu. The
      scenes and the depth stay.
+     **Live** (release pull request #91, merge commit `c4c70f4`), checked on production: all
+     twelve routes answer 200, the served bundle has no speaker and still carries the depth
+     chunk. Tagged `v1.7.1` at `c4c70f4` and published as the latest GitHub release.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
