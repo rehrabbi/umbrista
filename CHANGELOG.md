@@ -25,6 +25,12 @@ All notable changes to Umbrista are recorded here. The format follows
 - Words with pictures, on the story: the page opens with one large sentence, with three small
   photographs (the street at dusk, the crema, the rain on the window) set between its words.
 
+### Changed
+
+- The not-found page: one lamp left on. The hill street at night lies behind it, nearly dark,
+  and a single lamp hangs over it, its amber beam bringing up the cobbles where it falls. A line
+  says the lamp is still on, and the way back is the bar. Nothing moves and nothing flickers.
+
 ## [1.7.1] - 2026-12-14
 
 A patch release: the night sounds are removed.

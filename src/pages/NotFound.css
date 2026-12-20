@@ -1,60 +1,144 @@
 /*
- * Not found (owner's word, 2026-12-12): a lamp hangs over the page and swings slowly, its light
- * falling on a huge outlined 404. With reduced motion the lamp hangs still. Transforms only.
+ * Not found: one lamp left on (the owner's word, 2026-12-20). Behind the page, edge to edge and up
+ * under the header, the hill street at night, nearly dark. One lamp hangs over it on its wire, and
+ * its beam (a cone opening down from the shade, its edges soft) brings the street up warm where it
+ * falls and lays a faint amber over it. The bottom of the street fades into the page, so it is
+ * never a box. Nothing moves and nothing flickers: the lamp is simply on.
  */
 .not-found {
+  --lamp-x: 70%;
+  --lamp-y: 34svh;
+
   position: relative;
   isolation: isolate;
-  min-height: 70svh;
+  min-height: calc(100svh - var(--header-space));
   align-content: end;
 }
 
+.not-found-street {
+  position: absolute;
+  top: calc(-1 * var(--header-space));
+  bottom: 0;
+  left: 50%;
+  z-index: -1;
+  width: 100vw;
+  margin-left: -50vw;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent);
+  mask-image: linear-gradient(to bottom, #000 78%, transparent);
+}
+
+.not-found-street picture,
+.not-found-lit {
+  position: absolute;
+  inset: 0;
+}
+
+.not-found-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 70%;
+  filter: brightness(0.3) saturate(0.6);
+}
+
+/* The beam's cone: straight down from the shade, about sixty degrees wide, its edges soft. */
+.not-found-lit,
+.not-found-beam {
+  -webkit-mask-image: conic-gradient(
+    from 180deg at var(--lamp-x) var(--lamp-y),
+    #000 0deg,
+    #000 21deg,
+    transparent 33deg,
+    transparent 327deg,
+    #000 339deg
+  );
+  mask-image: conic-gradient(
+    from 180deg at var(--lamp-x) var(--lamp-y),
+    #000 0deg,
+    #000 21deg,
+    transparent 33deg,
+    transparent 327deg,
+    #000 339deg
+  );
+}
+
+/* Where the beam falls, the street comes up warm. */
+.not-found-lit .not-found-photo {
+  filter: brightness(0.95) sepia(0.35) saturate(1.15);
+}
+
+/* And the light itself, strongest at the shade, thinning as it falls. */
+.not-found-beam {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent var(--lamp-y),
+    rgb(244 161 58 / 0.34) var(--lamp-y),
+    rgb(244 161 58 / 0.06) 100%
+  );
+  mix-blend-mode: screen;
+}
+
+/* The lamp: its wire from the top of the screen, and the shade, lit beneath. */
 .not-found-lamp {
   position: absolute;
-  top: calc(-1 * var(--header-space, 0px));
-  right: clamp(1rem, 12vw, 14rem);
+  top: 0;
+  left: var(--lamp-x);
+  width: 1px;
+  height: calc(var(--lamp-y) - 2.75rem);
+  background: color-mix(in srgb, var(--color-text-quiet) 70%, transparent);
+}
+
+.not-found-shade {
+  position: absolute;
+  top: 100%;
+  left: -3.5rem;
+  width: 7rem;
+  height: 2.75rem;
+  background: linear-gradient(to bottom, #3a4766, #171f33);
+  clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+}
+
+.not-found-shade::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 3rem;
+  height: 0.5rem;
+  margin-left: -1.5rem;
+  border-radius: 1rem 1rem 0 0;
+  background: #fff3d6;
+  box-shadow: 0 0 1.5rem 0.5rem #ffc46e;
+}
+
+/* A scrim under the words, so they read over the street. */
+.not-found::before {
+  content: '';
+  position: absolute;
+  inset: auto -50vw 0;
+  height: 70%;
   z-index: -1;
-  width: clamp(7rem, 16vw, 13rem);
-  height: auto;
-  overflow: visible;
-  transform-origin: 50% 0;
-}
-
-.lamp-wire {
-  stroke: var(--color-text-quiet);
-  stroke-width: 2;
-}
-
-.lamp-shade {
-  fill: var(--color-shadow);
-}
-
-.lamp-bulb {
-  fill: #fff3d6;
-  filter: drop-shadow(0 0 14px #ffc46e);
+  background: linear-gradient(to top, color-mix(in srgb, var(--color-bg) 80%, transparent), transparent);
+  pointer-events: none;
 }
 
 .not-found-number {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: clamp(9rem, 34vw, 30rem);
+  font-size: clamp(7rem, 26vw, 22rem);
   line-height: 0.8;
   color: transparent;
   -webkit-text-stroke: 3px var(--color-signal);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .not-found-lamp {
-    animation: lamp-swing 4.5s ease-in-out infinite alternate;
-  }
-}
-
-@keyframes lamp-swing {
-  from {
-    rotate: -9deg;
-  }
-
-  to {
-    rotate: 9deg;
+/* Upright, the lamp hangs nearer the right edge and lower, over the street's long fall. */
+@media (orientation: portrait) {
+  .not-found {
+    --lamp-x: 74%;
+    --lamp-y: 30svh;
   }
 }

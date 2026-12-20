@@ -33,19 +33,27 @@ const ROUTES: ReadonlyArray<readonly [path: string, h1: string, title: string]> 
 ]
 
 describe('routes', () => {
-  it.each(ROUTES)('%s has exactly one h1, the honesty note and the right title', async (path, h1, title) => {
-    renderAt(path)
-    expect(await screen.findByRole('heading', { level: 1, name: h1 }, LAZY)).toBeInTheDocument()
-    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
-    // The footer, which carries the note, arrives once the page has loaded (App.tsx).
-    expect(await screen.findByText('Umbrista is a design project, not a real café.', {}, LAZY)).toBeInTheDocument()
-    await waitFor(() => expect(document.title).toBe(title))
-  }, 15_000)
+  it.each(ROUTES)(
+    '%s has exactly one h1, the honesty note and the right title',
+    async (path, h1, title) => {
+      renderAt(path)
+      expect(await screen.findByRole('heading', { level: 1, name: h1 }, LAZY)).toBeInTheDocument()
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+      // The footer, which carries the note, arrives once the page has loaded (App.tsx).
+      expect(await screen.findByText('Umbrista is a design project, not a real café.', {}, LAZY)).toBeInTheDocument()
+      await waitFor(() => expect(document.title).toBe(title))
+    },
+    15_000,
+  )
 
   it('shows the not-found page, with a link home, for an unknown path', async () => {
     renderAt('/nowhere/at/all')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Nothing down here but the dark.' })).toBeInTheDocument()
-    expect(screen.getByText('Wrong turn after midnight. It happens. The lamps are back this way.')).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Nothing down here but the dark.' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('Wrong turn after midnight. It happens. One lamp is still on, and the bar is back this way.'),
+    ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Back to the bar' })).toHaveAttribute('href', '/')
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(await screen.findByText('Umbrista is a design project, not a real café.', {}, LAZY)).toBeInTheDocument()
@@ -122,7 +130,6 @@ function renderWithNavigator(path: string) {
 }
 
 describe('route-owned titles', () => {
-
   it('names a journal address that is no post "Not found", on a direct load', async () => {
     renderAt('/journal/no-such-night')
     await screen.findByRole('heading', { level: 1, name: 'Nothing down here but the dark.' }, LAZY)
