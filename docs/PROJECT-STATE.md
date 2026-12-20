@@ -2,7 +2,7 @@
 
 The resume-here snapshot. Read [`WAYS-OF-WORKING.md`](WAYS-OF-WORKING.md) first.
 
-Last updated: 2026-12-20 (v1.8.0 is being released: one night at Umbrista; one nightly run is left).
+Last updated: 2026-12-20 (v1.8.0 is live and tagged; one nightly run is left).
 
 ## 1. Current stage
 
@@ -1040,6 +1040,10 @@ canvas (`src/sequence/`).
      story's opening sentence with three small photographs set into it (#97), and the not-found
      page as one lamp left on over the dark street (#98). Left out on purpose: candy colours,
      mascots or 3D, dashboards, particle or cursor effects, typing headlines. No new media.
+     **Live** (release pull request #100, merge commit `b3896fa`), checked on production: all
+     twelve routes answer 200, and the served bundle carries the clock rail, the drink rooms,
+     the snack tickets, the story's inline photographs, the word asides and the lamp left on.
+     Tagged `v1.8.0` at `b3896fa` and published as the latest GitHub release.
 
 **Parked from Task 18's preview audits** (Low): the copy passing over the cup as it scrolls
 away; a chapter blank until its frames arrive after a long jump on a cold load; and a `noindex`
