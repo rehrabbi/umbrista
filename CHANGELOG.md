@@ -19,6 +19,8 @@ All notable changes to Umbrista are recorded here. The format follows
   pendant lamp, hanging from one brass rail. The lamps sway slowly (their light stays steady), and
   pointing at a snack, or reaching it with the keyboard, lifts it and slides out a paper ticket with
   its price.
+- Words with pictures, on the story: the page opens with one large sentence, with three small
+  photographs (the street at dusk, the crema, the rain on the window) set between its words.
 
 ## [1.7.1] - 2026-12-14
 
