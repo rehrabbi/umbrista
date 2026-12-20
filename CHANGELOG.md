@@ -18,6 +18,10 @@ All notable changes to Umbrista are recorded here. The format follows
 - A room for each drink, on the menu: the drink's name laid huge behind it, its number in
   outline, the page slowly taking on the drink's own night tone as the visitor reaches it, and a
   card with the three numbers of its coffee (grams in, for how long, how hot).
+- The night snacks under the lamps, on the menu: each snack stands on the counter under its own
+  pendant lamp, hanging from one brass rail. The lamps sway slowly (their light stays steady), and
+  pointing at a snack, or reaching it with the keyboard, lifts it and slides out a paper ticket with
+  its price.
 
 ## [1.7.1] - 2026-12-14
 

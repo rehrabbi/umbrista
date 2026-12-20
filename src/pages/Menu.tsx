@@ -35,30 +35,46 @@ function OrderNote() {
 }
 
 /**
- * A night snack: its photograph (asked for once the visitor shows intent, like every picture below
- * the first screen, in a square box held open so nothing shifts when it arrives), then its name,
- * notes, price and "Add to order".
+ * A night snack under its lamp (the owner's word, 2026-12-20): a pendant lamp hangs over it from the
+ * brass rail, and the photograph (asked for once the visitor shows intent, like every picture below
+ * the first screen, in a square box held open so nothing shifts when it arrives) stands on the
+ * counter in its light. Pointing at the snack, or reaching it with the keyboard, lifts it and
+ * slides out a paper ticket with its price; the price is always there as text on the counter too,
+ * with the name, the notes and "Add to order".
  */
-function SnackCard({ item, mayLoad }: { item: MenuItem; mayLoad: boolean }) {
+function SnackCard({ item, number, mayLoad }: { item: MenuItem; number: number; mayLoad: boolean }) {
   const addToOrder = useAddToOrder()
   const headingId = useId()
   const still = stillOf(item)
   return (
     <li className="snack">
       <article aria-labelledby={headingId} className="snack-card">
+        <div className="snack-lamp" aria-hidden="true">
+          <span className="snack-shade" />
+        </div>
         {still && (
-          <div className="snack-photo">
-            {mayLoad && <Picture name={still} alt={item.name} sizes="(min-width: 60rem) 22rem, 92vw" className="snack-still" />}
+          <div className="snack-plate">
+            <div className="snack-photo">
+              {mayLoad && (
+                <Picture name={still} alt={item.name} sizes="(min-width: 60rem) 22rem, 92vw" className="snack-still" />
+              )}
+            </div>
+            <p className="snack-ticket" aria-hidden="true">
+              <span className="snack-ticket-number">No. {String(number).padStart(2, '0')}</span>
+              <span className="snack-ticket-price">{formatTotal(item.price)}</span>
+            </p>
           </div>
         )}
-        <h3 id={headingId} className="snack-name">
-          {item.name}
-        </h3>
-        <p className="snack-notes">{item.notes}</p>
-        <p className="snack-price">{formatPrice(item.price)}</p>
-        <Button variant="secondary" onClick={() => addToOrder(item)}>
-          Add to order<span className="visually-hidden">: {item.name}</span>
-        </Button>
+        <div className="snack-counter">
+          <h3 id={headingId} className="snack-name">
+            {item.name}
+          </h3>
+          <p className="snack-notes">{item.notes}</p>
+          <p className="snack-price">{formatPrice(item.price)}</p>
+          <Button variant="secondary" onClick={() => addToOrder(item)}>
+            Add to order<span className="visually-hidden">: {item.name}</span>
+          </Button>
+        </div>
       </article>
     </li>
   )
@@ -145,8 +161,8 @@ export default function Menu() {
           <p className="snacks-lede">Something small beside the cup, baked before the lamps come on.</p>
         </div>
         <ul className="snack-list">
-          {SNACKS.map((item) => (
-            <SnackCard key={item.id} item={item} mayLoad={mayLoad} />
+          {SNACKS.map((item, index) => (
+            <SnackCard key={item.id} item={item} number={index + 1} mayLoad={mayLoad} />
           ))}
         </ul>
         <OrderNote />
