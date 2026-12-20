@@ -96,6 +96,7 @@ export function CupStage() {
           <span key={word.id} className="cup-word" style={wordStyle(word.id, word.word)}>
             {word.word}
             <span className="cup-aside">{word.aside}</span>
+            <span className="cup-aside cup-aside-end">{word.aside}</span>
           </span>
         ))}
       </div>

@@ -136,6 +136,13 @@
   text-shadow: 0 0 1.25rem var(--color-bg);
 }
 
+/* The aside's twin at the word's other end, for the wide stage (where the headline can be on either side). */
+.cup-aside-end {
+  display: none;
+  left: auto;
+  right: 0;
+}
+
 /*
  * The scrim: the stage's navy, strongest low and left under the chapter headlines, clear towards
  * the cup. The journey keeps its colours at night in both themes (Landing.css), so it stays dark.
@@ -197,18 +204,24 @@
 
   /*
    * The word stands high, halfway between the screen's middle and the cup, so its ends stay on the
-   * screen and the cup covers only the lower middle of it.
+   * screen and the cup covers only the lower middle of it. It follows the cup by `translate` alone
+   * (the stage is one screen high), so following it never shifts the page.
    */
   .cup-word {
-    left: calc(50% + var(--cup-x, 20) * 0.5vw);
-    top: calc(48% - var(--cup-scale, 1) * 13%);
+    left: 50%;
+    top: 48%;
+    translate: calc(-50% + var(--cup-x, 20) * 0.5vw) calc(-50% - var(--cup-scale, 1) * 13svh + var(--drift, 0) * -10svh);
     font-size: min(40vw, calc(170vw / var(--letters, 4)), 62svh);
   }
 
-  /* The aside keeps to the word's far end from the headline, crossing over as the cup does (--side). */
+  /* The aside keeps to the word's far end from the headline, fading across as the cup crosses (--side). */
   .cup-aside {
-    left: calc((1 - var(--side, 0)) * 100%);
-    translate: calc((var(--side, 0) - 1) * 100%) 0;
+    opacity: var(--side, 0);
+  }
+
+  .cup-aside-end {
+    display: block;
+    opacity: calc(1 - var(--side, 0));
   }
 
   .cup-stage::before,
@@ -260,7 +273,8 @@
   }
 
   /* Upright there is no free side for the aside, so the word stands alone. */
-  .cup-aside {
+  .cup-aside,
+  .cup-aside-end {
     display: none;
   }
 
