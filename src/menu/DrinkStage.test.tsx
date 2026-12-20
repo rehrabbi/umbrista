@@ -72,6 +72,28 @@ describe('DrinkStage', () => {
     expect(screen.getByText('3.40')).toBeInTheDocument()
   })
 
+  it('shows the three numbers of its coffee as text: grams in, for how long, how hot', () => {
+    const { container } = renderStage()
+    const card = container.querySelector('dl')!
+    const terms = within(card)
+      .getAllByRole('term')
+      .map((term) => term.textContent)
+    const figures = within(card)
+      .getAllByRole('definition')
+      .map((figure) => figure.textContent)
+    expect(terms).toEqual(['Coffee in', 'Pulled for', 'Water at'])
+    expect(figures).toEqual(['18 g', '27 s', '93 °C'])
+  })
+
+  it('lays its name behind it and takes on its night tone, for the eye only', () => {
+    const { container } = renderStage()
+    const section = container.querySelector<HTMLElement>('section')!
+    expect(section.style.getPropertyValue('--tone')).toBe('#1d2633')
+    const name = container.querySelector('.drink-room-name')!
+    expect(name).toHaveTextContent('Fog Line')
+    expect(name).toHaveAttribute('aria-hidden', 'true')
+  })
+
   it('is its own section, reached by the drink’s anchor', () => {
     const { container } = renderStage()
     const section = container.querySelector('section')!
@@ -116,7 +138,9 @@ describe('DrinkStage', () => {
     intent()
     expect(screen.getByRole('button', { name: 'Turn Fog Line left' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Turn Fog Line right' })).toBeInTheDocument()
-    expect(container.querySelector('figure')).toHaveAccessibleName('Fog Line: use the left and right arrow keys to turn')
+    expect(container.querySelector('figure')).toHaveAccessibleName(
+      'Fog Line: use the left and right arrow keys to turn',
+    )
   })
 
   it('turns once round while its section crosses the screen, and Turn right turns it the way scrolling down does', () => {
@@ -269,7 +293,8 @@ describe('DrinkStage', () => {
     expect(still()).toHaveAttribute('src', frameUrl('fog-line', 'd', 57))
     expect(FakeImage.all).toHaveLength(0)
     // The name and price are simply there: nothing rises.
-    for (const kinetic of container.querySelectorAll('[data-kinetic]')) expect(kinetic).toHaveAttribute('data-state', 'shown')
+    for (const kinetic of container.querySelectorAll('[data-kinetic]'))
+      expect(kinetic).toHaveAttribute('data-state', 'shown')
   })
 })
 

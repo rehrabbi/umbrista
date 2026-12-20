@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type FocusEvent, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type FocusEvent, type RefObject } from 'react'
 import { DRINKS, type MenuItem } from '../../shared/menu'
 import { formatPrice } from '../../shared/money'
 import { useAddToOrder } from '../cart/CartProvider'
@@ -11,6 +11,7 @@ import { frameUrl } from '../sequence/plan'
 import { useTurn, type Turn } from '../sequence/useTurn'
 import { Button } from '../ui/Button'
 import { drinkProgress, useDrinkNear } from './barProgress'
+import { DRINK_TONES, recipeFigures } from './rooms'
 import { drinkAlt } from './stills'
 import './DrinkStage.css'
 
@@ -135,6 +136,10 @@ export interface DrinkStageProps {
  * the drink on screen and its neighbours play their turns (with buttons to turn them by hand), and
  * every other drink shows its turn's first frame, the approved still. Under reduced motion every
  * drink is that still, stepped round only by its buttons. Everything that matters is text.
+ *
+ * Each drink has its own room (the owner's word, 2026-12-20): its name laid huge behind it, its
+ * number in outline, the page around it taking on the drink's night tone as the visitor reaches it
+ * (rooms.ts), and a card with the three numbers of its coffee: grams in, for how long, how hot.
  */
 export function DrinkStage({ item, index }: DrinkStageProps) {
   const reduced = usePrefersReducedMotion()
@@ -164,9 +169,14 @@ export function DrinkStage({ item, index }: DrinkStageProps) {
       data-arrived={arrived ? '' : undefined}
       aria-labelledby={headingId}
       className="drink"
+      style={roomStyle(item)}
       {...focusHandlers}
     >
+      <div className="drink-room" aria-hidden="true" />
       <div className="drink-media">
+        <span className="drink-room-name" aria-hidden="true">
+          {item.name}
+        </span>
         {sequence &&
           mayLoad &&
           (playing ? (
@@ -183,6 +193,19 @@ export function DrinkStage({ item, index }: DrinkStageProps) {
           <KineticTitle text={item.name} rise={rise} />
         </h3>
         <p className="drink-notes">{item.notes}</p>
+        {item.recipe && (
+          <dl className="drink-recipe">
+            {recipeFigures(item.recipe).map((figure) => (
+              <div key={figure.label} className="drink-figure">
+                <dt>{figure.label}</dt>
+                <dd>
+                  {figure.value}
+                  <span className="drink-figure-unit"> {figure.unit}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
         <p className="drink-price">
           <KineticTitle text={formatPrice(item.price)} rise={rise} />
         </p>
@@ -194,4 +217,10 @@ export function DrinkStage({ item, index }: DrinkStageProps) {
       </div>
     </section>
   )
+}
+
+/** A drink's room: its night tone, and the length of its name's longest word (the name is sized by it). */
+function roomStyle(item: MenuItem): CSSProperties {
+  const longest = Math.max(...item.name.split(' ').map((word) => word.length))
+  return { '--tone': DRINK_TONES[item.id], '--letters': longest } as CSSProperties
 }

@@ -80,12 +80,6 @@
   pointer-events: auto;
 }
 
-.drink-number {
-  color: var(--color-text-quiet);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-}
-
 .drink-name {
   font-size: clamp(2.75rem, 11vw, 6rem);
   letter-spacing: 0.02em;
@@ -137,6 +131,9 @@
   }
 
   .drink {
+    --room-x: 74%;
+    --room-y: 50%;
+
     align-items: center;
   }
 
@@ -147,4 +144,131 @@
   .drink-copy > * {
     max-width: min(32rem, 42vw);
   }
+}
+
+/*
+ * The drink's room (rooms.ts). Its night tone pools round the drink, soft at every edge, so one
+ * room runs into the next without a line. With motion allowed, and where the browser can tie it to
+ * the scroll, the tone rises as the drink comes to the middle of the screen and sinks as it leaves,
+ * so the page slowly takes on each drink in turn; otherwise each room simply has its tone.
+ */
+.drink-room {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 75% 65% at var(--room-x, 50%) var(--room-y, 28%),
+    var(--tone, transparent) 25%,
+    transparent 80%
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .drink-room {
+      animation: drink-room-tint linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes drink-room-tint {
+  0%,
+  15% {
+    opacity: 0;
+  }
+
+  40%,
+  60% {
+    opacity: 1;
+  }
+
+  85%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/*
+ * The drink's name, huge behind it, a word to a line (min-content), in a dim sodium on the room's tone. The drink
+ * lies over it and lightens what is under it (`mix-blend-mode`): the bright glass covers the name,
+ * and the drink's dark night lets it through, so the drink stands in front of its own name.
+ */
+.drink-media {
+  isolation: isolate;
+}
+
+.drink-media > .drink-still,
+.drink-media > .drink-sequence {
+  mix-blend-mode: lighten;
+}
+
+.drink-room-name {
+  position: absolute;
+  top: calc((100cqh - var(--drink-turn-row)) / 2);
+  left: 50%;
+  translate: -50% -50%;
+  width: min-content;
+  font-family: var(--font-display);
+  font-size: min(calc(215cqw / var(--letters, 6)), 36cqh);
+  font-weight: 800;
+  line-height: 0.82;
+  text-align: center;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-signal) 30%, var(--tone, var(--color-bg)));
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The drink's number, large and in outline, over its name. */
+.drink-number {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 8vw, 6.5rem);
+  font-weight: 800;
+  line-height: 0.85;
+  letter-spacing: 0.02em;
+  color: transparent;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: 1.5px var(--color-signal);
+}
+
+/* The card with the three numbers of the drink's coffee. */
+.drink-recipe {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  gap: var(--space-5);
+  width: fit-content;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-text-quiet) 30%, transparent);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-bg) 60%, transparent);
+}
+
+.drink-figure {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.drink-figure dt {
+  color: var(--color-text-quiet);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.drink-figure dd {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.drink-figure-unit {
+  color: var(--color-crema);
+  font-size: 1rem;
 }
