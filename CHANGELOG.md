@@ -6,6 +6,13 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The word behind the cup, on the landing: each chapter the cup plays through has one huge word
+  (Lamp, Pour, Rosetta, Last cup) standing behind the cup, with a small aside in the lamp's
+  orange on its edge. The cup covers the word right to its own edge, and the word fades out under
+  the headline.
+
 ## [1.7.1] - 2026-12-14
 
 A patch release: the night sounds are removed.

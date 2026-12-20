@@ -16,6 +16,7 @@
   overflow: hidden;
   background: var(--color-bg);
   pointer-events: none;
+  isolation: isolate;
 }
 
 /*
@@ -24,12 +25,14 @@
  * shifted box's left edge and its top fade into the stage's navy, so there is no seam and no box:
  * not on the left, and not where the stage first rises under the hero. Each fade eases in (a
  * straight ramp leaves a line where it starts), and the two are intersected. The right of the frame
- * runs off the screen, where there is only navy.
+ * runs off the screen, where there is only navy. It lies over the world and the chapter's word and
+ * lightens what is under it, so the bright cup covers them and its dark night lets them through.
  */
 .cup-stage .cup-sequence {
   position: absolute;
   inset: 0 auto 0 20vw;
   width: 100%;
+  mix-blend-mode: lighten;
   -webkit-mask-image:
     linear-gradient(
       to right,
@@ -89,6 +92,58 @@
 }
 
 /*
+ * The chapter's word (stageWords.ts): one word, huge and solid in a dim sodium, laid over the
+ * night around the cup and under the film. The film lightens what lies under it (the sequence's
+ * `mix-blend-mode`): its bright cup covers the word, and its dark night lets the word through, so
+ * the cup stands in front of the word right to its own edge. It sizes to its letters, so a short word and a long one both span about the same width, and
+ * it shows only through the middle of its chapter (--weight), rising a little as the chapter
+ * passes (--drift). Its aside rides on the word's top edge, small, in the lamp's orange.
+ * Both are for the eye only, and both move by `translate` alone, so nothing shifts.
+ */
+.cup-words {
+  position: absolute;
+  inset: 0;
+}
+
+.cup-word {
+  position: absolute;
+  left: 70%;
+  top: 50%;
+  translate: -50% calc(-50% + var(--drift, 0) * -10svh);
+  font-family: var(--font-display);
+  font-size: min(34vw, calc(180vw / var(--letters, 4)), 80svh);
+  font-weight: 800;
+  line-height: 0.8;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--color-signal) 34%, var(--color-bg));
+  opacity: var(--weight, 0);
+}
+
+.cup-aside {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  padding-bottom: 0.75rem;
+  font-family: var(--font-text);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--color-signal);
+  line-height: 1.2;
+  text-shadow: 0 0 1.25rem var(--color-bg);
+}
+
+/* The aside's twin at the word's other end, for the wide stage (where the headline can be on either side). */
+.cup-aside-end {
+  display: none;
+  left: auto;
+  right: 0;
+}
+
+/*
  * The scrim: the stage's navy, strongest low and left under the chapter headlines, clear towards
  * the cup. The journey keeps its colours at night in both themes (Landing.css), so it stays dark.
  */
@@ -124,17 +179,49 @@
 
   .cup-world {
     -webkit-mask-image: radial-gradient(
-      ellipse calc(var(--cup-scale, 1) * 44%) calc(var(--cup-scale, 1) * 62%) at calc(50% + var(--cup-x, 20) * 1vw)
-        48%,
+      ellipse calc(var(--cup-scale, 1) * 44%) calc(var(--cup-scale, 1) * 62%) at calc(50% + var(--cup-x, 20) * 1vw) 48%,
       transparent 55%,
       #000 100%
     );
     mask-image: radial-gradient(
-      ellipse calc(var(--cup-scale, 1) * 44%) calc(var(--cup-scale, 1) * 62%) at calc(50% + var(--cup-x, 20) * 1vw)
-        48%,
+      ellipse calc(var(--cup-scale, 1) * 44%) calc(var(--cup-scale, 1) * 62%) at calc(50% + var(--cup-x, 20) * 1vw) 48%,
       transparent 55%,
       #000 100%
     );
+  }
+
+  /* The word fades out under the headline, whichever side it is on (--side). */
+  .cup-words {
+    -webkit-mask-image:
+      linear-gradient(to right, rgb(0 0 0 / var(--side, 0)) 38%, #000 54%),
+      linear-gradient(to left, rgb(0 0 0 / calc(1 - var(--side, 0))) 38%, #000 54%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, rgb(0 0 0 / var(--side, 0)) 38%, #000 54%),
+      linear-gradient(to left, rgb(0 0 0 / calc(1 - var(--side, 0))) 38%, #000 54%);
+    mask-composite: intersect;
+  }
+
+  /*
+   * The word stands high, halfway between the screen's middle and the cup, so its ends stay on the
+   * screen and the cup covers only the lower middle of it. It follows the cup by `translate` alone
+   * (the stage is one screen high), so following it never shifts the page.
+   */
+  .cup-word {
+    left: 50%;
+    top: 48%;
+    translate: calc(-50% + var(--cup-x, 20) * 0.5vw) calc(-50% - var(--cup-scale, 1) * 13svh + var(--drift, 0) * -10svh);
+    font-size: min(40vw, calc(170vw / var(--letters, 4)), 62svh);
+  }
+
+  /* The aside keeps to the word's far end from the headline, fading across as the cup crosses (--side). */
+  .cup-aside {
+    opacity: var(--side, 0);
+  }
+
+  .cup-aside-end {
+    display: block;
+    opacity: calc(1 - var(--side, 0));
   }
 
   .cup-stage::before,
@@ -177,6 +264,18 @@
 
   .cup-stage::after {
     background: linear-gradient(to top, color-mix(in srgb, var(--color-bg) 85%, transparent) 0%, transparent 45%);
+  }
+
+  /* Upright: the word stands across the film, behind the cup. */
+  .cup-word {
+    left: 50%;
+    top: calc(4svh + 28vw);
+  }
+
+  /* Upright there is no free side for the aside, so the word stands alone. */
+  .cup-aside,
+  .cup-aside-end {
+    display: none;
   }
 
   /* Upright: the world fills the screen below the film, behind the headlines, never over the cup. */

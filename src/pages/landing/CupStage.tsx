@@ -8,6 +8,7 @@ import { frameUrl } from '../../sequence/plan'
 import { Picture } from '../../media/Picture'
 import { cupPose } from './cupPose'
 import { heroProgress } from './heroProgress'
+import { STAGE_WORDS, stageWordWeight } from './stageWords'
 import { WORLDS, worldWeight } from './world'
 import './CupStage.css'
 
@@ -44,6 +45,8 @@ function usePortrait(): boolean {
  * the cup, the night it stands in (world.ts): the street at dusk for the pour, the rain on the
  * window for the rosetta, each fading in for its chapter and drifting slowly as it plays, kept
  * clear of the cup itself. They come with the frames, after the visitor's intent, as decoration.
+ * Each chapter also has its word (stageWords.ts): laid huge behind the cup, so the cup stands in
+ * front of it, with a small aside in the lamp's orange on its edge, for the eye only.
  */
 export function CupStage() {
   const portrait = usePortrait()
@@ -65,6 +68,10 @@ export function CupStage() {
         element.style.setProperty(`--world-${world.id}`, worldWeight(journey, world.middle).toFixed(3))
         element.style.setProperty(`--drift-${world.id}`, (journey - world.middle).toFixed(3))
       }
+      for (const word of STAGE_WORDS) {
+        element.style.setProperty(`--word-${word.id}`, stageWordWeight(journey, word.middle).toFixed(3))
+        element.style.setProperty(`--word-drift-${word.id}`, (journey - word.middle).toFixed(3))
+      }
     }
     place()
     return journeyProgress.subscribe(place)
@@ -72,17 +79,6 @@ export function CupStage() {
 
   return (
     <div ref={stage} className="cup-stage">
-      {mayStart && (
-        <FrameSequence
-          id="hero"
-          progress={heroProgress}
-          alt={HERO_ALT}
-          fit={portrait ? 'contain' : 'cover'}
-          mask="none"
-          loading="lazy"
-          className="cup-sequence"
-        />
-      )}
       {mayStart &&
         WORLDS.map((world) => (
           <div
@@ -95,8 +91,37 @@ export function CupStage() {
             <Picture name={world.still} alt="" className="cup-world-photo" />
           </div>
         ))}
+      <div className="cup-words" aria-hidden="true">
+        {STAGE_WORDS.map((word) => (
+          <span key={word.id} className="cup-word" style={wordStyle(word.id, word.word)}>
+            {word.word}
+            <span className="cup-aside">{word.aside}</span>
+            <span className="cup-aside cup-aside-end">{word.aside}</span>
+          </span>
+        ))}
+      </div>
+      {mayStart && (
+        <FrameSequence
+          id="hero"
+          progress={heroProgress}
+          alt={HERO_ALT}
+          fit={portrait ? 'contain' : 'cover'}
+          mask="none"
+          loading="lazy"
+          className="cup-sequence"
+        />
+      )}
     </div>
   )
+}
+
+/** A stage word's own strength and drift (set by the stage as it plays) and its length in letters. */
+function wordStyle(id: string, word: string): CSSProperties {
+  return {
+    '--weight': `var(--word-${id}, 0)`,
+    '--drift': `var(--word-drift-${id}, 0)`,
+    '--letters': word.length,
+  } as CSSProperties
 }
 
 /**
