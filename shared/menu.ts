@@ -23,6 +23,18 @@ export interface MenuItem {
   sequence?: SequenceId
   /** Its photograph, by name in src/media/manifest.ts. Unset for an item with no photograph. */
   still?: string
+  /** A drink's coffee as the bar makes it, shown on its card on the menu. Unset for a snack. */
+  recipe?: Recipe
+}
+
+/** How the bar makes a drink's coffee: the grams of ground coffee in, for how long, and how hot. */
+export interface Recipe {
+  /** Ground coffee in, in grams. */
+  grams: number
+  /** The pull, or for a cold brew the steep, in seconds. */
+  seconds: number
+  /** The water, in degrees Celsius. */
+  celsius: number
 }
 
 /** The sections of the menu, in order, with their headings. */
@@ -40,6 +52,7 @@ export const MENU: readonly MenuItem[] = [
     price: 280,
     category: 'coffee',
     sequence: 'cup-crema',
+    recipe: { grams: 20, seconds: 30, celsius: 94 },
   },
   {
     id: 'fog-line',
@@ -48,6 +61,7 @@ export const MENU: readonly MenuItem[] = [
     price: 340,
     category: 'coffee',
     sequence: 'fog-line',
+    recipe: { grams: 18, seconds: 27, celsius: 93 },
   },
   {
     id: 'lantern',
@@ -56,6 +70,7 @@ export const MENU: readonly MenuItem[] = [
     price: 420,
     category: 'coffee',
     sequence: 'lantern',
+    recipe: { grams: 19, seconds: 28, celsius: 93 },
   },
   {
     id: 'sodium',
@@ -64,6 +79,7 @@ export const MENU: readonly MenuItem[] = [
     price: 460,
     category: 'coffee',
     sequence: 'sodium',
+    recipe: { grams: 18, seconds: 29, celsius: 92 },
   },
   {
     id: 'night-ferry',
@@ -72,6 +88,7 @@ export const MENU: readonly MenuItem[] = [
     price: 480,
     category: 'coffee',
     sequence: 'night-ferry',
+    recipe: { grams: 80, seconds: 57600, celsius: 4 },
   },
   {
     id: 'low-tide',
@@ -80,6 +97,7 @@ export const MENU: readonly MenuItem[] = [
     price: 520,
     category: 'coffee',
     sequence: 'low-tide',
+    recipe: { grams: 17, seconds: 25, celsius: 94 },
   },
   {
     id: 'umbra',
@@ -88,6 +106,7 @@ export const MENU: readonly MenuItem[] = [
     price: 490,
     category: 'coffee',
     sequence: 'umbra',
+    recipe: { grams: 20, seconds: 31, celsius: 93 },
   },
   {
     id: 'wet-cobble',
@@ -96,6 +115,7 @@ export const MENU: readonly MenuItem[] = [
     price: 470,
     category: 'coffee',
     sequence: 'wet-cobble',
+    recipe: { grams: 18, seconds: 27, celsius: 92 },
   },
   {
     id: 'three-oclock',
@@ -104,6 +124,7 @@ export const MENU: readonly MenuItem[] = [
     price: 540,
     category: 'coffee',
     sequence: 'three-oclock',
+    recipe: { grams: 18, seconds: 26, celsius: 94 },
   },
   {
     id: 'burnt-custard-tart',
