@@ -15,7 +15,8 @@
   }
 
   .ghost-word,
-  .story-set-word {
+  .story-set-word,
+  .cup-word {
     transform: translate3d(calc(var(--look-x, 0) * -8px), calc(var(--look-y, 0) * -6px), 0);
   }
 
