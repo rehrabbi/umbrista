@@ -12,6 +12,9 @@ All notable changes to Umbrista are recorded here. The format follows
   (Lamp, Pour, Rosetta, Last cup) standing behind the cup, with a small aside in the lamp's
   orange on its edge. The cup covers the word right to its own edge, and the word fades out under
   the headline.
+- The night's clock, on the landing: a slim rail down the right edge with each chapter's hour,
+  from 18:40 to 01:50. The chapter being read is lit like a lamp, its hour in lamp dots, and
+  choosing an hour goes to that chapter. It stays off phones and short windows.
 
 ## [1.7.1] - 2026-12-14
 
