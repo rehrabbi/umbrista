@@ -21,6 +21,17 @@ describe('Story', () => {
     }
   })
 
+  it('opens with a sentence that has three small photographs set into it, for the eye', () => {
+    const { container } = renderStory()
+    const opening = container.querySelector('.story-opening')!
+    expect(opening).toHaveTextContent(
+      'A coffee bar that opens when the light goes, pulls every cup at ninety-three degrees, and keeps a seat by the window until three.',
+    )
+    const photos = opening.querySelectorAll('.story-inline-photo')
+    expect(photos).toHaveLength(3)
+    for (const photo of photos) expect(photo).toHaveAttribute('aria-hidden', 'true')
+  })
+
   it('says the people are invented, like the café', () => {
     renderStory()
     expect(screen.getByText(/are invented, like the café/)).toBeInTheDocument()

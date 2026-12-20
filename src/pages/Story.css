@@ -15,6 +15,61 @@
   padding-bottom: 0;
 }
 
+/*
+ * The opening sentence, large, with three small photographs set between its words (the owner's
+ * word, 2026-12-20). Each is an oval of the night with soft edges, sized by the letters around it,
+ * so it sits in the line like a word.
+ */
+.story-opening {
+  max-width: 64rem;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 4.8vw, 4rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.story-inline-photo {
+  display: inline-block;
+  width: 2em;
+  height: 0.86em;
+  margin: 0 0.08em;
+  vertical-align: -0.08em;
+  background: var(--color-surface);
+  -webkit-mask-image: radial-gradient(ellipse closest-side, #000 80%, transparent 100%);
+  mask-image: radial-gradient(ellipse closest-side, #000 80%, transparent 100%);
+}
+
+.story-inline-photo > picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.story-inline-still {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* With motion allowed, the photographs open into the sentence one after another. */
+@media (prefers-reduced-motion: no-preference) {
+  .story-inline-photo {
+    animation: story-inline-open var(--dur-scene) var(--ease-settle) both;
+    animation-delay: calc(300ms + var(--order, 0) * 220ms);
+  }
+}
+
+@keyframes story-inline-open {
+  from {
+    opacity: 0;
+    scale: 0.4 0.8;
+  }
+}
+
 /* A scene: as tall as its words, and at least a screen and a half, so the photograph lingers. */
 .story-scene {
   position: relative;
@@ -39,13 +94,12 @@
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(
-      to right,
-      color-mix(in srgb, var(--color-bg) 88%, transparent) 0%,
-      color-mix(in srgb, var(--color-bg) 62%, transparent) 45%,
-      color-mix(in srgb, var(--color-bg) 18%, transparent) 100%
-    );
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--color-bg) 88%, transparent) 0%,
+    color-mix(in srgb, var(--color-bg) 62%, transparent) 45%,
+    color-mix(in srgb, var(--color-bg) 18%, transparent) 100%
+  );
 }
 
 .story-part {

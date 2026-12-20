@@ -12,6 +12,7 @@ import { PageHeading } from '../ui/PageHeading'
 import { ChapterLine, HeroLine } from './landing/ChapterLines'
 import { CupStage, HeroStill } from './landing/CupStage'
 import { useLineProgress } from './landing/lineProgress'
+import { NightRail } from './landing/NightRail'
 import './Landing.css'
 
 /** The props that drift past the chapters: only while the hero plays, so their code comes with it. */
@@ -213,7 +214,12 @@ export function Landing() {
           </div>
         </div>
         <div className="chapter-media hero-media">
-          <Picture name="steam-loop-poster" alt="Crema on a fresh espresso, close up, with steam rising from it." priority className="chapter-photo" />
+          <Picture
+            name="steam-loop-poster"
+            alt="Crema on a fresh espresso, close up, with steam rising from it."
+            priority
+            className="chapter-photo"
+          />
           {filmMayPlay && <VideoLoop name="steam-loop" poster={false} className="chapter-photo hero-film" />}
         </div>
       </section>
@@ -226,17 +232,51 @@ export function Landing() {
       <div className="journey" data-motion={still ? 'still' : 'scroll'} data-journey={still ? undefined : journey}>
         {!still && <CupStage />}
 
-        <Chapter id={CUP.id} playing={playing} className="chapter-cup" still={still} motion={!reduced} title={CUP.title} />
+        <Chapter
+          id={CUP.id}
+          playing={playing}
+          className="chapter-cup"
+          still={still}
+          motion={!reduced}
+          title={CUP.title}
+        />
 
-        <Chapter id={DUSK.id} playing={playing} className="chapter-dusk" still={still} motion={!reduced} title={DUSK.title} />
+        <Chapter
+          id={DUSK.id}
+          playing={playing}
+          className="chapter-dusk"
+          still={still}
+          motion={!reduced}
+          title={DUSK.title}
+        />
 
-        <Chapter id={WINDOW.id} playing={playing} className="chapter-window" still={still} motion={!reduced} title={WINDOW.title}>
+        <Chapter
+          id={WINDOW.id}
+          playing={playing}
+          className="chapter-window"
+          still={still}
+          motion={!reduced}
+          title={WINDOW.title}
+        >
           <p className="chapter-note">Drawn by hand in a single pour, and nobody asking you to leave.</p>
         </Chapter>
 
         {/* The way on from here is the footer's last call (Footer.tsx), right after the last cup. */}
-        <Chapter id={LAST_CUP.id} playing={playing} className="chapter-last" still={still} motion={!reduced} title={LAST_CUP.title} />
+        <Chapter
+          id={LAST_CUP.id}
+          playing={playing}
+          className="chapter-last"
+          still={still}
+          motion={!reduced}
+          title={LAST_CUP.title}
+        />
       </div>
+
+      {/*
+       * The night's clock down the right edge: each chapter's hour, the one being read lit. It comes
+       * after the chapters, so the keyboard reaches the page's own links first (NightRail).
+       */}
+      <NightRail />
     </div>
   )
 }
