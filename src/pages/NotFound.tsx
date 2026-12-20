@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { useRouteTitle } from '../app/routeTitle'
+import { Picture } from '../media/Picture'
 import { buttonClasses } from '../ui/Button'
 import { PageHeading } from '../ui/PageHeading'
 import './NotFound.css'
@@ -7,28 +8,33 @@ import './NotFound.css'
 /** The not-found title, claimed by the page itself, so a known prefix (/journal/…) cannot rename it. */
 export const NOT_FOUND_TITLE = 'Not found · Umbrista'
 
+/*
+ * Not found (the owner's word, 2026-12-20): one lamp left on. The hill street at night, nearly
+ * dark, and a single lamp over it whose amber beam falls across the cobbles, lighting the street
+ * where it lands and the outlined 404 beneath it. A line says the lamp is still on, and the way back
+ * is the bar. The street and the lamp are for the eye only.
+ */
 export default function NotFound() {
   useRouteTitle(NOT_FOUND_TITLE)
   return (
     <div className="page not-found">
-      {/* A lamp on its wire, swinging slowly over the dark; for the eye only (NotFound.css). */}
-      <svg className="not-found-lamp" viewBox="0 0 200 420" aria-hidden="true">
-        <defs>
-          <linearGradient id="lamp-fall" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#f4a13a" stopOpacity="0.4" />
-            <stop offset="1" stopColor="#f4a13a" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path d="M30 308 L-90 420 H290 L170 308 Z" fill="url(#lamp-fall)" />
-        <line x1="100" y1="0" x2="100" y2="250" className="lamp-wire" />
-        <path d="M60 250 h80 l30 60 h-140 z" className="lamp-shade" />
-        <circle cx="100" cy="316" r="16" className="lamp-bulb" />
-      </svg>
+      <div className="not-found-street" aria-hidden="true">
+        <Picture name="street-dusk" alt="" className="not-found-photo" />
+        <div className="not-found-lit">
+          <Picture name="street-dusk" alt="" className="not-found-photo" />
+        </div>
+        <div className="not-found-beam" />
+        <div className="not-found-lamp">
+          <span className="not-found-shade" />
+        </div>
+      </div>
       <p className="not-found-number" aria-hidden="true">
         404
       </p>
       <PageHeading>Nothing down here but the dark.</PageHeading>
-      <p className="page-lede">Wrong turn after midnight. It happens. The lamps are back this way.</p>
+      <p className="page-lede">
+        Wrong turn after midnight. It happens. One lamp is still on, and the bar is back this way.
+      </p>
       <p>
         <Link to="/" className={buttonClasses('primary')}>
           Back to the bar

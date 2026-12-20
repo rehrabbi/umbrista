@@ -6,6 +6,36 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-20
+
+A minor release: one night at Umbrista. Six touches that tell the night as the visitor moves
+through it, from the word behind the cup to the one lamp left on.
+
+### Added
+
+- The word behind the cup, on the landing: each chapter the cup plays through has one huge word
+  (Lamp, Pour, Rosetta, Last cup) standing behind the cup, with a small aside in the lamp's
+  orange on its edge. The cup covers the word right to its own edge, and the word fades out under
+  the headline.
+- The night's clock, on the landing: a slim rail down the right edge with each chapter's hour,
+  from 18:40 to 01:50. The chapter being read is lit like a lamp, its hour in lamp dots, and
+  choosing an hour goes to that chapter. It stays off phones and short windows.
+- A room for each drink, on the menu: the drink's name laid huge behind it, its number in
+  outline, the page slowly taking on the drink's own night tone as the visitor reaches it, and a
+  card with the three numbers of its coffee (grams in, for how long, how hot).
+- The night snacks under the lamps, on the menu: each snack stands on the counter under its own
+  pendant lamp, hanging from one brass rail. The lamps sway slowly (their light stays steady), and
+  pointing at a snack, or reaching it with the keyboard, lifts it and slides out a paper ticket with
+  its price.
+- Words with pictures, on the story: the page opens with one large sentence, with three small
+  photographs (the street at dusk, the crema, the rain on the window) set between its words.
+
+### Changed
+
+- The not-found page: one lamp left on. The hill street at night lies behind it, nearly dark,
+  and a single lamp hangs over it, its amber beam bringing up the cobbles where it falls. A line
+  says the lamp is still on, and the way back is the bar. Nothing moves and nothing flickers.
+
 ## [1.7.1] - 2026-12-14
 
 A patch release: the night sounds are removed.
@@ -426,7 +456,8 @@ its database on Neon.
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
 
-[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.7.1...HEAD
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/rehrabbi/umbrista/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/rehrabbi/umbrista/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/rehrabbi/umbrista/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/rehrabbi/umbrista/compare/v1.5.1...v1.6.0

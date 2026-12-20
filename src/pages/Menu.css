@@ -1,7 +1,8 @@
 /*
  * The menu page: the introduction and the key to the prices, the counter, the bar (DrinkStage.css),
- * and the night snacks as cards: the photograph in a square held open before it loads, a hairline
- * in crema, the name in the display face, the notes, the price in the signal colour.
+ * and the night snacks under their lamps: the photograph in a square held open before it loads, on
+ * the counter, and on the counter's front the name in the display face, the notes, the price in the
+ * signal colour.
  */
 .menu-intro {
   padding-bottom: var(--space-5);
@@ -47,33 +48,122 @@
   color: var(--color-text-quiet);
 }
 
+/*
+ * The snacks under the lamps (the owner's word, 2026-12-20). A brass rail runs over the snacks and a
+ * pendant lamp hangs from it over each one; the photograph stands on the counter in the lamp's light,
+ * and the counter's front holds the name, the notes, the price and "Add to order". Each card draws
+ * its own length of rail and of counter, reaching halfway into the gaps, so side by side they join
+ * into one rail and one counter, and stacked on a phone each snack has its own.
+ */
 .snack-list {
+  --snack-gap: var(--space-4);
+  --lamp-drop: 5.5rem;
+  --brass: linear-gradient(to bottom, #e7c48b, #b0803f 55%, #6b4720);
+
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-6) var(--snack-gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .snack-card {
+  position: relative;
   height: 100%;
   display: grid;
-  grid-template-rows: auto auto 1fr auto auto;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  background: var(--color-surface);
-  border-bottom: 2px solid var(--color-crema);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
+  grid-template-rows: auto 1fr;
+  padding-top: var(--lamp-drop);
+}
+
+/* The rail. */
+.snack-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: calc(var(--snack-gap) / -2);
+  left: calc(var(--snack-gap) / -2);
+  height: 0.375rem;
+  background: var(--brass);
+  box-shadow: 0 0.375rem 0.75rem rgb(0 0 0 / 0.45);
+}
+
+/* The lamp: a cord from the rail and a dark shade, lit beneath. It swings from the rail. */
+.snack-lamp {
+  position: absolute;
+  top: 0.375rem;
+  left: 50%;
+  z-index: 1;
+  width: 4rem;
+  height: calc(var(--lamp-drop) - 0.375rem);
+  margin-left: -2rem;
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+
+.snack-lamp::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(50% - 0.5px);
+  width: 1px;
+  height: calc(100% - 1.75rem);
+  background: color-mix(in srgb, var(--color-crema) 70%, transparent);
+}
+
+.snack-shade {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 1.75rem;
+  border-radius: 2rem 2rem 0.25rem 0.25rem;
+  background: linear-gradient(to bottom, #2a3654, #121a2c);
+  border-bottom: 2px solid #c89a5a;
+}
+
+/* The bulb's glow under the shade: steady, never flickering. */
+.snack-shade::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1.5rem;
+  height: 0.5rem;
+  margin-left: -0.75rem;
+  border-radius: 0 0 1rem 1rem;
+  background: #ffd79a;
+  box-shadow: 0 0.25rem 1.5rem 0.5rem color-mix(in srgb, var(--color-signal) 65%, transparent);
+}
+
+/* The photograph on the counter, in a pool of the lamp's light. */
+.snack-plate {
+  position: relative;
+  padding: 0 var(--space-4);
+}
+
+.snack-plate::before {
+  content: '';
+  position: absolute;
+  inset: -1.5rem 0 0;
+  z-index: -1;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 2.5rem);
+  mask-image: linear-gradient(to bottom, transparent, #000 2.5rem);
+  background: radial-gradient(
+    ellipse 44% 80% at 50% 0%,
+    color-mix(in srgb, var(--color-signal) 32%, transparent),
+    transparent 100%
+  );
+  pointer-events: none;
 }
 
 .snack-photo {
   position: relative;
   aspect-ratio: 1;
-  margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) 0;
   overflow: hidden;
   background: var(--color-bg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 78%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 78%, transparent 100%);
 }
 
 .snack-photo > picture {
@@ -85,6 +175,69 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* The paper ticket, tucked behind the photograph until the snack is pointed at or reached. */
+.snack-ticket {
+  position: absolute;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: -1;
+  display: grid;
+  gap: 0.125rem;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-radius: 2px;
+  background: #ece2cc;
+  box-shadow: 0 0.5rem 1rem rgb(0 0 0 / 0.4);
+  color: #1d1a16;
+  rotate: -5deg;
+  opacity: 0;
+}
+
+.snack-ticket-number {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  border-bottom: 1px dashed rgb(29 26 22 / 0.4);
+  padding-bottom: 0.25rem;
+}
+
+.snack-ticket-price {
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.snack-card:hover .snack-ticket,
+.snack-card:focus-within .snack-ticket {
+  z-index: 1;
+  opacity: 1;
+  translate: 0 55%;
+}
+
+/* The counter's front, with its brass edge. */
+.snack-counter {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.snack-counter::before {
+  content: '';
+  position: absolute;
+  top: -0.25rem;
+  right: calc(var(--snack-gap) / -2);
+  left: calc(var(--snack-gap) / -2);
+  height: 0.25rem;
+  background: var(--brass);
 }
 
 .snack-name {
@@ -105,8 +258,50 @@
   font-variant-numeric: tabular-nums;
 }
 
-.snack-card .btn {
+.snack-counter .btn {
   justify-self: start;
+}
+
+/*
+ * With motion allowed the lamps sway on the rail, slowly and each in its own time (a turn, never a
+ * change of light), and a snack pointed at or reached lifts off the counter as its ticket slides out.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .snack-lamp {
+    animation: snack-lamp-sway 7s ease-in-out infinite alternate;
+  }
+
+  .snack:nth-child(3n + 2) .snack-lamp {
+    animation-duration: 8.5s;
+    animation-delay: -3s;
+  }
+
+  .snack:nth-child(3n + 3) .snack-lamp {
+    animation-duration: 6s;
+    animation-delay: -1.5s;
+  }
+
+  .snack-photo,
+  .snack-ticket {
+    transition:
+      translate var(--dur-ui-slow) var(--ease-settle),
+      opacity var(--dur-ui-slow) var(--ease-settle);
+  }
+
+  .snack-card:hover .snack-photo,
+  .snack-card:focus-within .snack-photo {
+    translate: 0 -0.5rem;
+  }
+}
+
+@keyframes snack-lamp-sway {
+  from {
+    rotate: -1.5deg;
+  }
+
+  to {
+    rotate: 1.5deg;
+  }
 }
 
 /* "After midnight", far larger than the screen, outlined, sliding across behind the snacks. */
