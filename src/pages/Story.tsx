@@ -1,6 +1,7 @@
 import { useId, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { LateScatter } from '../app/late'
+import type { StillName } from '../media/manifest'
 import { Picture } from '../media/Picture'
 import type { Bean } from '../ui/scene/Scatter'
 import { buttonClasses } from '../ui/Button'
@@ -98,6 +99,20 @@ function Scene({
   )
 }
 
+/**
+ * A small photograph set into the opening sentence between its words (the owner's word, 2026-12-20),
+ * an oval of the night with soft edges. The words around it say everything, so it is for the eye:
+ * hidden from screen readers, though still described. With motion allowed the photographs open
+ * into place one after another as the page arrives (Story.css).
+ */
+function InlinePhoto({ name, alt, order }: { name: StillName; alt: string; order: number }) {
+  return (
+    <span className="story-inline-photo" style={{ '--order': order } as Vars} aria-hidden="true">
+      <Picture name={name} alt={alt} sizes="7rem" className="story-inline-still" />
+    </span>
+  )
+}
+
 /** Why a café opens at dusk, the people behind the counter (invented), and the craft. */
 export default function Story() {
   return (
@@ -105,7 +120,12 @@ export default function Story() {
       <LateScatter beans={BEANS} />
       <div className="page story-intro">
         <PageHeading art={<StoryArt />}>Story</PageHeading>
-        <p className="page-lede">A coffee bar that opens when the light goes, in a city that stays up.</p>
+        <p className="page-lede story-opening">
+          A coffee bar that opens when <InlinePhoto name="street-dusk" alt="The hill street at dusk." order={0} /> the
+          light goes, pulls every cup at <InlinePhoto name="crema-macro" alt="Crema on an espresso." order={1} />{' '}
+          ninety-three degrees, and keeps a seat by{' '}
+          <InlinePhoto name="rain-window" alt="Rain on the café's window." order={2} /> the window until three.
+        </p>
       </div>
 
       <Scene
