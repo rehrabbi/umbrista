@@ -6,6 +6,11 @@ All notable changes to Umbrista are recorded here. The format follows
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-20
+
+A minor release: one night at Umbrista. Six touches that tell the night as the visitor moves
+through it, from the word behind the cup to the one lamp left on.
+
 ### Added
 
 - The word behind the cup, on the landing: each chapter the cup plays through has one huge word
@@ -451,7 +456,8 @@ its database on Neon.
   `x-real-ip`, a signed-out `/staff` check, and the steps for a compromised staff password or
   device.
 
-[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.7.1...HEAD
+[Unreleased]: https://github.com/rehrabbi/umbrista/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/rehrabbi/umbrista/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/rehrabbi/umbrista/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/rehrabbi/umbrista/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/rehrabbi/umbrista/compare/v1.5.1...v1.6.0
